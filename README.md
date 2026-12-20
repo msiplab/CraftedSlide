@@ -53,3 +53,7 @@ mcworld = crs.exportWorld(cfg, "talk_out");
 ## 開発者向け: 自動の確かめ
 
 統合版の公式サーバー（Bedrock Dedicated Server 1.26.30.5、Linux）を `~/.local/share/craftedslide/bds/1.26.30.5`（環境変数 `CRS_BDS_DIR`）に置くと、`runtests("tests")` が書き出したワールドをサーバーで開き、部屋・スライド・NPC・会話のボタンの行き先をコマンドで確かめます。
+
+## ライセンス
+
+コードは MIT License です（[LICENSE](LICENSE)。共通の部品 SlideCore も MIT）。Minecraft は Mojang・Microsoft の商標で、このアプリは公式のものではありません。書き出したワールドの利用は Minecraft の利用規約に従ってください。
