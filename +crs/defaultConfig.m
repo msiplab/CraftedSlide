@@ -1,0 +1,16 @@
+function cfg = defaultConfig()
+% DEFAULTCONFIG  CraftedSlide の設定の既定値 (SlideCore の共通の項目 + CraftedSlide の項目)
+%
+%   cfg = crs.defaultConfig()
+
+cfg = slc.defaultConfig();
+cfg.title       = "";             % ワールドの名前 (空なら台本の名前)
+cfg.slideCols   = 8;              % スライドの横のブロックの数 (縦は画像の縦横比から)
+cfg.tilePixels  = 128;            % ブロック 1 つの絵の画素
+cfg.roomGap     = 20;             % 部屋の間隔 (ブロック)
+cfg.roomsPerRow = 5;              % 1 列に並べる部屋の数
+cfg.baseY       = 100;            % 部屋の床の高さ
+cfg.speech      = true;           % セリフの声を作る (音声合成が使えるとき)
+cfg.npcName     = "ミッピー";     % 話すキャラクターの名前
+cfg.ffmpeg      = "ffmpeg";       % 声を .ogg にする ffmpeg
+end

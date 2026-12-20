@@ -1,0 +1,45 @@
+# CraftedSlide 引継ぎ資料（開発者・Claude 向け）
+
+利用者向けは [README.md](README.md)。姉妹は `../AnimatedSlide`（台本の書き方の元）、共通の部品は `../SlideCore`（`+slc`）。
+
+## 目的と決まり（先生の決定、2026-12-20）
+
+- PDF と台本から **Minecraft Education** のワールド（`.mcworld`）を作る。1 スライド = 1 部屋、NPC が字幕と声でセリフ、クイズの答えで行き先の部屋が変わる（正解の先が最終問題、間違いは別のルート）。
+- **Education 版にした理由**: Java 版は受講者が一人ずつ買って規約に同意する。Education は大学の Microsoft 365 で受講者が使える（新潟大学は**学生だけ**。教員は使えない）。
+- 合わせる版: Education **26.34**（元の統合版 **26.30**）。パックの `min_engine_version` は `[1, 26, 30]`、`level.dat` の `MinimumCompatibleClientVersion` は `[1, 26, 0, 0, 0]`。
+- 確かめ: Claude は **統合版の公式サーバー（Bedrock Dedicated Server 1.26.30.5）** で中身（ブロック・NPC・ボタンの行き先）を確かめる。見た目・会話の画面・声は人が開かないと分からない（先生が統合版を別の端末で、または研究室の学生が Education で）。
+- リポジトリは非公開（msiplab/CraftedSlide）。コミットは先生の「commit push」のときだけ。
+
+## 作り（0.1.0）
+
+```
+crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../SlideCore → SLIDECORE_ROOT)
++crs/defaultConfig      … slc.defaultConfig + 部屋・タイル・NPC の項目
++crs/readScript         … @quiz/@branch/@goto/@say を抜き、残りを slc.readScript に
++crs/parseDirective     … asl.parseDirective の写し (後で SlideCore に移して共通に)
++crs/routes             … 部屋ごとの行き先 (next・correct・wrong。0 = 終わり)
++crs/exportWorld        … 書き出しの本体 (下)
++crs/nbt                … level.dat (little-endian NBT) の読み書き。読んで書くと同じバイト列 (テスト)
++crs/Bds                … 公式サーバーを動かしてコマンドで確かめる (Linux。stdin を mkfifo、run.log を読む)
+resources/template/level.dat … 公式サーバー 1.26.30.5 が作った level.dat (名前・出現地点・ゲームモードなどを書き換えて使う)
+samples/demo/makeDemo   … 見本 (4:3 の 4 枚・クイズ 2 問・分岐)
+tests/tCrs.m            … 4 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる)
+```
+
+`exportWorld` が作るワールド:
+- `db/`（地形）は持たない。**部屋はワールドを初めて開いたときに作る**: `functions/tick.json` → `crs/tick` が `crs/init`（スコアボード・`tickingarea add`）→ 40 tick 待つ → `crs/build`（`fill … hollow`・スライドの `setblock`・`summon npc`・`tag`・`dialogue change`・`setworldspawn`）。**ticking area を足した直後はまだ読み込まれていないので、同じ tick で置くと「Cannot place block outside of the world」になる**（だから 2 段に分けた）。
+- スライド: ページの縦横比から縦のブロック数 (`rows = round(cols·h/w)`)、`slc.pdfToImages` をその大きさ (`cols·px × rows·px`) で呼び、`px` 四方のタイルごとに独自のブロック `crs:sK_R_C`（`minecraft:material_instances` の `*`、光 15、壊せない）と絵。部屋の北の壁 (z = z0) に置く。左右の向き（南の面の絵が鏡写しにならないか）は**未確認**（人が見て確かめる）。
+- 声: `slc.parseMarkers` → `slc.ttsText`（辞書）→ `slc.synthesize` → wav → ffmpeg で `.ogg`（44.1 kHz モノラル）。`sound_definitions.json` の `crs.sK`、会話を開いたときと［もう一度聞く］で `/playsound`。
+- 会話: `dialogue/crs.diag.json` の場面 `crs_sK`（セリフ + ［次へ］か［問題へ］）と `crs_qK`（選択肢のボタン → `/title` と `/tp @initiator … facing <スライドの真ん中>`）。ボタンは 6 個まで。
+- JSON のキーに `:`・`*` は構造体のフィールド名にできないので、`mc_block` などで作って `writeJson` が置き換える。
+- `level.dat`: LevelName・Spawn・GameType 2（アドベンチャー）・Generator 2（平ら）・Difficulty 0・`educationFeaturesEnabled`・`texturePacksRequired`。
+
+## 公式サーバーの注意（この PC: temsip0a、Ubuntu 22.04 の実機）
+
+- 置き場所 `~/.local/share/craftedslide/bds/1.26.30.5`（`CRS_BDS_DIR`）。RCON は無い。待ち受けを 127.0.0.1 に絞れないので **allow-list=true で空**（誰も入れない）。
+- コマンドの書き方は新しい形（`fill … stone_bricks hollow`、データ値なし）。人がいないと場所が読み込まれない（ticking area）。`summon npc` はこのサーバーでも通る。
+- 返事は run.log の 1 行（`Successfully found the block…` / `The block at … is …`）。`crs.Bds.found` が成功の返事かを見る。
+
+## これから
+
+ミッピーの姿（NPC のスキンか独自のキャラクター）、部屋に入ったら会話を自動で開く、アプリの画面（AnimatedSlide のように uifigure）、マニュアル、SlideCore への `parseDirective` の移し替え、LICENSE（先生に確かめる）。

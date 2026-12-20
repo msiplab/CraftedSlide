@@ -1,0 +1,55 @@
+# CraftedSlide
+
+PDF のスライドと台本から、**Minecraft Education** のワールドを作る MATLAB のアプリです（開発中、0.1.0）。1 枚のスライドが 1 つの部屋になり、部屋の壁にスライドが掲げられ、話すキャラクター（NPC）がセリフを字幕と声で伝えます。クイズに答えると、正解なら次の部屋（最後は最終問題）へ、間違えると別のルート（説明の部屋など）へ案内されます。姉妹のアプリ [AnimatedSlide](https://github.com/msiplab/AnimatedSlide) の発表を、仮想空間で歩いて回る形にしたものです。
+
+## できること（0.1.0）
+
+- 台本（Markdown）の書き方は AnimatedSlide と同じ: `# slide N` の下にセリフ、`@quiz`・`@branch`・`@goto`・`@say`
+- 書き出すもの: `<題>.mcworld`（Minecraft Education・統合版で開くワールド。ビヘイビアパックとリソースパックを中に含む）
+  - スライド: 光る独自のブロックを並べて北の壁に（既定は横 8 ブロック）
+  - セリフ: NPC の会話（字幕）と、音声合成の声（`.ogg`）
+  - クイズ: NPC の会話のボタン。正解・間違いで行き先の部屋へ移る
+  - 部屋は、ワールドを初めて開いたときに自動で作られる
+- 受講者はアドベンチャー モード（ブロックを壊せない）で遊ぶ
+
+## 使い方（MATLAB）
+
+```matlab
+crsSetup                           % CraftedSlide と、隣の SlideCore をパスに
+addpath samples/demo; makeDemo     % 見本 (4 枚・クイズ 2 問) → samples/demo/demo_out/CraftedSlide見本.mcworld
+```
+
+自分の資料では:
+
+```matlab
+cfg = crs.defaultConfig();
+cfg.pdfFile = "talk.pdf"; cfg.scriptFile = "talk.md"; cfg.title = "講義 第 1 回";
+mcworld = crs.exportWorld(cfg, "talk_out");
+```
+
+`.mcworld` をダブルクリックすると、Minecraft Education（または統合版）に取り込まれます。
+
+## 台本の例
+
+```markdown
+# slide 2
+問題です。PSNR の単位は、何でしょう。
+@quiz id=q1 q="PSNR の単位は？" choices="dB|%|秒" answer=1
+@branch on=q1 correct=slide:3 wrong=slide:4
+
+# slide 4
+ざんねん。PSNR の単位は dB です。
+@goto slide:2
+```
+
+行き先: `next`（次）・`slide:N`・`end`（終わり = クリア）・`stay`（その部屋でもう一度）。
+
+## 必要なもの
+
+- MATLAB（R2026b で確認）と、共通の部品 [SlideCore](https://github.com/msiplab/SlideCore)（隣のフォルダに clone）
+- Poppler（`pdftoppm`）、ffmpeg（声を `.ogg` に）、音声合成（Windows の標準の声、または pyopenjtalk）
+- 遊ぶ側: Minecraft Education（26.34 以降。元の統合版は 26.30）
+
+## 開発者向け: 自動の確かめ
+
+統合版の公式サーバー（Bedrock Dedicated Server 1.26.30.5、Linux）を `~/.local/share/craftedslide/bds/1.26.30.5`（環境変数 `CRS_BDS_DIR`）に置くと、`runtests("tests")` が書き出したワールドをサーバーで開き、部屋・スライド・NPC・会話のボタンの行き先をコマンドで確かめます。

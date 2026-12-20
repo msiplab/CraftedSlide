@@ -1,0 +1,80 @@
+function R = routes(T, n)
+% ROUTES  部屋 (スライド) ごとの行き先を決める
+%
+%   R = crs.routes(T, n)      % T = crs.readScript の @ 行、n = スライドの数
+%
+%   R(k).next    : 「次へ」の行き先 (スライドの番号。0 = 終わり = ゴール)
+%   R(k).quiz    : クイズ (struct: id・q・choices (string)・answer) か []
+%   R(k).correct : 正解のときの行き先、R(k).wrong : 間違えたときの行き先 (クイズのときだけ)
+%   R(k).says    : キャラクターがセリフの後に言う一言 (string の列)
+%   R(k).msgs    : 台本の注意 (string の列)
+%   行き先の書き方: next (次) / slide:N / end (終わり) / stay (この部屋に留まる)。
+%   規則: @goto (when なし) があればそこ、無ければ次のスライド (最後のスライドの次は終わり)。
+%   クイズの正解は @branch correct= か「次へ」の行き先、間違いは @branch wrong= → @goto when=<id>.wrong → stay (もう一度)。
+
+R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, says=strings(0, 1), msgs=strings(0, 1)), n, 1);
+for k = 1:n
+    rows = T(T.slide == k, :);
+    nx = k + 1; if nx > n, nx = 0; end
+    for i = 1:height(rows)
+        a = rows.args{i}; p = rows.pos{i};
+        switch rows.kind(i)
+            case "goto"
+                if ~isfield(a, "when") && ~isempty(p)
+                    [nx, ok] = target(p(1), k, nx, n);
+                    if ~ok, R(k).msgs(end+1) = sprintf("スライド %d: @goto の行き先 %s が分かりません", k, p(1)); end
+                end
+            case "say"
+                if isfield(a, "text") && strlength(a.text) > 0, R(k).says(end+1) = a.text; end
+        end
+    end
+    R(k).next = nx;
+    q = rows(rows.kind == "quiz", :);
+    if isempty(q), continue; end
+    a = q.args{1};
+    ch = strtrim(split(string(getf(a, "choices", "")), "|"));
+    ch = ch(strlength(ch) > 0)';
+    right = str2double(string(getf(a, "answer", "0")));
+    if numel(ch) < 2 || numel(ch) > 6 || isnan(right) || right < 1 || right > numel(ch)
+        R(k).msgs(end+1) = sprintf("スライド %d: クイズは choices を 2〜6 個 (| で区切る)、answer を正解の番号にしてください", k);
+        continue
+    end
+    id = string(getf(a, "id", "q" + k));
+    R(k).quiz = struct(id=id, q=string(getf(a, "q", "")), choices=ch, answer=right);
+    R(k).correct = nx; R(k).wrong = k;
+    b = rows(rows.kind == "branch", :);
+    for i = 1:height(b)
+        ba = b.args{i};
+        if isfield(ba, "on") && string(ba.on) ~= id, continue; end
+        if isfield(ba, "correct"), R(k).correct = target(ba.correct, k, nx, n); end
+        if isfield(ba, "wrong"), R(k).wrong = target(ba.wrong, k, nx, n); end
+    end
+    if ~any(b.kind == "branch")                      % @goto slide:N when=<id>.wrong
+        g = rows(rows.kind == "goto", :);
+        for i = 1:height(g)
+            ga = g.args{i};
+            if isfield(ga, "when") && string(ga.when) == id + ".wrong" && ~isempty(g.pos{i})
+                R(k).wrong = target(g.pos{i}(1), k, nx, n);
+            end
+        end
+    end
+end
+end
+
+function [t, ok] = target(s, k, nx, n)
+s = lower(strtrim(string(s))); ok = true;
+switch s
+    case "next", t = nx;
+    case "end", t = 0;
+    case "stay", t = k;
+    otherwise
+        m = regexp(s, '^slide:(\d+)$', 'tokens', 'once');
+        if isempty(m) || str2double(m(1)) < 1 || str2double(m(1)) > n, t = nx; ok = false;
+        else, t = str2double(m(1));
+        end
+end
+end
+
+function v = getf(s, name, def)
+if isfield(s, name), v = s.(name); else, v = def; end
+end

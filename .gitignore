@@ -1,0 +1,8 @@
+# 生成物
+samples/demo/demo.pdf
+samples/demo/demo.md
+samples/demo/demo_out/
+*_out/
+*.mcworld
+*.asv
+.DS_Store
