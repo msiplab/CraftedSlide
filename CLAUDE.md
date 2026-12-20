@@ -42,4 +42,6 @@ tests/tCrs.m            … 4 件 (台本と行き先・level.dat・書き出し
 
 ## これから
 
-ミッピーの姿（NPC のスキンか独自のキャラクター）、部屋に入ったら会話を自動で開く、アプリの画面（AnimatedSlide のように uifigure）、マニュアル、SlideCore への `parseDirective` の移し替え、LICENSE（先生に確かめる）。
+ミッピーの姿（NPC のスキンか独自のキャラクター）、部屋に入ったら会話を自動で開く、アプリの画面（AnimatedSlide のように uifigure）、SlideCore への `parseDirective` の移し替え。
+
+マニュアルは `docs/manual/craftedslide-manual.tex`（LuaLaTeX、`latexmk`）。機能を変えたら同じコミットでマニュアルも直す。PDF は git に入れず、MATLAB Drive の `craftedslide-review/` に置く。

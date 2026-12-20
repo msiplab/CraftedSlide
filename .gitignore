@@ -6,3 +6,12 @@ samples/demo/demo_out/
 *.mcworld
 *.asv
 .DS_Store
+# マニュアルの組版の生成物 (PDF は MATLAB Drive で配る)
+docs/manual/*.aux
+docs/manual/*.fdb_latexmk
+docs/manual/*.fls
+docs/manual/*.log
+docs/manual/*.out
+docs/manual/*.toc
+docs/manual/*.synctex.gz
+docs/manual/*.pdf

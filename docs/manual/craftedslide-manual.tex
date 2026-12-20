@@ -1,0 +1,440 @@
+%%
+%% CraftedSlide ユーザーマニュアル (A4, LuaLaTeX)
+%%
+%% ビルド   latexmk craftedslide-manual.tex   (latexmkrc で LuaLaTeX を使う)
+%% 体裁は craftedslidemanual.sty (AnimatedSlide のマニュアルと同じ作り)。図は figures/。
+%% 内容は README.md・CLAUDE.md・ソースと合わせる (機能を直したら同じコミットで直す)。
+%%
+\documentclass[a4paper,11pt]{ltjsarticle}
+\usepackage{craftedslidemanual}
+
+\title{\textcolor{aslgreen}{CraftedSlide} ユーザーマニュアル\\[2mm]
+  \large PDF のスライドと台本から、Minecraft Education のクイズ迷路のワールドを作る}
+\author{新潟大学 工学部 MSIP Lab\quad 村松 正吾}
+\date{対応するアプリのバージョン：0.1.0（2026-12-20、開発中）\\[2mm]{\small 開発には MATLAB Agentic Toolkit と Claude Code を利用しました。}}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+  \node[aslstep] (pdf) {PDF の\\スライド};
+  \node[aslstep, below=3mm of pdf] (md) {台本\\（\code{.md}）};
+  \node[aslstep, right=12mm of pdf, yshift=-7mm, minimum width=30mm] (exp) {MATLAB\\\code{crs.exportWorld}};
+  \node[aslstep, right=of exp] (w) {ワールド\\\code{.mcworld}};
+  \node[aslstep, right=of w, minimum width=28mm] (mc) {Minecraft\\Education で遊ぶ};
+  \draw[-latex, thick, aslgreen] (pdf.east) -- (exp);
+  \draw[-latex, thick, aslgreen] (md.east) -- (exp);
+  \draw[-latex, thick, aslgreen] (exp) -- (w);
+  \draw[-latex, thick, aslgreen] (w) -- (mc);
+\end{tikzpicture}
+\end{center}
+
+\begin{note}{この本の読み方}
+  \begin{itemize}
+    \item 本文（\ref{sec:intro}〜\ref{sec:play} 章）は、\textbf{PDF と台本からワールドを書き出し、受講者に配るまで}の使い方です。初めての方は順に読んでください。
+    \item 付録は、設定の一覧・ワールドの中身・自動の確かめ・困ったときの説明です。
+    \item ボタンの名前は \ui{このように}、MATLAB のコードやファイル名は \code{このように} 書きます。
+    \item CraftedSlide は開発中（0.1.0）です。MATLAB のコマンドで使います（アプリの画面はまだありません）。
+  \end{itemize}
+\end{note}
+
+\clearpage
+\tableofcontents
+\clearpage
+
+%=============================================================
+\section{はじめに}\label{sec:intro}
+%=============================================================
+
+CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textbf{Minecraft Education} で開くワールド（\code{.mcworld}）を作る MATLAB のアプリです。1 枚のスライドが 1 つの部屋になります。部屋の壁にスライドが掲げられ、話すキャラクター（NPC）が字幕と声でセリフを伝えます。クイズに答えると、正解なら次の部屋（最後は最終問題）へ、間違えると別のルート（説明の部屋など）へ案内されます。
+
+姉妹のアプリ AnimatedSlide（スライドの横でキャラクターが動き、話す発表のビューワー）の発表を、仮想空間で歩いて回る形にしたものです。台本の書き方は AnimatedSlide と同じで、共通の部品 SlideCore の上に作っています。
+
+\subsection{できること（0.1.0）}
+
+\begin{description}
+  \item[スライドを部屋の壁に] PDF の各ページを、光る独自のブロックを並べて部屋の北の壁に貼ります（既定は横 8 ブロック、縦はページの縦横比から）。
+  \item[キャラクターが話す] 部屋の NPC に話しかけると、セリフが会話の画面（字幕）に出て、音声合成の声が鳴ります。
+  \item[クイズで行き先が変わる] 選択肢のボタン（2〜6 個）で答えると、正解・間違いに応じて別の部屋へ移ります。最後の問題に正解するとクリアです。
+  \item[部屋は自動で建つ] ワールドを初めて開いたときに、部屋・スライド・NPC が自動で作られます。
+  \item[受講者は壊せない] 受講者はアドベンチャーモード（ブロックを壊せない）で、平らな世界・敵なし・昼のままで遊びます。
+\end{description}
+
+\begin{warn}{まだできないこと・確かめていないこと}
+  \begin{itemize}
+    \item アプリの画面（AnimatedSlide のような窓）はありません。MATLAB のコマンドで書き出します。
+    \item NPC の姿は Minecraft の標準の NPC です（ミッピーの姿はまだ）。部屋に入っても会話は自動では開きません（NPC に話しかけて開きます）。
+    \item スライドの見え方（特に左右が鏡写しになっていないか）・会話の画面・声は、まだ人がゲームの画面で確かめていません。中身（ブロック・NPC・移り先）は公式のサーバーで自動で確かめています（\ref{app:test}）。
+  \end{itemize}
+\end{warn}
+
+%=============================================================
+\section{必要なもの}\label{sec:req}
+%=============================================================
+
+\subsection{ワールドを作る側（教員の PC）}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}X>{\raggedright\arraybackslash}p{0.12\linewidth}@{}}
+  \toprule
+  もの & 用途 & 必須か \\
+  \midrule
+  MATLAB（R2026b で確認） & アプリ本体 & 必須 \\
+  SlideCore（共通の部品。別のリポジトリ。CraftedSlide の隣のフォルダに置く） & 台本の読み込み・PDF の画像化・音声合成 & 必須 \\
+  Poppler（\code{pdftoppm}・\code{pdfinfo}）か Adobe Photoshop & PDF を画像にする & どちらか必須 \\
+  ffmpeg & 声を \code{.ogg} にする & 声を入れるとき \\
+  音声合成（Windows の標準の声、または pyopenjtalk など SlideCore が扱うもの） & セリフの声 & 声を入れるとき \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{遊ぶ側（受講者）}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}X@{}}
+  \toprule
+  もの & 説明 \\
+  \midrule
+  Minecraft Education 26.34 以降 & 大学の Microsoft 365 のアカウントで使います。元の統合版（Bedrock）は 26.30 で、統合版でも開けます。 \\
+  \bottomrule
+\end{tabularx}
+
+\begin{note}{Education 版にした理由}
+  Java 版は受講者が一人ずつ購入し、利用規約に同意する必要があります。Minecraft Education は大学の Microsoft 365 のライセンスで受講者が使えます。新潟大学では Education のライセンスは\textbf{学生だけ}が対象で、教員は使えません。教員が中身を見るときは、統合版（Minecraft: Java \& Bedrock Edition for PC など）を使うか、研究室の学生に開いてもらいます。
+\end{note}
+
+%=============================================================
+\section{準備}\label{sec:setup}
+%=============================================================
+
+CraftedSlide と SlideCore を同じフォルダの中に並べて置きます。
+
+\begin{Verbatim}
+GitHub/
+  CraftedSlide/     … このアプリ
+  SlideCore/        … 共通の部品 (+slc)
+\end{Verbatim}
+
+MATLAB で CraftedSlide のフォルダに移り、\code{crsSetup} を実行します。CraftedSlide と SlideCore がパスに加わり、版が表示されます。
+
+\begin{Verbatim}
+>> crsSetup
+CraftedSlide 0.1.0 (2026-12-20) / SlideCore 1.0.0 (2026-12-06) (.../SlideCore)
+\end{Verbatim}
+
+SlideCore を探す順は、\code{CraftedSlide/SlideCore} → 隣の \code{../SlideCore} → 環境変数 \code{SLIDECORE_ROOT} です。見つからないときは「SlideCore が見つかりません」と出ます。
+
+%=============================================================
+\section{見本を作る}\label{sec:demo}
+%=============================================================
+
+まず見本で、書き出しの流れを確かめます。
+
+\begin{Verbatim}
+>> addpath samples/demo
+>> makeDemo
+ワールド: .../samples/demo/demo_out/CraftedSlide見本.mcworld (4 部屋)
+\end{Verbatim}
+
+見本は 4 枚のスライド（4:3）とクイズ 2 問です。PDF（\code{demo.pdf}）と台本（\code{demo.md}）も同じフォルダに作られるので、自分の資料を作るときの手本にしてください。声は、Windows では標準の声、ほかの PC では pyopenjtalk があればそれで作ります（どちらも無ければ声なし）。\code{makeDemo(Speech=false)} で声なしにできます。
+
+\begin{center}
+\begin{tikzpicture}[node distance=9mm and 16mm]
+  \node[aslstep] (s1) {1\\はじめに};
+  \node[aslstep, right=of s1] (s2) {2\\問題 1};
+  \node[aslstep, right=of s2] (s3) {3\\最終問題};
+  \node[aslstep, right=of s3, fill=aslorange!15, draw=aslorange] (end) {クリア！};
+  \node[aslstep, below=of s2] (s4) {4\\説明};
+  \draw[-latex, thick] (s1) -- node[above]{\small 次へ} (s2);
+  \draw[-latex, thick, aslgreen] (s2) -- node[above]{\small 正解} (s3);
+  \draw[-latex, thick, aslorange] (s2.south) ++(-3mm,0) -- node[left]{\small 間違い} ++(0,-9mm);
+  \draw[-latex, thick] (s4.north) ++(3mm,0) -- node[right]{\small 次へ} ++(0,9mm);
+  \draw[-latex, thick, aslgreen] (s3) -- node[above]{\small 正解} (end);
+  \draw[-latex, thick, aslorange] (s3.south) .. controls +(-8mm,-12mm) and +(8mm,-12mm) .. node[below]{\small 間違い（もう一度）} (s3.south east);
+\end{tikzpicture}
+\end{center}
+
+%=============================================================
+\section{台本の書き方}\label{sec:script}
+%=============================================================
+
+台本は Markdown（\code{.md}、UTF-8）です。AnimatedSlide と同じく、\code{# slide N} の見出しの下にそのスライドのセリフを書きます。セリフは NPC の会話の画面に字幕として出て、声にもなります。\code{@} で始まる行は指示で、1 行に 1 つ書きます。
+
+\begin{Verbatim}
+# slide 1
+CraftedSlide へようこそ。問題に答えて、最終問題の部屋を目指しましょう。
+
+# slide 2
+問題です。画像の画質を表す PSNR の単位は、何でしょう。
+@quiz id=q1 q="PSNR の単位は？" choices="dB|%|秒" answer=1
+@branch on=q1 correct=slide:3 wrong=slide:4
+
+# slide 3
+ここが最終問題の部屋です。
+@quiz id=q2 q="1 + 1 は？" choices="1|2|3" answer=2
+@branch on=q2 correct=end wrong=stay
+
+# slide 4
+ざんねん。PSNR の単位は dB（デシベル）です。もう一度挑戦しましょう。
+@goto slide:2
+\end{Verbatim}
+
+\subsection{指示の一覧}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.40\linewidth}X@{}}
+  \toprule
+  書き方 & 意味 \\
+  \midrule
+  \code{@quiz id=q1 q="問い" choices="A|B|C" answer=2} & この部屋のクイズ。\code{choices} は \code{|} で区切って 2〜6 個、\code{answer} は正解の番号（1 から）。\code{id} を省くと \code{q<スライドの番号>}。1 つの部屋にクイズは 1 つ。 \\
+  \code{@branch on=q1 correct=... wrong=...} & クイズの答えで移る先。どちらか一方だけでもよい。 \\
+  \code{@goto slide:N} & この部屋の［次へ］の行き先（既定は次のスライド）。 \\
+  \code{@goto slide:N when=q1.wrong} & 間違えたときの行き先（\code{@branch} が無いときに使う）。 \\
+  \code{@say 一言} & セリフの後にキャラクターが言う一言（会話の画面に足す）。 \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{行き先の書き方と決まり}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.20\linewidth}X@{}}
+  \toprule
+  行き先 & 意味 \\
+  \midrule
+  \code{next} & 次のスライドの部屋（最後のスライドの次は「終わり」） \\
+  \code{slide:N} & N 枚目のスライドの部屋 \\
+  \code{end} & 終わり（クリア） \\
+  \code{stay} & この部屋に留まる（もう一度答える） \\
+  \bottomrule
+\end{tabularx}
+
+\begin{itemize}
+  \item \textbf{［次へ］の行き先}: \code{@goto}（\code{when} なし）があればそこ、無ければ次のスライド。最後のスライドの次は終わり。
+  \item \textbf{正解のとき}: \code{@branch correct=}、無ければ［次へ］の行き先。
+  \item \textbf{間違いのとき}: \code{@branch wrong=}、無ければ \code{@goto ... when=<id>.wrong}、それも無ければ \code{stay}（その部屋でもう一度）。
+  \item 行き先が分からないとき（\code{slide:99} など）や、クイズの書き方がおかしいときは、書き出しのときに注意が出ます（\code{info.msgs}）。クイズがおかしい部屋はクイズなしの部屋になります。
+\end{itemize}
+
+\begin{note}{セリフの読み}
+  セリフの声は SlideCore の音声合成で作ります。読み替え辞書（\code{cfg.dictFile}、CSV の \code{from,to}）など、読みの直し方は AnimatedSlide・VoicedSlide と同じです。AnimatedSlide の \code{[*語]}（語を指す印）は、字幕では印を外した文になります。
+\end{note}
+
+%=============================================================
+\section{ワールドを書き出す}\label{sec:export}
+%=============================================================
+
+自分の PDF と台本からワールドを作るには、設定 \code{cfg} を作って \code{crs.exportWorld} を呼びます。
+
+\begin{Verbatim}
+cfg = crs.defaultConfig();
+cfg.pdfFile    = "talk.pdf";
+cfg.scriptFile = "talk.md";
+cfg.title      = "講義 第 1 回";          % ワールドの名前 (空なら台本のファイル名)
+cfg.converter  = "pdftoppm";             % Photoshop が無い PC では Poppler で
+cfg.ttsEngine  = "windows";              % 声: Windows の標準の声
+[mcworld, info] = crs.exportWorld(cfg, "talk_out");
+disp(info.msgs)                          % 台本の注意 (あれば)
+\end{Verbatim}
+
+\code{talk_out/講義 第 1 回.mcworld} ができます。出力の名前を変えるには \code{crs.exportWorld(cfg, "talk_out", Name="lecture01")} とします。主な設定は\ref{app:config} にまとめました。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}X@{}}
+  \toprule
+  書き出すもの & 説明 \\
+  \midrule
+  \code{<名前>.mcworld} & 受講者に配るワールド。パック（ブロック・会話・部屋を作る関数・絵・声）を中に含みます。 \\
+  \code{world/} & \code{.mcworld} の中身（zip にする前）。 \\
+  \code{work/} & 途中のファイル（スライドの画像・声の wav・台本の写し）。 \\
+  \bottomrule
+\end{tabularx}
+
+\code{info} には、部屋の数（\code{n}）・部屋の位置（\code{rooms}）・行き先（\code{routes}）・台本の注意（\code{msgs}）などが入ります。
+
+%=============================================================
+\section{ワールドの中}\label{sec:world}
+%=============================================================
+
+\subsection{部屋}
+
+部屋は石レンガの壁・なめらかな石の床・天井のシーランタンの明かりでできた箱です。スライドは北の壁に貼られ、NPC は部屋の西側に立ちます。部屋に移ってきたとき（最初の出現も含む）は、部屋の南の端に立ち、スライドの真ん中を向きます。部屋は東へ 5 つずつ（\code{cfg.roomsPerRow}）、20 ブロックおき（\code{cfg.roomGap}）に並び、床の高さは y = 100（\code{cfg.baseY}）です。部屋どうしはつながっていないので、移るのは会話のボタンからだけです。
+
+\begin{center}
+\begin{tikzpicture}[x=5mm, y=-5mm]
+  % 壁 (外側) と内側
+  \fill[gray!30] (0,0) rectangle (14,13);
+  \fill[white] (1,1) rectangle (13,12);
+  \foreach \i in {2,...,12} \draw[gray!25, very thin] (\i,1) -- (\i,12);
+  \foreach \j in {2,...,11} \draw[gray!25, very thin] (1,\j) -- (13,\j);
+  \draw[thick] (0,0) rectangle (14,13); \draw[thick] (1,1) rectangle (13,12);
+  % スライド (北の壁)
+  \fill[aslblue!70] (2,0) rectangle (10,1);
+  \node[above] at (6,0) {\small スライド（北の壁、横 8 ブロック）};
+  % NPC
+  \fill[aslorange] (2.5,5.5) circle (0.4);
+  \node[right, fill=white, inner sep=1pt] at (3,5.5) {\small NPC};
+  % 出現地点と向き
+  \fill[aslgreen] (7.5,10.5) circle (0.4);
+  \draw[-latex, thick, aslgreen] (7.5,10.1) -- (6.2,1.4);
+  \node[right, fill=white, inner sep=1pt] at (8.1,10.5) {\small 出現する所};
+  \node[right, fill=white, inner sep=1pt, text=aslgreen] at (6.9,5) {\small スライドの真ん中を向く};
+  % 方位
+  \draw[-latex, thick] (16.5,3) -- (16.5,1); \node[above] at (16.5,1) {\small 北};
+  \node[below=1mm] at (7,13) {\small 上から見た部屋（スライドが横 8 ブロックのとき。内側は 12×11 ブロック）};
+\end{tikzpicture}
+\end{center}
+
+\subsection{スライドのブロック}
+
+スライドの各ページは、\code{cfg.tilePixels}（既定 128）画素四方のタイルに分けられ、タイルごとに独自のブロックになります。ブロックの名前は \code{crs:s<ページ>_<行>_<列>} で、行は上から数えます。ブロックは光り（明るさ 15）、壊せません。4:3 のスライドなら横 8 × 縦 6 = 48 個です。
+
+\begin{center}
+  \includegraphics[width=0.62\linewidth]{tiles.png}\\[1mm]
+  {\small 見本の 2 枚目を 8×6 のタイルに分けたところ（赤い線がブロックの境目）}
+\end{center}
+
+\subsection{会話とボタン}
+
+NPC に話しかける（右クリック、タッチ画面ではタップ）と会話の画面が開き、セリフの字幕が出て声が鳴ります。ボタンは部屋の種類で変わります。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}X@{}}
+  \toprule
+  部屋 & ボタン \\
+  \midrule
+  クイズのある部屋 & \ui{問題へ}：問いと選択肢のボタンの画面に変わる \\
+  ふつうの部屋 & \ui{次へ}：［次へ］の行き先の部屋に移る \\
+  最後の部屋（行き先が終わり） & \ui{ゴール！}（「クリア！」の表示と音）と \ui{最初から}（1 枚目の部屋へ） \\
+  声のある部屋 & 上に加えて \ui{もう一度聞く}（声をもう一度鳴らす） \\
+  \bottomrule
+\end{tabularx}
+
+選択肢のボタンを押すと、画面に大きく「正解！」か「ざんねん」と出て、行き先の部屋に移ります。行き先が終わりのときは「クリア！」と出て、レベルアップの音が鳴ります。
+
+%=============================================================
+\section{配る・遊ぶ}\label{sec:play}
+%=============================================================
+
+\begin{enumerate}
+  \item 書き出した \code{.mcworld} を、受講者に配ります（学務情報システム・Teams・共有フォルダなど）。
+  \item 受講者は \code{.mcworld} を開きます（ダブルクリック、または Minecraft Education の取り込み）。ワールドの一覧に加わります。
+  \item ワールドを開くと、2 秒ほどで部屋が建ち、1 枚目の部屋に出ます。NPC に話しかけて始めます。
+\end{enumerate}
+
+\begin{warn}{初めて開いたとき}
+  部屋はワールドを初めて開いたときに作られます。開いた直後の 2 秒ほどは何も無い所にいることがありますが、待てば部屋が建ちます。2 回目からは、前に建った部屋がそのまま使われます。
+\end{warn}
+
+\begin{note}{配る前の確かめ}
+  0.1.0 では、見た目・会話の画面・声をまだ人がゲームで確かめていません。授業で使う前に、一度ゲームで開いて、スライドの向き（文字が鏡写しになっていないか）・会話のボタン・声を確かめてください。気になる点は開発者に知らせてください。
+\end{note}
+
+\appendix
+
+%=============================================================
+\section{設定の一覧}\label{app:config}
+%=============================================================
+
+\code{crs.defaultConfig()} は SlideCore の共通の設定（\code{slc.defaultConfig()}）に、CraftedSlide の項目を足したものです。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}X@{}}
+  \toprule
+  項目 & 既定 & 意味 \\
+  \midrule
+  \multicolumn{3}{@{}l}{\textbf{CraftedSlide の項目}} \\
+  \code{title} & \code{""} & ワールドの名前（空なら台本のファイル名） \\
+  \code{slideCols} & 8 & スライドの横のブロックの数（縦はページの縦横比から） \\
+  \code{tilePixels} & 128 & ブロック 1 つの絵の画素 \\
+  \code{roomGap} & 20 & 部屋の間隔（ブロック） \\
+  \code{roomsPerRow} & 5 & 東へ 1 列に並べる部屋の数 \\
+  \code{baseY} & 100 & 部屋の床の高さ \\
+  \code{speech} & \code{true} & セリフの声を作るか \\
+  \code{npcName} & \code{"ミッピー"} & 話すキャラクターの名前 \\
+  \code{ffmpeg} & \code{"ffmpeg"} & 声を \code{.ogg} にする ffmpeg のパス \\
+  \multicolumn{3}{@{}l}{\textbf{SlideCore の共通の項目（よく使うもの）}} \\
+  \code{pdfFile} & \code{""} & 入力の PDF \\
+  \code{scriptFile} & \code{""} & 台本 \\
+  \code{dictFile} & \code{""} & 読み替え辞書（CSV: \code{from,to}） \\
+  \code{converter} & \code{"photoshop"} & PDF → 画像: \code{"photoshop"} / \code{"pdftoppm"} \\
+  \code{pdftoppm} & \code{"pdftoppm"} & \code{pdftoppm} のパス \\
+  \code{ttsEngine} & \code{"windows"} & 音声合成: \code{"windows"} / \code{"pyopenjtalk"} など（SlideCore の説明を参照） \\
+  \code{voice} & Haruka & Windows の声の名前 \\
+  \code{rate} & 1.0 & 話す速さ \\
+  \bottomrule
+\end{tabularx}
+
+\begin{note}{スライドを大きくするには}
+  \code{slideCols} を増やすと、スライドが大きく（文字が読みやすく）なり、部屋も広くなります。ブロックの数は \code{slideCols} の 2 乗に比例して増えます。横 12 にするなら \code{roomGap} も 24 以上にしてください（部屋が重ならないように）。
+\end{note}
+
+%=============================================================
+\section{ワールドの中身（詳しく）}\label{app:files}
+%=============================================================
+
+\begin{Verbatim}
+<名前>.mcworld  (zip)
+  level.dat, levelname.txt            … ワールドの設定 (名前・出現地点・アドベンチャー・平ら・敵なし)
+  world_behavior_packs.json, world_resource_packs.json
+  behavior_packs/crs_bp/
+    functions/tick.json, crs/*.mcfunction   … 部屋を作る (init → 2 秒後に build)
+    blocks/sK_R_C.json                      … スライドのタイルのブロック
+    dialogue/crs.diag.json                  … NPC の会話とボタン
+  resource_packs/crs_rp/
+    textures/blocks/sK_R_C.png, textures/terrain_texture.json
+    sounds/crs/sK.ogg, sounds/sound_definitions.json   … セリフの声
+    texts/ja_JP.lang, en_US.lang
+\end{Verbatim}
+
+\begin{itemize}
+  \item ワールドの地形のデータ（\code{db/}）は持ちません。初めて開いたとき、関数が部屋を建てます（範囲を読み込ませてから 40 tick 待って建てる。同じ tick で置くと「世界の外」と言われて置けないため）。
+  \item 合わせる版: パックの \code{min_engine_version} は 1.26.30。\code{level.dat} の\newline \code{MinimumCompatibleClientVersion} は 1.26.0。
+  \item \code{level.dat} は、統合版の公式サーバーが作ったもの（\code{resources/template/level.dat}）の名前・出現地点・ゲームモードなどを書き換えて使います（\code{crs.nbt}）。
+\end{itemize}
+
+%=============================================================
+\section{自動の確かめ（開発者向け）}\label{app:test}
+%=============================================================
+
+\code{runtests("tests")} で 4 つのテストが走ります。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}X@{}}
+  \toprule
+  テスト & 確かめること \\
+  \midrule
+  \code{scriptAndRoutes} & 台本の読み込みと行き先（正解・間違い・\code{@goto}・終わり・もう一度） \\
+  \code{levelDatRoundTrip} & \code{level.dat} を読んで書くと、元とまったく同じバイト列になる \\
+  \code{exportFiles} & 書き出したファイル（パック・ブロックの数・会話の場面・部屋を作る関数・設定・\code{.mcworld} の中身） \\
+  \code{worldOnServer} & 統合版の公式サーバーで実際にワールドを開き、部屋の壁・スライドのブロック・NPC ができていること、会話のボタンの移り先がどれも部屋の床の上であること \\
+  \bottomrule
+\end{tabularx}
+
+\code{worldOnServer} は Linux で、Bedrock Dedicated Server 1.26.30.5 を次の場所（環境変数 \code{CRS_BDS_DIR} で変えられる）に置いたときだけ走ります（無ければ飛ばします）。
+\begin{Verbatim}
+~/.local/share/craftedslide/bds/1.26.30.5
+\end{Verbatim}
+サーバーはテストの間だけ起動し（30〜40 秒）、終わると止めます。入れる人の一覧（allow-list）を空にしているので、外からは誰も入れません。
+
+\begin{note}{サーバーで分かること・分からないこと}
+  分かるのは、パックの読み込みのエラー、コマンドの書き方、ブロックと NPC の位置、ボタンの移り先です。スライドの絵の見え方・会話の画面・声は分かりません（人がゲームの画面で確かめます）。また、このサーバーは普通の統合版のもので、Education 版だけの違いは確かめられません。
+\end{note}
+
+%=============================================================
+\section{困ったとき}\label{app:trouble}
+%=============================================================
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}X@{}}
+  \toprule
+  こんなとき & 見るところ \\
+  \midrule
+  「SlideCore が見つかりません」 & SlideCore を CraftedSlide の隣に置くか、\code{SLIDECORE_ROOT} を設定する（\ref{sec:setup} 章） \\
+  PDF の画像化で止まる & Photoshop が無い PC では \code{cfg.converter = "pdftoppm"}、Poppler を入れる \\
+  声が入らない & \code{cfg.speech} が \code{true} か、音声合成（\code{cfg.ttsEngine}）と ffmpeg が使えるか \\
+  書き出しで「注意」が出る & \code{info.msgs} を読む。行き先の書き方（\code{slide:N} の N がスライドの数を超えていないか）、クイズの \code{choices}（2〜6 個）と \code{answer} \\
+  開いたら何も無い所にいる & 初めて開いたときは 2 秒ほど待つ（部屋が建つ） \\
+  会話が開かない & NPC に話しかける（右クリック・タップ）。部屋に入っただけでは開きません \\
+  スライドの文字が鏡写し & 0.1.0 で未確認の点です。開発者に知らせてください \\
+  \bottomrule
+\end{tabularx}
+
+%=============================================================
+\section{ライセンスと商標}\label{app:license}
+%=============================================================
+
+CraftedSlide のコードは MIT License です（\code{LICENSE}）。共通の部品 SlideCore も MIT です。Minecraft は Mojang Synergies AB・Microsoft の商標で、CraftedSlide は Mojang・Microsoft の公式のものではありません。書き出したワールドの利用は、Minecraft の利用規約（Minecraft Education の利用条件）に従ってください。
+
+\end{document}
