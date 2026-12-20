@@ -10,7 +10,7 @@
 - 確かめ: Claude は **統合版の公式サーバー（Bedrock Dedicated Server 1.26.30.5）** で中身（ブロック・NPC・ボタンの行き先）を確かめる。見た目・会話の画面・声は人が開かないと分からない（先生が統合版を別の端末で、または研究室の学生が Education で）。
 - リポジトリは非公開（msiplab/CraftedSlide）。コミットは先生の「commit push」のときだけ。
 
-## 作り（0.1.0）
+## 作り（0.1.1）
 
 ```
 crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../SlideCore → SLIDECORE_ROOT)
@@ -27,8 +27,8 @@ tests/tCrs.m            … 4 件 (台本と行き先・level.dat・書き出し
 ```
 
 `exportWorld` が作るワールド:
-- `db/`（地形）は持たない。**部屋はワールドを初めて開いたときに作る**: `functions/tick.json` → `crs/tick` が `crs/init`（スコアボード・`tickingarea add`）→ 40 tick 待つ → `crs/build`（`fill … hollow`・スライドの `setblock`・`summon npc`・`tag`・`dialogue change`・`setworldspawn`）。**ticking area を足した直後はまだ読み込まれていないので、同じ tick で置くと「Cannot place block outside of the world」になる**（だから 2 段に分けた）。
-- スライド: ページの縦横比から縦のブロック数 (`rows = round(cols·h/w)`)、`slc.pdfToImages` をその大きさ (`cols·px × rows·px`) で呼び、`px` 四方のタイルごとに独自のブロック `crs:sK_R_C`（`minecraft:material_instances` の `*`、光 15、壊せない）と絵。部屋の北の壁 (z = z0) に置く。左右の向き（南の面の絵が鏡写しにならないか）は**未確認**（人が見て確かめる）。
+- `db/`（地形）は持たない。**部屋はワールドを初めて開いたときに作る**: `functions/tick.json` → `crs/tick` が `crs/init`（スコアボード・`tickingarea add`）→ 40 tick 待つ → `crs/build`（`fill … hollow`・スライドの `setblock`・`summon npc`・`tag`・`dialogue change`・`setworldspawn`・`tp @a` で 1 枚目の部屋へ。開いた直後は部屋が無く、統合版が地面に降ろすため）。読めないブロックが 1 つでもあると、関数はまるごと読み込まれない（確かめ用のワールドでは 1 つずつ別の関数にした）。**ticking area を足した直後はまだ読み込まれていないので、同じ tick で置くと「Cannot place block outside of the world」になる**（だから 2 段に分けた）。
+- スライド: ページの縦横比から縦のブロック数 (`rows = round(cols·h/w)`)、`slc.pdfToImages` をその大きさ (`cols·px × rows·px`) で呼び、`px` 四方のタイルごとに独自のブロック `crs:sK_R_C`（`minecraft:geometry.full_block`・`minecraft:material_instances` の `*`、光 15、壊せない）と絵。部屋の北の壁 (z = z0) に置く。**geometry は必須**: 無いと統合版のクライアント（1.26.71 相当）は format の版にかかわらずブロックを捨てて「?」（不明なブロック）にする。公式サーバー 1.26.30.5 は format 1.26.30 のときしかエラーにしないので、サーバーの確かめでは気づけなかった（2026-12-21、`tools/makeBlockProbe.m` の確かめ用のワールドで先生が確かめた）。絵の左右の向きは正しい（確かめ用のワールドの番号で確かめた）。
 - 声: `slc.parseMarkers` → `slc.ttsText`（辞書）→ `slc.synthesize` → wav → ffmpeg で `.ogg`（44.1 kHz モノラル）。`sound_definitions.json` の `crs.sK`、会話を開いたときと［もう一度聞く］で `/playsound`。
 - 会話: `dialogue/crs.diag.json` の場面 `crs_sK`（セリフ + ［次へ］か［問題へ］）と `crs_qK`（選択肢のボタン → `/title` と `/tp @initiator … facing <スライドの真ん中>`）。ボタンは 6 個まで。
 - JSON のキーに `:`・`*` は構造体のフィールド名にできないので、`mc_block` などで作って `writeJson` が置き換える。

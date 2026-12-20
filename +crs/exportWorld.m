@@ -78,7 +78,10 @@ for k = 1:n
             bid = sprintf("s%d_%d_%d", k, r, c); tn = "crs_" + bid;
             imwrite(img((r - 1) * px + (1:px), (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
             tex.(tn) = struct(textures="textures/blocks/" + tn);
-            comp = struct(mc_material=struct(x_=struct(texture=tn, render_method="opaque")), mc_light=15, mc_destruct=false);
+            % 形 (geometry) は必須: 無いと統合版 (1.26.71 相当) は format の版にかかわらずブロックを捨て「?」にする
+            % (2026-12-21 先生の確かめ。公式サーバー 1.26.30.5 は format 1.26.30 のときだけエラーにする)
+            comp = struct(mc_geom="minecraft:geometry.full_block", ...
+                mc_material=struct(x_=struct(texture=tn, render_method="opaque")), mc_light=15, mc_destruct=false);
             blk = struct(format_version="1.21.40", mc_block=struct( ...
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp));
             writeJson(fullfile(bp, "blocks", bid + ".json"), blk);
@@ -176,6 +179,7 @@ for k = 1:n
     b(end+1) = sprintf("dialogue change @e[type=npc,tag=crs_npc%d] crs_s%d", k, k); %#ok<AGROW>
 end
 b(end+1) = sprintf("setworldspawn %d %d %d", rooms(1).spawn);
+b(end+1) = sprintf("tp @a %d %d %d facing %d %d %d", rooms(1).spawn, rooms(1).look);   % 開いた直後は部屋が無く地面に降ろされるので、建てたら 1 枚目の部屋へ
 writelines(b, fullfile(bp, "functions", "crs", "build.mcfunction"));
 
 % --- level.dat ---
@@ -242,7 +246,7 @@ end
 function writeJson(file, v, extra)
 % jsonencode の後で、構造体のフィールド名にできないキー (minecraft:… や *) を直す。extra = [前 後] の組を足す
 t = jsonencode(v, PrettyPrint=true);
-keys = ["""mc_block""", """minecraft:block"""; """mc_material""", """minecraft:material_instances"""; ...
+keys = ["""mc_block""", """minecraft:block"""; """mc_geom""", """minecraft:geometry"""; """mc_material""", """minecraft:material_instances"""; ...
     """mc_light""", """minecraft:light_emission"""; """mc_destruct""", """minecraft:destructible_by_mining"""; ...
     """mc_dialogue""", """minecraft:npc_dialogue"""; """x_""", """*"""];
 if nargin >= 3, keys = [keys; reshape(extra, 1, 2)]; end

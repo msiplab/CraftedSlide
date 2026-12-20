@@ -1,10 +1,10 @@
 # CraftedSlide
 
-PDF のスライドと台本から、**Minecraft Education** のワールドを作る MATLAB のアプリです（開発中、0.1.0）。1 枚のスライドが 1 つの部屋になり、部屋の壁にスライドが掲げられ、話すキャラクター（NPC）がセリフを字幕と声で伝えます。クイズに答えると、正解なら次の部屋（最後は最終問題）へ、間違えると別のルート（説明の部屋など）へ案内されます。姉妹のアプリ [AnimatedSlide](https://github.com/msiplab/AnimatedSlide) の発表を、仮想空間で歩いて回る形にしたものです。
+PDF のスライドと台本から、**Minecraft Education** のワールドを作る MATLAB のアプリです（開発中、0.1.1）。1 枚のスライドが 1 つの部屋になり、部屋の壁にスライドが掲げられ、話すキャラクター（NPC）がセリフを字幕と声で伝えます。クイズに答えると、正解なら次の部屋（最後は最終問題）へ、間違えると別のルート（説明の部屋など）へ案内されます。姉妹のアプリ [AnimatedSlide](https://github.com/msiplab/AnimatedSlide) の発表を、仮想空間で歩いて回る形にしたものです。
 
 詳しい使い方は [ユーザーマニュアル](docs/manual/craftedslide-manual.tex)（LaTeX。`latexmk craftedslide-manual.tex` で PDF に）にまとめています。
 
-## できること（0.1.0）
+## できること（0.1.1）
 
 - 台本（Markdown）の書き方は AnimatedSlide と同じ: `# slide N` の下にセリフ、`@quiz`・`@branch`・`@goto`・`@say`
 - 書き出すもの: `<題>.mcworld`（Minecraft Education・統合版で開くワールド。ビヘイビアパックとリソースパックを中に含む）

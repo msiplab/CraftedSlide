@@ -68,6 +68,8 @@ classdef tCrs < matlab.unittest.TestCase
             b = jsondecode(fileread(fullfile(bp, "blocks", "s1_1_1.json")));
             tc.verifyTrue(isfield(b, "minecraft_block"), "jsondecode は minecraft:block を minecraft_block にする");
             tc.verifyEqual(string(b.minecraft_block.description.identifier), "crs:s1_1_1");
+            tc.verifyEqual(string(b.minecraft_block.components.minecraft_geometry), "minecraft:geometry.full_block", ...
+                "形 (geometry) が無いと、統合版のクライアントは独自のブロックを「?」にする");
             dlg = fileread(fullfile(bp, "dialogue", "crs.diag.json"));
             tc.verifyTrue(contains(dlg, """minecraft:npc_dialogue"""));
             d = jsondecode(dlg);
@@ -115,6 +117,7 @@ classdef tCrs < matlab.unittest.TestCase
                 tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d air", p(1), p(2) + 1, p(3)))), c + " の頭の上");
             end
             tc.verifyFalse(contains(s.log(), ["crs_bp", "crs_rp"]) && contains(s.log(), "[ERROR]"), "パックのエラー");
+            tc.verifyFalse(contains(s.log(), "[Blocks]"), "ブロックの定義の警告・エラー");
         end
     end
 end

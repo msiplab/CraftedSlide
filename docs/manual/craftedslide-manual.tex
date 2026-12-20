@@ -11,7 +11,7 @@
 \title{\textcolor{aslgreen}{CraftedSlide} ユーザーマニュアル\\[2mm]
   \large PDF のスライドと台本から、Minecraft Education のクイズ迷路のワールドを作る}
 \author{新潟大学 工学部 MSIP Lab\quad 村松 正吾}
-\date{対応するアプリのバージョン：0.1.0（2026-12-20、開発中）\\[2mm]{\small 開発には MATLAB Agentic Toolkit と Claude Code を利用しました。}}
+\date{対応するアプリのバージョン：0.1.1（2026-12-21、開発中）\\[2mm]{\small 開発には MATLAB Agentic Toolkit と Claude Code を利用しました。}}
 
 \begin{document}
 \maketitle
@@ -36,7 +36,7 @@
     \item 本文（\ref{sec:intro}〜\ref{sec:play} 章）は、\textbf{PDF と台本からワールドを書き出し、受講者に配るまで}の使い方です。初めての方は順に読んでください。
     \item 付録は、設定の一覧・ワールドの中身・自動の確かめ・困ったときの説明です。
     \item ボタンの名前は \ui{このように}、MATLAB のコードやファイル名は \code{このように} 書きます。
-    \item CraftedSlide は開発中（0.1.0）です。MATLAB のコマンドで使います（アプリの画面はまだありません）。
+    \item CraftedSlide は開発中（0.1.1）です。MATLAB のコマンドで使います（アプリの画面はまだありません）。
   \end{itemize}
 \end{note}
 
@@ -52,7 +52,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
 
 姉妹のアプリ AnimatedSlide（スライドの横でキャラクターが動き、話す発表のビューワー）の発表を、仮想空間で歩いて回る形にしたものです。台本の書き方は AnimatedSlide と同じで、共通の部品 SlideCore の上に作っています。
 
-\subsection{できること（0.1.0）}
+\subsection{できること（0.1.1）}
 
 \begin{description}
   \item[スライドを部屋の壁に] PDF の各ページを、光る独自のブロックを並べて部屋の北の壁に貼ります（既定は横 8 ブロック、縦はページの縦横比から）。
@@ -66,7 +66,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \begin{itemize}
     \item アプリの画面（AnimatedSlide のような窓）はありません。MATLAB のコマンドで書き出します。
     \item NPC の姿は Minecraft の標準の NPC です（ミッピーの姿はまだ）。部屋に入っても会話は自動では開きません（NPC に話しかけて開きます）。
-    \item スライドの見え方（特に左右が鏡写しになっていないか）・会話の画面・声は、まだ人がゲームの画面で確かめていません。中身（ブロック・NPC・移り先）は公式のサーバーで自動で確かめています（\ref{app:test}）。
+    \item Windows の統合版で、部屋・会話の画面・字幕・声・ボタンでの移動・クリアまでを確かめました（2026-12-20）。スライドの絵が「?」のブロックになる不具合を 0.1.1 で直しました（ブロックに形を指定）。直した見本のスライドの見え方は確かめ中です。Minecraft Education と、Windows 以外の端末では、まだ確かめていません。
   \end{itemize}
 \end{warn}
 
@@ -118,7 +118,7 @@ MATLAB で CraftedSlide のフォルダに移り、\code{crsSetup} を実行し�
 
 \begin{Verbatim}
 >> crsSetup
-CraftedSlide 0.1.0 (2026-12-20) / SlideCore 1.0.0 (2026-12-06) (.../SlideCore)
+CraftedSlide 0.1.1 (2026-12-21) / SlideCore 1.0.0 (2026-12-06) (.../SlideCore)
 \end{Verbatim}
 
 SlideCore を探す順は、\code{CraftedSlide/SlideCore} → 隣の \code{../SlideCore} → 環境変数 \code{SLIDECORE_ROOT} です。見つからないときは「SlideCore が見つかりません」と出ます。
@@ -282,7 +282,7 @@ disp(info.msgs)                          % 台本の注意 (あれば)
 
 \subsection{スライドのブロック}
 
-スライドの各ページは、\code{cfg.tilePixels}（既定 128）画素四方のタイルに分けられ、タイルごとに独自のブロックになります。ブロックの名前は \code{crs:s<ページ>_<行>_<列>} で、行は上から数えます。ブロックは光り（明るさ 15）、壊せません。4:3 のスライドなら横 8 × 縦 6 = 48 個です。
+スライドの各ページは、\code{cfg.tilePixels}（既定 128）画素四方のタイルに分けられ、タイルごとに独自のブロックになります。ブロックの名前は \code{crs:s<ページ>_<行>_<列>} で、行は上から数えます。ブロックは立方体の形（\code{minecraft:geometry.full_block}）で、光り（明るさ 15）、壊せません。形の指定が無いと、統合版はブロックを読み込まず「?」のブロックにします。4:3 のスライドなら横 8 × 縦 6 = 48 個です。
 
 \begin{center}
   \includegraphics[width=0.62\linewidth]{tiles.png}\\[1mm]
@@ -321,7 +321,7 @@ NPC に話しかける（右クリック、タッチ画面ではタップ）と�
 \end{warn}
 
 \begin{note}{配る前の確かめ}
-  0.1.0 では、見た目・会話の画面・声をまだ人がゲームで確かめていません。授業で使う前に、一度ゲームで開いて、スライドの向き（文字が鏡写しになっていないか）・会話のボタン・声を確かめてください。気になる点は開発者に知らせてください。
+  CraftedSlide は開発中です。授業で使う前に、一度ゲームで開いて、スライドの見え方・会話のボタン・声を確かめてください。気になる点は開発者に知らせてください。
 \end{note}
 
 \appendix
@@ -427,7 +427,8 @@ NPC に話しかける（右クリック、タッチ画面ではタップ）と�
   書き出しで「注意」が出る & \code{info.msgs} を読む。行き先の書き方（\code{slide:N} の N がスライドの数を超えていないか）、クイズの \code{choices}（2〜6 個）と \code{answer} \\
   開いたら何も無い所にいる & 初めて開いたときは 2 秒ほど待つ（部屋が建つ） \\
   会話が開かない & NPC に話しかける（右クリック・タップ）。部屋に入っただけでは開きません \\
-  スライドの文字が鏡写し & 0.1.0 で未確認の点です。開発者に知らせてください \\
+  スライドの所が「?」のブロック & 0.1.0 で書き出したワールドです。0.1.1 以降で書き出し直す（ブロックに形の指定が要る） \\
+  スライドの文字が鏡写し & 開発者に知らせてください \\
   \bottomrule
 \end{tabularx}
 
