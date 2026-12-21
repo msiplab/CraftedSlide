@@ -100,11 +100,21 @@ classdef Render
             for i = 1:numel(W.Npcs)
                 p = W.Npcs(i).pos;
                 if ~isempty(box) && any(p < box(1:3) | p > box(4:6) + 1), continue; end
-                parts = [-0.25 0 -0.15 0.25 0.7 0.15 0.25 0.2 0.15
-                    -0.3 0.7 -0.2 0.3 1.45 0.2 0.45 0.33 0.2
-                    -0.25 1.45 -0.25 0.25 1.95 0.25 0.85 0.68 0.55];
-                for k = 1:3
-                    crs.Render.box(ax, p + parts(k, 1:3), p + parts(k, 4:6), parts(k, 7:9));
+                ty = W.Npcs(i).type;
+                if isKey(W.NpcSkins, ty)                         % 独自の姿 (ミッピー): 南を向いた板に絵
+                    sk = W.NpcSkins{ty}; al = double(sk.alpha) / double(intmax(class(sk.alpha)));
+                    cols = find(any(al > 0, 1)); im = sk.img(:, cols, :); al = al(:, cols);
+                    h = 1.75; w = h * numel(cols) / size(im, 1);
+                    C = crs.Render.toM([p(1) - w / 2, p(2) + h, p(3); p(1) + w / 2, p(2) + h, p(3); p(1) - w / 2, p(2), p(3); p(1) + w / 2, p(2), p(3)]);
+                    surface(ax, reshape(C(:, 1), 2, 2)', reshape(C(:, 2), 2, 2)', reshape(C(:, 3), 2, 2)', im, FaceColor="texturemap", ...
+                        EdgeColor="none", CDataMapping="direct", FaceAlpha="texturemap", AlphaData=al, AlphaDataMapping="none", Clipping="off");
+                else
+                    parts = [-0.25 0 -0.15 0.25 0.7 0.15 0.25 0.2 0.15
+                        -0.3 0.7 -0.2 0.3 1.45 0.2 0.45 0.33 0.2
+                        -0.25 1.45 -0.25 0.25 1.95 0.25 0.85 0.68 0.55];
+                    for k = 1:3
+                        crs.Render.box(ax, p + parts(k, 1:3), p + parts(k, 4:6), parts(k, 7:9));
+                    end
                 end
                 name = "NPC";
                 s = W.scene(W.Npcs(i).scene);
@@ -316,8 +326,10 @@ classdef Render
                 opts.Size (1, 2) double = [1280 720]
                 opts.Fov (1, 1) double = 60
                 opts.T (1, 1) double = 32
+                opts.Pose = []                    % 立つ所と見る所 (struct pos・look)。空なら着いたときの所
             end
             r = W.Rooms(k); img = [];
+            if ~isempty(opts.Pose), r.arrive = opts.Pose; end
             if isempty(r.arrive) || any(isnan(r.box)), return; end
             f = figure(Visible="off", Color=[0.55 0.75 0.95], Units="pixels", Position=[0 0 opts.Size]);
             c = onCleanup(@() close(f));

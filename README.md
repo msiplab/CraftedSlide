@@ -14,9 +14,10 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
   - 部屋は、ワールドを初めて開いたときに自動で作られる
 - 受講者はアドベンチャー モード（ブロックを壊せない）で遊ぶ
 - 地図のワールド: 部屋の代わりに、本物の場所の地図（OpenStreetMap の道・建物・川と、国土地理院の標高）を Mapping Toolbox で作り、スライドごとの地点をヒントを頼りに歩いて回る。クイズの答えで行き先（正解なら近道、間違いなら遠回り）が変わり、行き先の地点の柵だけが開く（`cfg.layout = "map"`、見本は `makeMapDemo`）
+- 話すキャラクターは AnimatedSlide のミッピー（独自のエンティティ `crs:mippy`、`cfg.npcModel="npc"` で標準の NPC）
 - 日本語と英語: ボタン・ヒントの言葉を `cfg.language`（`"ja"`/`"en"`）で。`cfg.pages` で PDF のページを選ぶ・使い直す
 - 試作「画像処理特論 第 3 回」: `addpath samples/atip03; makeAtip03`（英語版は `Language="en"`）。正門 → 4 つの建物（中に 4〜5 部屋、問題 1 問ずつ）→ 工学部 A棟 MSIPLab
-- MATLAB との連携（試作）: ゲームの `/connect` で MATLAB (`crs.Link`、MATLAB だけで書いた WebSocket のサーバー) とつなぎ、チャットの命令で MATLAB が画像を処理して壁にブロックで描く（`crs.linkDemo`）。ワールドは MATLAB 無しでも遊べる（簡易版）。Education で `/connect` が使えるかは未確認
+- MATLAB との連携（試作）: ゲームの `/connect` で MATLAB (`crs.Link`、MATLAB だけで書いた WebSocket のサーバー) とつなぎ、チャットの命令で MATLAB が画像を処理して壁にブロックで描く（`crs.linkDemo`）。ワールドは MATLAB 無しでも遊べる（簡易版）。統合版 1.26.71 でつながった（Minecraft の設定「暗号化された WebSocket を必須にする」をオフ、Windows はループバックの許可、MATLAB は Instrument Control Toolbox が要る）。Education は未確認
 - プレビュー: 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先・統合版で分かった間違い（「?」になるブロックなど）を、Minecraft を開かずに確かめる（`crs.preview`、中を歩ける窓も）
 
 ## 使い方（MATLAB）

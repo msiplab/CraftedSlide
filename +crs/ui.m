@@ -42,6 +42,8 @@ if isempty(T)
         add("sep", "、", ", ")
         add("space", "", " ")
         add("npc", "ミッピー", "Mippy")
+        add("controls", "（操作: W・A・S・D で歩く、スペースで跳ぶ、人に向かって右クリック (タッチは長押し) で話す）", ...
+            "(Controls: W/A/S/D to walk, Space to jump, right-click a person to talk (long-press on touch).)")
         ];
     for i = 1:size(rows, 1)
         T(rows(i, 1)) = {rows(i, 2:3)};

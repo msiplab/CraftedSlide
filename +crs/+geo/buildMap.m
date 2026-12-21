@@ -114,7 +114,7 @@ for k = 1:n
         bx1 = x - floor(cols / 2); bx2 = bx1 + cols - 1;
         plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", bx1 - 1, g + 1, bz, bx2 + 1, g + rows + 2, bz); %#ok<AGROW>
         nodes(k).board = [bx1, g + 2, bz, bx2, g + rows + 1, bz];
-        nodes(k).npc = [x - 3, g + 1, z];
+        nodes(k).npc = [x - 5, g + 1, z - 2];                      % 板の左前 (人の正面を塞がない。広場の柵は ±6)
         nodes(k).spawn = [x, g + 1, z + 3];
         nodes(k).look = [x, g + 2 + floor(rows / 2), bz];
     else

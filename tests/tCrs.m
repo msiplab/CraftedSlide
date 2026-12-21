@@ -77,7 +77,12 @@ classdef tCrs < matlab.unittest.TestCase
             tags = string({d.minecraft_npc_dialogue.scenes.scene_tag});
             tc.verifyEqual(tags, ["crs_s1" "crs_s2" "crs_q2" "crs_s3" "crs_q3" "crs_s4"], "クイズの部屋は問題の場面も");
             build = readlines(fullfile(bp, "functions", "crs", "build.mcfunction"));
-            tc.verifyEqual(nnz(startsWith(build, "summon npc")), info.n);
+            tc.verifyEqual(nnz(startsWith(build, "summon crs:mippy")), info.n, "話すキャラクターはミッピー (独自のエンティティ)");
+            e = jsondecode(fileread(fullfile(bp, "entities", "crs_mippy.json")));
+            tc.verifyTrue(isfield(e.minecraft_entity.components, "minecraft_npc"), "ミッピーは minecraft:npc を持つ (話せる)");
+            ce = jsondecode(fileread(fullfile(rp, "entity", "crs_mippy.entity.json")));
+            tc.verifyEqual(string(ce.minecraft_client_entity.description.geometry.default), "geometry.crs_mippy");
+            tc.verifyTrue(isfile(fullfile(rp, "textures", "entity", "crs_mippy.png")) && isfile(fullfile(rp, "models", "entity", "crs_mippy.geo.json")));
             tc.verifyTrue(any(startsWith(build, "setworldspawn")));
             L = crs.nbt.readLevelDat(fullfile(w, "level.dat"));
             tc.verifyEqual(crs.nbt.get(L, "LevelName"), "CraftedSlide見本");
@@ -96,12 +101,12 @@ classdef tCrs < matlab.unittest.TestCase
             tc.addTeardown(@() s.stop());
             s.start(info.worldDir);
             t0 = tic;                                   % 部屋は開いてから 2 秒後 (40 tick) に作られる
-            while toc(t0) < 20 && ~crs.Bds.found(s.cmd("testfor @e[type=npc,tag=crs_npc1]", 0.5)), end
+            while toc(t0) < 20 && ~crs.Bds.found(s.cmd("testfor @e[tag=crs_npc1]", 0.5)), end
             for k = 1:info.n
                 r = info.rooms(k);
                 tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d stone_bricks", r.x0, r.y0, r.z0))), sprintf("部屋 %d の壁", k));
                 tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d crs:s%d_1_1", r.x0 + 3, r.y0 + info.rows + 1, r.z0, k))), sprintf("部屋 %d のスライドの左上", k));
-                tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testfor @e[type=npc,tag=crs_npc%d]", k))), sprintf("部屋 %d の NPC", k));
+                tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testfor @e[type=crs:mippy,tag=crs_npc%d]", k))), sprintf("部屋 %d の NPC", k));
             end
             % 会話のボタンの /tp の行き先: 足もとが床、その上 2 マスが空
             d = jsondecode(fileread(fullfile(info.worldDir, "behavior_packs", "crs_bp", "dialogue", "crs.diag.json")));
@@ -180,6 +185,22 @@ classdef tCrs < matlab.unittest.TestCase
             bf = fullfile(bp, "functions", "crs", "build.mcfunction"); writelines(replace(readlines(bf), "smooth_stone", "dirt_path"), bf);
             W = crs.World(info.worldDir);
             tc.verifyTrue(any(contains(W.Issues.Message, "統合版では grass_path")));
+            writelines(replace(readlines(bf), "dirt_path", "smooth_stone"), bf);
+            % 5) summon の出来事の前に向きが無い・deals_damage が真偽値 (2026-12-21 公式サーバーで判明)
+            build0 = readlines(bf); ef = fullfile(bp, "entities", "crs_mippy.json"); e0 = fileread(ef);
+            writelines(replace(build0, " 0 0 minecraft:entity_spawned", " minecraft:entity_spawned"), bf);
+            writelines(replace(e0, """deals_damage"": ""no""", """deals_damage"": false"), ef);
+            W = crs.World(info.worldDir);
+            tc.verifyTrue(any(contains(W.Issues.Message, "向き (yRot xRot) が要ります")));
+            tc.verifyTrue(any(contains(W.Issues.Message, "deals_damage は文字")));
+            writelines(build0, bf); writelines(e0, ef);
+            % 6) 定義の無い独自のエンティティを summon: その関数はまるごと動かない。見た目が無いと注意
+            delete(fullfile(info.worldDir, "resource_packs", "crs_rp", "entity", "crs_mippy.entity.json"));
+            W = crs.World(info.worldDir);
+            tc.verifyTrue(any(W.Issues.Level == "注意" & contains(W.Issues.Message, "見た目")));
+            delete(fullfile(bp, "entities", "crs_mippy.json"));
+            W = crs.World(info.worldDir);
+            tc.verifyTrue(any(contains(W.Issues.Message, "定義の無いエンティティ crs:mippy")));
         end
 
         function mapWorld(tc)
@@ -324,13 +345,13 @@ classdef tCrs < matlab.unittest.TestCase
             tc.addTeardown(@() s.stop());
             s.start(info.worldDir);
             t0 = tic;
-            while toc(t0) < 30 && ~crs.Bds.found(s.cmd("testfor @e[type=npc,tag=crs_door5]", 0.5)), end
+            while toc(t0) < 30 && ~crs.Bds.found(s.cmd("testfor @e[tag=crs_door5]", 0.5)), end
             G = info.map;
-            tc.verifyTrue(crs.Bds.found(s.cmd("testfor @e[type=npc,tag=crs_door5]")), "入口の NPC");
+            tc.verifyTrue(crs.Bds.found(s.cmd("testfor @e[tag=crs_door5]")), "入口の NPC");
             for k = 1:5
                 nd = G.nodes(k); b = nd.board;
                 tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d crs:s%d_1_1", b(1), b(5), b(3), k))), sprintf("地点 %d の板", k));
-                tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testfor @e[type=npc,tag=crs_npc%d]", k))), sprintf("地点 %d の NPC", k));
+                tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testfor @e[type=crs:mippy,tag=crs_npc%d]", k))), sprintf("地点 %d の NPC", k));
             end
             names = ["grass_block", "gray_concrete", "grass_path", "stone", "water", "smooth_stone"];
             for p = [5 5; 60 60; 30 70; 150 70; 195 75]'

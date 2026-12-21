@@ -13,6 +13,7 @@ cfg.roomsPerRow = 5;              % 1 列に並べる部屋の数
 cfg.baseY       = 100;            % 部屋の床の高さ
 cfg.speech      = true;           % セリフの声を作る (音声合成が使えるとき)
 cfg.npcName     = "ミッピー";     % 話すキャラクターの名前 (language が "en" で既定のままなら Mippy)
+cfg.npcModel    = "mippy";        % 話すキャラクターの姿: "mippy" (AnimatedSlide のミッピー、独自のエンティティ crs:mippy) / "npc" (標準の NPC)
 cfg.language    = "ja";           % ワールドの中の言葉 (ボタン・title・ヒント): "ja" (日本語) / "en" (英語)
 cfg.ffmpeg      = "ffmpeg";       % 声を .ogg にする ffmpeg
 cfg.layout      = "rooms";        % "rooms" (部屋をボタンで移る) か "map" (本物の地図の上を歩く)

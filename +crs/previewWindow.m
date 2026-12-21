@@ -4,7 +4,8 @@ function f = previewWindow(W, opts)
 %   f = crs.previewWindow(crs.World(worldDir))
 %   crs.preview(worldDir, Show=true)           % 同じ
 %
-%   キー: W・S 前・後ろ、A・D 左・右、← → 向きを変える、↑ ↓ 見上げる・見下ろす、
+%   キー: W・S 前・後ろ、A・D 左・右 (Shift を押しながらだと 4 倍。地図は 1 ブロック、部屋は 0.5 ブロックずつ)、
+%         ← → 向きを変える、↑ ↓ 見上げる・見下ろす、
 %         T 近くの NPC と話す、1〜9 その部屋へ飛ぶ、Esc 会話を閉じる
 %   会話のボタンを押すと、ボタンの命令 (/tp・/dialogue open・/title・/playsound) を crs.World が動かす。
 %   声 (.ogg) は鳴らせるときに鳴らす。
@@ -22,8 +23,8 @@ f = figure(Name="CraftedSlide プレビュー: " + W.Name, NumberTitle="off", Co
 ax = axes(f, Units="normalized", Position=[0 0.27 1 0.73]);
 st = uicontrol(f, Style="text", Units="normalized", Position=[0 0.965 1 0.035], FontName=font, FontSize=10, ...
     HorizontalAlignment="left", BackgroundColor=[0.1 0.1 0.1], ForegroundColor=[0.9 0.9 0.9], String="描いています…");
-ttl = uicontrol(f, Style="text", Units="normalized", Position=[0.2 0.72 0.6 0.16], FontName=font, FontSize=26, ...
-    FontWeight="bold", BackgroundColor=[0.55 0.75 0.95], ForegroundColor=[1 1 1], Visible="off", String="");
+ttl = uicontrol(f, Style="text", Units="normalized", Position=[0.25 0.275 0.5 0.075], FontName=font, FontSize=18, ...
+    FontWeight="bold", BackgroundColor=[0.2 0.2 0.2], ForegroundColor=[1 1 0.6], Visible="off", String="");   % 景色の下の端 (スライドを隠さない)
 pnl = uipanel(f, Units="normalized", Position=[0 0 1 0.27], BackgroundColor=[0.15 0.15 0.15], BorderType="none");
 txt = uicontrol(pnl, Style="text", Units="normalized", Position=[0.015 0.05 0.55 0.9], BackgroundColor=[0.15 0.15 0.15], ...
     ForegroundColor="w", FontSize=13, HorizontalAlignment="left", FontName=font, String="");
@@ -37,7 +38,7 @@ drawnow;
 if W.Layout == "map", crs.Render.scene(ax, W, [], opts.T, 8); else, crs.Render.scene(ax, W, [], opts.T); end
 [fh, fidx] = crs.Render.fences(ax, W);
 crs.Render.npcs(ax, W);
-S = struct(pos=W.Player.pos, yaw=0, pitch=0, room=0, scene="", events=strings(0, 1));
+S = struct(pos=W.Player.pos, yaw=0, pitch=0, room=0, scene="", events=strings(0, 1), hintFrom=numel(W.Chat));   % hintFrom: これより後のチャットをヒントに出す
 setLook(W.Player.look);
 crs.Render.camera(ax, S.pos, lookPoint(), opts.Fov);
 closeDialog();
@@ -61,7 +62,7 @@ assignin("base", "crsPreview", struct(figure=f, world=W));
         S.room = W.roomAt(S.pos);
         word = "部屋"; if W.Layout == "map", word = "地点"; end
         r = word + "の外"; if S.room > 0, r = sprintf("%s %d", word, S.room); end
-        st.String = sprintf(" %s   (%.1f, %.1f, %.1f)    W・S・A・D 歩く   ← → ↑ ↓ 向き   T 話す   1〜9 部屋へ   Esc 会話を閉じる", ...
+        st.String = sprintf(" %s   (%.1f, %.1f, %.1f)    W・S・A・D 歩く (Shift で速く)   ← → ↑ ↓ 向き   T 話す   1〜9 部屋へ   Esc 会話を閉じる", ...
             r, S.pos);
         f.UserData = S;
     end
@@ -73,13 +74,15 @@ assignin("base", "crsPreview", struct(figure=f, world=W));
 
     function onKey(~, e)
         ttl.Visible = "off";
-        step = 0.5; turn = deg2rad(10);
+        step = 0.5; if W.Layout == "map", step = 1; end
+        if any(e.Modifier == "shift"), step = 4 * step; end
+        turn = deg2rad(10);
         fw = [cos(S.yaw), 0, sin(S.yaw)]; rt = [-sin(S.yaw), 0, cos(S.yaw)];
         switch e.Key
-            case "w", move(fw * step);
-            case "s", move(-fw * step);
-            case "a", move(-rt * step);
-            case "d", move(rt * step);
+            case "w", walk(fw, step);
+            case "s", walk(-fw, step);
+            case "a", walk(-rt, step);
+            case "d", walk(rt, step);
             case "rightarrow", S.yaw = S.yaw + turn;
             case "leftarrow", S.yaw = S.yaw - turn;
             case "uparrow", S.pitch = min(S.pitch + turn, deg2rad(85));
@@ -89,12 +92,17 @@ assignin("base", "crsPreview", struct(figure=f, world=W));
             otherwise
                 k = str2double(e.Character);
                 if ~isnan(k) && k >= 1 && k <= numel(W.Rooms) && ~isempty(W.Rooms(k).arrive)
-                    S.pos = W.Rooms(k).arrive.pos; setLook(W.Rooms(k).arrive.look); closeDialog();
+                    S.pos = W.Rooms(k).arrive.pos; setLook(W.Rooms(k).arrive.look); S.hintFrom = numel(W.Chat); closeDialog();
                     word = "部屋"; if W.Layout == "map", word = "地点"; end
                     note(sprintf("%s %d へ飛んだ", word, k));
                 end
         end
         update();
+    end
+
+    function walk(d, step)
+        % 0.5 ブロックずつ進む (速く歩いても壁を抜けない)
+        for i = 1:round(step / 0.5), move(d * 0.5); end
     end
 
     function move(d)
@@ -140,7 +148,7 @@ assignin("base", "crsPreview", struct(figure=f, world=W));
     function closeDialog()
         S.scene = "";
         msg = "T で近くの NPC と話す";
-        if ~isempty(W.Chat), msg = ["ヒント: " + W.Chat(end); ""; msg]; end
+        if numel(W.Chat) > S.hintFrom, msg = ["ヒント: " + W.Chat(end); ""; msg]; end   % 飛んだ後は前のヒントを出さない
         txt.String = msg;
         set(btn, Visible="off");
         f.UserData = S;

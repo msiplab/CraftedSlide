@@ -160,8 +160,9 @@ classdef Link < handle
             if ~isempty(s) && s.NumBytesAvailable > 0, obj.onBytes(s); else, pause(0.002); end
         end
 
-        function drawImage(obj, img, origin, opts)
-            % 画像をコンクリートのブロックで壁に描く (北を向いた壁: x が右、y が上)。origin = 左下の [x y z]
+        function box = drawImage(obj, img, origin, opts)
+            % 画像をコンクリートのブロックで壁に描く (北を向いた壁: x が右、y が上)。origin = 左下の [x y z]。
+            % box = 描いた所 [x1 y1 z1 x2 y2 z2] (消すときに)
             arguments
                 obj
                 img
@@ -184,6 +185,7 @@ classdef Link < handle
                 end
             end
             obj.flush();
+            box = [origin, origin + [opts.Width - 1, h - 1, 0]];
         end
     end
 

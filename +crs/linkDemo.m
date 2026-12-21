@@ -9,13 +9,14 @@ function L = linkDemo(L, opts)
 %     !image [peppers|cameraman|coins|moon]   … 画像を、人の北 (前) の壁に描く (横 Width ブロック)
 %     !filter gauss|box|median|laplacian|unsharp   … 今の画像にフィルタをかけ、右に並べて描く
 %     !noise <σ>                    … ガウス雑音を足して右に描き、PSNR をチャットに出す
-%     !clear                        … 描いた壁を消す
-%     !stop                         … MATLAB の待ち受け (L.run) を終える
+%     !clear                        … 描いた絵を消す
+%     !stop                         … 描いた絵を消して (Keep=true なら残して)、MATLAB の待ち受け (L.run) を終える
 %   画像処理は Image Processing Toolbox (imgaussfilt・medfilt2・imfilter) を使う。
 
 arguments
     L = []
-    opts.Width (1, 1) double = 40
+    opts.Width (1, 1) double = 24           % 絵の横のブロックの数 (地図の建物より高くならないよう小さめ)
+    opts.Keep (1, 1) logical = false        % !stop のとき描いた絵を残す
     opts.Port (1, 1) double = 19131
     opts.Wait (1, 1) double = 120
     opts.Run (1, 1) logical = true
@@ -24,7 +25,7 @@ if isempty(L)
     L = crs.Link(Port=opts.Port);
     if ~L.waitConnected(opts.Wait), warning("crs:link", "つながりませんでした"); return; end
 end
-S = struct(img=[], origin=[NaN NaN NaN], width=opts.Width, n=0);
+S = struct(img=[], origin=[NaN NaN NaN], width=opts.Width, n=0, boxes=zeros(0, 6));
 L.subscribe("PlayerMessage");
 L.on("PlayerMessage", @onChat);
 tell(L, "MATLAB とつながりました。!help で命令の一覧");
@@ -38,6 +39,7 @@ if opts.Run, L.run(); end
             case "help"
                 tell(L, "!image [peppers|cameraman|coins|moon]、!filter gauss|box|median|laplacian|unsharp、!noise 0.1、!clear、!stop");
             case "stop"
+                if ~opts.Keep, clearAll(L); end
                 tell(L, "MATLAB の処理を終えます"); L.flush(5); L.stop();
             case "image"
                 name = "peppers"; if ~isempty(a), name = a(1); end
@@ -68,10 +70,7 @@ if opts.Run, L.run(); end
                 draw(L, y, sprintf("noise %.2f", s));
                 tell(L, sprintf("σ = %.2f のガウス雑音: PSNR = %.1f dB", s, psnr(y, S.img)));
             case "clear"
-                if any(isnan(S.origin)), return; end
-                w = (S.n + 1) * (S.width + 2); h = ceil(S.width * 0.8) + 2;
-                L.cmd(sprintf("fill %d %d %d %d %d %d air", S.origin(1), S.origin(2), S.origin(3), S.origin(1) + w, S.origin(2) + h, S.origin(3)));
-                S.n = 0;
+                clearAll(L);
             otherwise
                 tell(L, "知らない命令: !" + c + " (!help)");
         end
@@ -80,9 +79,16 @@ if opts.Run, L.run(); end
     function draw(L, img, label)
         o = S.origin + [S.n * (S.width + 2), 0, 0];
         tell(L, "描いています: " + label);
-        L.drawImage(img, o, Width=S.width);
+        S.boxes(end+1, :) = L.drawImage(img, o, Width=S.width);
         S.n = S.n + 1;
         tell(L, "描きました: " + label);
+    end
+
+    function clearAll(L)
+        for i = 1:size(S.boxes, 1)
+            L.cmd(sprintf("fill %d %d %d %d %d %d air", S.boxes(i, :)), Wait=false);
+        end
+        L.flush(); S.boxes = zeros(0, 6); S.n = 0;
     end
 end
 

@@ -26,6 +26,8 @@ crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../Slid
 +crs/preview            … World + Render で絵と index.html を書く。Show=true で previewWindow
 +crs/previewWindow      … 中を歩く窓 (WASD・T で話す・ボタンで World.exec)。様子は f.UserData とベースの crsPreview
 +crs/Link              … MATLAB との連携: WebSocket のサーバー (tcpserver、MATLAB だけ。SHA-1 も自前)。/connect でゲームがつなぐ
+resources/mippy/mippy.png … ミッピーの姿の絵 (256×256 RGBA。tools/makeMippyTexture で AnimatedSlide の characters/msip から作る)
+tools/makeManualCover  … マニュアルの表紙の絵 (マニュアル用のスライドを正門の地点に置いてプレビューで描く)
 +crs/ui                … ワールドの中の言葉 (ボタン・title・ヒント) の日本語・英語 (cfg.language)
 +crs/linkDemo          … 連携の見本: チャットの !image・!filter・!noise で画像を処理して壁にコンクリートで描く
 tests/MockGame         … テスト用のゲームの役 (tcpclient の WebSocket クライアント)
@@ -89,6 +91,21 @@ tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出�
 
 ## これから
 
-MATLAB との連携（Education の `/connect` で MATLAB の WebSocket につなぎ、ゲームの出来事を受け取り命令を送る。`crs.World` と同じ `exec` の口にして、同じスクリプトでプレビューと本物を動かす）、ミッピーの姿（NPC のスキンか独自のキャラクター）、部屋に入ったら会話を自動で開く、アプリの画面（AnimatedSlide のように uifigure）、SlideCore への `parseDirective` の移し替え。
+MATLAB との連携（Education の `/connect` で MATLAB の WebSocket につなぎ、ゲームの出来事を受け取り命令を送る。`crs.World` と同じ `exec` の口にして、同じスクリプトでプレビューと本物を動かす）、部屋に入ったら会話を自動で開く、アプリの画面（AnimatedSlide のように uifigure）、SlideCore への `parseDirective` の移し替え。
 
-表紙の絵 (`figures/cover-view.png`) は `tools/makeManualCover` で作る (マニュアル用に作ったスライド。講義のスライドは使わない、先生の希望)。マニュアルは `docs/manual/craftedslide-manual.tex`（LuaLaTeX、`latexmk`）。機能を変えたら同じコミットでマニュアルも直す。PDF は git に入れず、MATLAB Drive の `craftedslide-review/` に置く。
+表紙の絵 (`figures/cover-view.png`) は `tools/makeManualCover` で作る (マニュアル用に作ったスライド。講義のスライドは使わない、先生の希望)。## ミッピー (話すキャラクター、2026-12-21)
+
+- 先生の決定: AnimatedSlide のミッピーの姿 (人の形のスキンではない)。`cfg.npcModel="mippy"` (既定) で独自のエンティティ `crs:mippy` (BP `entities/crs_mippy.json`: minecraft:npc・collision・pushable なし・damage_sensor・nameable・persistent。RP `entity/crs_mippy.entity.json`・`models/entity/crs_mippy.geo.json` (厚さ 1 の板、north に絵・south に左右反転、高さ 28/16)・`textures/entity/crs_mippy.png`、material `entity_alphatest`、`controller.render.default`)。入口の人は標準の npc のまま (区別)。
+- 選び方の selector は `@e[tag=crs_npcK]` (type を書かない)。tag を付けるときだけ `@e[type=crs:mippy,x=…,r=1]`。
+- **公式サーバーで分かった決まり** (World と previewFindsKnownMistakes に入れた): `summon <種類> <x y z> <出来事> <名札>` は 1.26.30 では読めない (「Unexpected minecraft:entity_spawned」で関数がまるごと動かない)。`summon <種類> <x y z> 0 0 minecraft:entity_spawned "名前"` と向きを入れる。`minecraft:damage_sensor` の `deals_damage` は文字 ("no")。真偽値は `[Json] … unknown child schema option type` のエラー。
+- 未確認: Education・統合版の画面での見え方 (板の向き・会話の画面の顔 portrait_offsets)。Windows で確かめてもらう。
+- 外の地点のミッピーは板の左前 `[x-5, g+1, z-2]` (前は x-3・z で人の正面を塞いだ)。プレビューの `boardPose` は板の厚みの無い向きで正面を決め、歩く確かめの行き先は板の正面 (NPC の 2 ブロック以内だと柵の外でも着いた扱いになった)。
+
+## 小さな直し (2026-12-21、Windows の報告から)
+
+- ピースフル + `effect @a saturation 1000000 255 true` (空腹)。最初の会話に操作の説明 (`crs.ui("controls")`)。
+- `crs.linkDemo`: 横 24 ブロック、`!stop` で描いた絵を消す (`Keep=true` で残す)。`Link.drawImage` は描いた箱を返す。
+- 連携の準備 (統合版 1.26.71 で確かめた): 「暗号化された WebSocket を必須にする」をオフ (既定オン、オンだと握手の直後に閉じる。要求に `Sec-WebSocket-Protocol: com.microsoft.minecraft.wsencrypt`)、ループバック (`CheckNetIsolation LoopbackExempt -a -n="Microsoft.MinecraftUWP_8wekyb3d8bbwe"`)、Instrument Control Toolbox (tcpserver。Windows の R2026b は JVM も無い)。
+- プレビューの窓: title は景色の下の端、地図は 1 ブロック・Shift で 4 倍、番号で飛んだら前のヒントを出さない。
+
+マニュアルは `docs/manual/craftedslide-manual.tex`（LuaLaTeX、`latexmk`）。機能を変えたら同じコミットでマニュアルも直す。PDF は git に入れず、MATLAB Drive の `craftedslide-review/` に置く。

@@ -58,7 +58,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
 
 \begin{description}
   \item[スライドを部屋の壁に] PDF の各ページを、光る独自のブロックを並べて部屋の北の壁に貼ります（既定は横 8 ブロック、縦はページの縦横比から）。
-  \item[キャラクターが話す] 部屋の NPC に話しかけると、セリフが会話の画面（字幕）に出て、音声合成の声が鳴ります。
+  \item[ミッピーが話す] AnimatedSlide のキャラクター「ミッピー」が部屋や地点に立っています。話しかけると、セリフが会話の画面（字幕）に出て、音声合成の声が鳴ります。
   \item[クイズで行き先が変わる] 選択肢のボタン（2〜6 個）で答えると、正解・間違いに応じて別の部屋へ移ります。最後の問題に正解するとクリアです。
   \item[部屋は自動で建つ] ワールドを初めて開いたときに、部屋・スライド・NPC が自動で作られます。
   \item[受講者は壊せない] 受講者はアドベンチャーモード（ブロックを壊せない）で、平らな世界・敵なし・昼のままで遊びます。
@@ -72,7 +72,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
 \begin{warn}{まだできないこと・確かめていないこと}
   \begin{itemize}
     \item アプリの画面（AnimatedSlide のような窓）はありません。MATLAB のコマンドで書き出します。
-    \item NPC の姿は Minecraft の標準の NPC です（ミッピーの姿はまだ）。部屋に入っても会話は自動では開きません（NPC に話しかけて開きます）。
+    \item ミッピーの姿（独自のエンティティ）は、統合版の公式サーバーで読み込めることを確かめましたが、ゲームの画面ではまだ見ていません。部屋に入っても会話は自動では開きません（ミッピーに話しかけて開きます）。
     \item Windows の統合版で、部屋・会話の画面・字幕・声・ボタンでの移動・クリアまでを確かめました（2026-12-20）。スライドの絵が「?」のブロックになる不具合を 0.1.1 で直しました（ブロックに形を指定）。直した見本のスライドの見え方は確かめ中です。Minecraft Education と、Windows 以外の端末では、まだ確かめていません。
   \end{itemize}
 \end{warn}
@@ -92,6 +92,8 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   Poppler（\code{pdftoppm}・\code{pdfinfo}）か Adobe Photoshop & PDF を画像にする & どちらか必須 \\
   ffmpeg & 声を \code{.ogg} にする & 声を入れるとき \\
   音声合成（Windows の標準の声、または pyopenjtalk など SlideCore が扱うもの） & セリフの声 & 声を入れるとき \\
+  Mapping Toolbox とインターネット & 地図のワールド（\ref{sec:map} 章） & 地図のとき \\
+  Instrument Control Toolbox（\code{tcpserver}） & MATLAB との連携（\ref{sec:link} 章） & 連携のとき \\
   \bottomrule
 \end{tabularx}
 
@@ -296,6 +298,19 @@ disp(info.msgs)                          % 台本の注意 (あれば)
   {\small 見本の 2 枚目を 8×6 のタイルに分けたところ（赤い線がブロックの境目）}
 \end{center}
 
+\subsection{ミッピー（話すキャラクター）}
+
+話すキャラクターは、AnimatedSlide のミッピーです（\code{cfg.npcModel = "mippy"}、既定）。Minecraft の中では、ミッピーの絵を表と裏に貼った板（高さ 1.75 ブロック）の独自のエンティティ \code{crs:mippy} で、標準の NPC と同じように話しかけると会話の画面が開きます。南（人が来る側）を向いて立ち、動きません。頭の上に名札（\code{cfg.npcName}）が出ます。建物の入口の人は、ミッピーと区別するため標準の NPC のままです。
+\begin{itemize}
+  \item 絵は \code{resources/mippy/mippy.png}（AnimatedSlide の \code{characters/msip} の部品を「happy」の顔で重ねたもの。\code{tools/makeMippyTexture} で作り直せます）。
+  \item 標準の NPC（人の形）に戻すときは \code{cfg.npcModel = "npc"}。
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=0.6\linewidth]{mippy-room.png}\\[1mm]
+  {\small 部屋の左手前に立つミッピー（プレビューの絵）}
+\end{center}
+
 \subsection{会話とボタン}
 
 NPC に話しかける（右クリック、タッチ画面ではタップ）と会話の画面が開き、セリフの字幕が出て声が鳴ります。ボタンは部屋の種類で変わります。
@@ -461,7 +476,7 @@ crs.preview("talk_out/講義 第 1 回.mcworld", Show=true);         % 中を歩
 
 \subsection{中を歩ける窓}
 
-\code{Show=true} で開く窓では、キーで歩いて、NPC と話し、会話のボタンを押せます。ボタンを押すと、ゲームと同じ命令（部屋の移動・「正解！」の表示・声）が動きます。
+\code{Show=true} で開く窓では、キーで歩いて、NPC と話し、会話のボタンを押せます。部屋のワールドでは 1 回 0.5 ブロック、地図のワールドでは 1 ブロック進み、\ui{Shift} を押しながらだと 4 倍です。「正解！」などの表示は景色の下の端に出ます（スライドを隠さない）。ボタンを押すと、ゲームと同じ命令（部屋の移動・「正解！」の表示・声）が動きます。
 
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}X@{}}
   \toprule
@@ -488,13 +503,22 @@ crs.preview("talk_out/講義 第 1 回.mcworld", Show=true);         % 中を歩
 \section{MATLAB との連携（試作）}\label{sec:link}
 %=============================================================
 
-書き出したワールドは MATLAB 無しで遊べます（簡易版）。そのうえで、遊んでいるゲームを MATLAB とつなぐと、MATLAB で計算した結果をその場でワールドに出せます（完全版）。つなぎ方は、統合版の \code{/connect} の命令（WebSocket）です。MATLAB の側は \code{crs.Link} が WebSocket のサーバーになります（MATLAB だけで書いてあり、ほかのソフトは要りません）。
+書き出したワールドは MATLAB 無しで遊べます（簡易版）。そのうえで、遊んでいるゲームを MATLAB とつなぐと、MATLAB で計算した結果をその場でワールドに出せます（完全版）。つなぎ方は、統合版の \code{/connect} の命令（WebSocket）です。MATLAB の側は \code{crs.Link} が WebSocket のサーバーになります（MATLAB で書いてあり、ほかのソフトは要りません。待ち受けに Instrument Control Toolbox の \code{tcpserver} を使います）。
+
+\begin{warn}{つなぐ前の準備（Windows、2026-12-21 に統合版 1.26.71 で確かめた）}
+  \begin{itemize}
+    \item \textbf{暗号化をやめる}: Minecraft の［設定］→［一般］の「暗号化された WebSocket を必須にする」を\textbf{オフ}にします（既定はオン。オンのままだと、つながった直後にゲームが閉じます）。
+    \item \textbf{ループバックを許す}（統合版）: 同じ PC の MATLAB につなぐには、管理者の PowerShell で一度だけ次を打ちます。\\
+      \code{CheckNetIsolation LoopbackExempt -a -n="Microsoft.MinecraftUWP_8wekyb3d8bbwe"}
+    \item \code{crs.linkDemo} は、つながるとすぐに出来事（チャット）を受け取り始めます。\code{crs.Link} を自分で作るときも、つながったらすぐ \code{subscribe} してください（間があくとゲームの側で切れることがあります）。
+  \end{itemize}
+\end{warn}
 
 \begin{Verbatim}
 L = crs.linkDemo();      % 待ち受けを始める。表示される /connect の命令をゲームのチャットで打つ
 \end{Verbatim}
 
-見本 \code{crs.linkDemo} では、ゲームのチャットに次の命令を打つと、MATLAB が画像を処理して、人の前の壁にコンクリートのブロック（16 色）で描きます。
+見本 \code{crs.linkDemo} では、ゲームのチャットに次の命令を打つと、MATLAB が画像を処理して、人の 8 ブロック前にコンクリートのブロック（16 色）で描きます。絵の横は \code{Width}（既定 24 ブロック）で、\code{!stop} で終えるときに描いた絵を消します（残すなら \code{crs.linkDemo(Keep=true)}）。
 
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}X@{}}
   \toprule
@@ -503,15 +527,15 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
   \code{!image cameraman} & 画像（peppers・cameraman・coins・moon）を描く \\
   \code{!filter gauss} & フィルタ（gauss・box・median・laplacian・unsharp）をかけて右に並べて描く \\
   \code{!noise 0.1} & ガウス雑音を足して描き、PSNR をチャットに出す \\
-  \code{!clear}・\code{!stop} & 描いた壁を消す・MATLAB の待ち受けを終える \\
+  \code{!clear}・\code{!stop} & 描いた絵を消す・絵を消して MATLAB の待ち受けを終える \\
   \bottomrule
 \end{tabularx}
 
 自分の処理を書くときは、\code{L.on("PlayerMessage", @(L, ev) ...)} で出来事を受け取り、\code{L.cmd("...")} で命令を送り、\code{L.run()} で待ち受けます（出来事の処理は \code{run} の中で順に呼ばれます）。
 
-\begin{warn}{まだ確かめていないこと}
-  Minecraft Education 26.34 で \code{/connect} が使えるか、暗号化された WebSocket が要るか（統合版の設定「暗号化された WebSocket を必須にする」）は、まだ確かめていません。この PC（Linux）では、ゲームの役をするテスト用のクライアントで確かめただけです。
-\end{warn}
+\begin{note}{確かめたこと・まだのこと}
+  統合版 1.26.71（Windows）でつながり、\code{!image}・\code{!filter}・\code{!noise} で壁に絵が描け、PSNR がチャットに出ました（2026-12-21）。Minecraft Education 26.34 では、まだ確かめていません。
+\end{note}
 
 %=============================================================
 \section{配る・遊ぶ}\label{sec:play}
@@ -522,6 +546,10 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
   \item 受講者は \code{.mcworld} を開きます（ダブルクリック、または Minecraft Education の取り込み）。ワールドの一覧に加わります。
   \item ワールドを開くと、2 秒ほどで部屋が建ち、1 枚目の部屋に出ます。NPC に話しかけて始めます。
 \end{enumerate}
+
+\begin{note}{Minecraft の操作（受講者に伝える）}
+  \ui{W}・\ui{A}・\ui{S}・\ui{D} で歩く、マウスで向きを変える、\ui{スペース} で跳ぶ、人（NPC）に向かって右クリック（タッチの端末は長押し）で話す。最初の NPC の話の最後にも、この説明が出ます。ワールドはピースフルで、満腹の効果を付けるので、お腹は空きません。
+\end{note}
 
 \begin{warn}{初めて開いたとき}
   部屋はワールドを初めて開いたときに作られます。開いた直後の 2 秒ほどは何も無い所にいることがありますが、待てば部屋が建ちます。2 回目からは、前に建った部屋がそのまま使われます。
@@ -548,6 +576,7 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
   \code{slideCols} & 8 & スライドの横のブロックの数（縦はページの縦横比から） \\
   \code{tilePixels} & 128 & ブロック 1 つの絵の画素 \\
   \code{pages} & \code{[]} & 使う PDF のページ（空なら全部）。台本のスライド $k$ は \code{pages(k)} ページ。同じページを何度使ってもよい \\
+  \code{npcModel} & \code{"mippy"} & 話すキャラクターの姿。\code{"mippy"}（ミッピー、独自のエンティティ \code{crs:mippy}）か \code{"npc"}（標準の NPC） \\
   \code{language} & \code{"ja"} & ワールドの中の言葉（ボタン・title・ヒント）。\code{"ja"} か \code{"en"}。辞書（\code{dictFile}）もこの言葉の行だけ使う \\
   \code{roomGap} & 20 & 部屋の間隔（ブロック） \\
   \code{roomsPerRow} & 5 & 東へ 1 列に並べる部屋の数 \\
@@ -613,9 +642,9 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
   \code{scriptAndRoutes} & 台本の読み込みと行き先（正解・間違い・\code{@goto}・終わり・もう一度） \\
   \code{levelDatRoundTrip} & \code{level.dat} を読んで書くと、元とまったく同じバイト列になる \\
   \code{exportFiles} & 書き出したファイル（パック・ブロックの数・会話の場面・部屋を作る関数・設定・\code{.mcworld} の中身） \\
-  \code{worldOnServer} & 統合版の公式サーバーで実際にワールドを開き、部屋の壁・スライドのブロック・NPC ができていること、会話のボタンの移り先がどれも部屋の床の上であること \\
+  \code{worldOnServer} & 統合版の公式サーバーで実際にワールドを開き、部屋の壁・スライドのブロック・ミッピー（\code{crs:mippy}）ができていること、会話のボタンの移り先がどれも部屋の床の上であること \\
   \code{previewDemo} & プレビュー（\ref{sec:preview} 章）で見本に問題が無いこと、ボタンの行き先が台本どおりなこと、向く壁のタイルが書き出す前のスライドの画像と画素まで同じこと（向き・並び） \\
-  \code{previewFinds}\allowbreak\code{KnownMistakes} & わざと壊したワールドで、プレビューが「?」になるブロック・まるごと動かない関数・ticking area を足した tick に置く間違いを見つけること \\
+  \code{previewFinds}\allowbreak\code{KnownMistakes} & わざと壊したワールドで、プレビューが「?」になるブロック・まるごと動かない関数・ticking area を足した tick に置く間違い・統合版に無いブロック・\code{summon} の出来事の前の向きの抜け・\code{deals_damage} の真偽値・定義や見た目の無い独自のエンティティを見つけること \\
   \code{mapWorld} & 地図のワールド（作り物の東西に長い地図）で、地点・柵・ヒントの場面ができ、どのボタンの行き先にも柵を開けた後に歩いて行けること。建物の入口の人から中の部屋に入れること \\
   \code{linkHandshake} & MATLAB との連携: SHA-1・WebSocket の握手の鍵（RFC 6455 の例）・フレームの読み書き \\
   \code{linkWithMockGame} & \code{crs.Link} をゲームの役（\code{tests/MockGame}）とつなぎ、出来事・命令と返事・人の位置・見本（画像を描く・PSNR）が動くこと \\

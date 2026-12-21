@@ -26,7 +26,9 @@ classdef World < handle
         Palette string = "air"          % Grid の番号 → ブロックの名前 (1 = air)
         Grid uint16 = uint16([])        % (x, y, z) のブロック (Palette の番号)
         Origin double = [0 0 0]         % Grid(1,1,1) の座標
-        Npcs struct = struct("pos", {}, "tags", {}, "scene", {}, "tick", {})
+        Npcs struct = struct("pos", {}, "tags", {}, "scene", {}, "tick", {}, "type", {})
+        NpcTypes string = "npc"         % 話せるエンティティ (標準の npc と、パックの minecraft:npc を持つ独自のエンティティ)
+        NpcSkins = dictionary(string.empty, {})   % 独自のエンティティの姿の絵 (RGBA。type → {img, alpha})
         Scenes struct = struct("tag", {}, "npc", {}, "text", {}, "open", {}, "buttons", {}, "file", {})
         Sounds struct = struct("id", {}, "file", {}, "exists", {})
         Functions struct = struct("name", {}, "lines", {}, "broken", {}, "why", {})
@@ -97,6 +99,7 @@ classdef World < handle
             end
             obj.loadLevel();
             obj.loadPacks();
+            obj.loadEntities();
             obj.loadBlocks();
             obj.loadDialogue();
             obj.loadSounds();
@@ -277,6 +280,51 @@ classdef World < handle
             end
         end
 
+        function loadEntities(obj)
+            % 独自のエンティティ (behavior_packs/*/entities)。minecraft:npc を持つものは話せる NPC。
+            % 見た目 (resource_packs の entity・geometry・絵) が無いと、ゲームでは見えない
+            if strlength(obj.Bp) == 0, return; end
+            for f = dir(fullfile(obj.Bp, "entities", "*.json"))'
+                where = "エンティティ " + f.name;
+                try
+                    e = jsondecode(fileread(fullfile(f.folder, f.name)));
+                    d = e.minecraft_entity; id = string(d.description.identifier);
+                catch
+                    obj.issue("エラー", where, "エンティティの定義を読めません"); continue
+                end
+                if ~isfield(d, "components") || ~isfield(d.components, "minecraft_npc"), continue; end
+                if isfield(d.components, "minecraft_damage_sensor")              % deals_damage は文字 ("no" など)。真偽値は読めない (公式サーバーで判明)
+                    tr = d.components.minecraft_damage_sensor.triggers;
+                    if iscell(tr), tr = [tr{:}]; end
+                    if any(arrayfun(@(x) isfield(x, "deals_damage") && islogical(x.deals_damage), tr))
+                        obj.issue("エラー", where, "minecraft:damage_sensor の deals_damage は文字 (""no"" など) にしてください (真偽値は読めない)");
+                    end
+                end
+                obj.NpcTypes(end+1) = id;
+                ok = false;
+                if strlength(obj.Rp) > 0
+                    for g = dir(fullfile(obj.Rp, "entity", "*.json"))'
+                        c = jsondecode(fileread(fullfile(g.folder, g.name))); c = c.minecraft_client_entity.description;
+                        if string(c.identifier) ~= id, continue; end
+                        tf = fullfile(obj.Rp, string(c.textures.default) + ".png");
+                        geo = string(c.geometry.default); hasGeo = false;
+                        for m = dir(fullfile(obj.Rp, "models", "entity", "*.json"))'
+                            G = jsondecode(fileread(fullfile(m.folder, m.name))); G = G.minecraft_geometry;
+                            if iscell(G), G = [G{:}]; end
+                            hasGeo = hasGeo || any(arrayfun(@(x) string(x.description.identifier) == geo, G));
+                        end
+                        if ~isfile(tf), obj.issue("注意", where, id + " の絵 " + c.textures.default + ".png がありません (ゲームでは見えない)");
+                        elseif ~hasGeo, obj.issue("注意", where, id + " の形 " + geo + " がありません (ゲームでは見えない)");
+                        else
+                            [im, ~, al] = imread(tf); ok = true;
+                            obj.NpcSkins(id) = {struct(img=im, alpha=al)};
+                        end
+                    end
+                end
+                if ~ok && ~isKey(obj.NpcSkins, id), obj.issueOnce("注意", where, id + " の見た目 (resource_packs の entity) がありません (ゲームでは見えない)"); end
+            end
+        end
+
         function loadBlocks(obj)
             if strlength(obj.Bp) == 0, return; end
             tt = struct();
@@ -435,6 +483,12 @@ classdef World < handle
                     if ~isempty(r) && r < numel(t), why = obj.checkLine(strjoin(t(r+1:end), " ")); end
                 case "fill", if numel(t) >= 8, why = obj.checkBlock(t(8)); end
                 case "setblock", if numel(t) >= 5, why = obj.checkBlock(t(5)); end
+                case "summon"
+                    if numel(t) >= 2 && contains(t(2), ":") && ~startsWith(t(2), "minecraft:") && ~ismember(t(2), obj.NpcTypes)
+                        why = "定義の無いエンティティ " + t(2);
+                    elseif numel(t) >= 6 && isnan(str2double(erase(t(6), ["~", "^"]))) && ~ismember(t(6), ["~", "^"]) && ~isnan(str2double(t(3)))
+                        why = "summon の出来事 (" + t(6) + ") の前に向き (yRot xRot) が要ります";   % 1.26.30 の公式サーバーで判明
+                    end
                 case "function"
                     if numel(t) >= 2 && ~any(string({obj.Functions.name}) == t(2)), why = "関数 " + t(2) + " がありません"; end
             end
@@ -616,9 +670,9 @@ classdef World < handle
         function ok = cmdSummon(obj, t, where)
             ok = true;
             type = normBlock(t(2));
-            if type ~= "npc", obj.issueOnce("情報", where, "プレビューは " + type + " を描きません"); return; end
+            if ~ismember(type, obj.NpcTypes), obj.issueOnce("情報", where, "プレビューは " + type + " を描きません"); return; end
             p = obj.coords(t(3:5));
-            obj.Npcs(end+1) = struct(pos=p, tags=strings(1, 0), scene="", tick=obj.Tick);
+            obj.Npcs(end+1) = struct(pos=p, tags=strings(1, 0), scene="", tick=obj.Tick, type=type);
         end
 
         function ok = cmdTag(obj, t, where)
@@ -673,7 +727,7 @@ classdef World < handle
                 if numel(p) < 2, continue; end
                 [k, v] = deal(strtrim(p(1)), strtrim(p(2)));
                 switch k
-                    case "type", if normBlock(erase(v, "!")) ~= "npc", idx = []; return; end
+                    case "type", idx = idx(arrayfun(@(i) obj.Npcs(i).type == normBlock(erase(v, "!")), idx));
                     case "tag"
                         if startsWith(v, "!"), idx = idx(arrayfun(@(i) ~any(obj.Npcs(i).tags == extractAfter(v, 1)), idx));
                         else, idx = idx(arrayfun(@(i) any(obj.Npcs(i).tags == v), idx));
@@ -882,7 +936,7 @@ classdef World < handle
                     sel(sel) = [obj.Rooms(tos(sel)).base] == bk;
                     into = vertcat(B(sel).opened);
                     G = base; G(into) = 1; G(b.opened) = 1;
-                    goal = obj.Npcs(obj.Rooms(b.to).npc).pos;                         % 行き先の NPC (建物の地点は入口の NPC)
+                    goal = obj.boardPose(b.to); goal = goal.pos;                      % 行き先の板の正面 (広場の中。建物の地点は入口の NPC)
                     if obj.Rooms(b.to).door > 0, goal = obj.Npcs(obj.Rooms(b.to).door).pos; end
                     [ok, len] = obj.walk(G, b.from, goal);
                     where = "場面 " + b.tag + " の［" + b.name + "］";
@@ -915,7 +969,9 @@ classdef World < handle
             P = [x y z] + lo - 1 + obj.Origin - 1;
             board = [min(P, [], 1), max(P, [], 1)];
             c = (board(1:3) + board(4:6)) / 2 + 0.5;
-            v = n.pos - c; v(2) = 0; [~, a] = max(abs(v)); nv = zeros(1, 3); nv(a) = sign(v(a));
+            ext = board(4:6) - board(1:3);                                     % 板は薄い面: 厚みの無い向き (x か z) が正面
+            if ext(1) == 0 && ext(3) > 0, a = 1; elseif ext(3) == 0 && ext(1) > 0, a = 3; else, v = n.pos - c; v(2) = 0; [~, a] = max(abs(v)); end
+            nv = zeros(1, 3); nv(a) = sign(n.pos(a) - c(a)); if nv(a) == 0, nv(a) = 1; end   % NPC のいる側を向く
             p = c + nv * 8; p(2) = n.pos(2);
             pose = struct(pos=p, look=c);
         end

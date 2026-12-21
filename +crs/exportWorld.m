@@ -92,6 +92,14 @@ writeJson(fullfile(rp, "manifest.json"), struct(format_version=2, ...
 writeJson(fullfile(wd, "world_behavior_packs.json"), {struct(pack_id=id.bp, version=ver)});
 writeJson(fullfile(wd, "world_resource_packs.json"), {struct(pack_id=id.rp, version=ver)});
 
+% --- 話すキャラクターの姿: ミッピー (独自のエンティティ crs:mippy) か標準の NPC ---
+ent = "npc";
+if string(getf(cfg, "npcModel", "mippy")) == "mippy"
+    ent = "crs:mippy";
+    writeMippy(bp, rp);
+end
+nameArg = " " + jsonencode(string(cfg.npcName));          % summon の名札 (引用符つき)
+
 % --- タイル: 独自のブロックと絵 ---
 tex = struct();
 lang = strings(0, 1);
@@ -115,6 +123,7 @@ for k = 1:n
 end
 writeJson(fullfile(rp, "textures", "terrain_texture.json"), struct(resource_pack_name="crs", texture_name="atlas.terrain", ...
     padding=8, num_mip_levels=4, texture_data=tex));
+if ent ~= "npc", lang(end+1) = "entity." + ent + ".name=" + string(cfg.npcName); end   % 名前 (名札が無いときの既定)
 writelines(lang, fullfile(rp, "texts", "en_US.lang"), Encoding="UTF-8");
 writelines(lang, fullfile(rp, "texts", "ja_JP.lang"), Encoding="UTF-8");
 
@@ -150,10 +159,11 @@ tp = @(t) tpCmd(rooms, t);
 for k = 1:n * (layout ~= "map")
     body = texts(k);
     if ~isempty(R(k).says), body = strjoin([body; R(k).says(:)], newline); end
+    if k == 1, body = body + newline + L_("controls"); end   % 最初の話に操作の説明
     open = {}; if hasVoice(k), open = {sprintf("/playsound crs.s%d @initiator", k)}; end
     btn = {};
     if ~isempty(R(k).quiz)
-        btn{end+1} = button(L_("toQuiz"), {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)});
+        btn{end+1} = button(L_("toQuiz"), {sprintf("/dialogue open @e[tag=crs_npc%d] @initiator crs_q%d", k, k)});
     elseif R(k).next > 0
         btn{end+1} = button(L_("next"), tp(R(k).next));
     else
@@ -180,7 +190,7 @@ writeJson(fullfile(bp, "dialogue", "crs.diag.json"), dlg);
 
 % --- 部屋を作る関数 ---
 if layout == "map"
-    mapFunctions(bp, G, rooms, Mp.attribution);
+    mapFunctions(bp, G, rooms, Mp.attribution, ent, nameArg);
     area = G.areas;
 else
 xs = [rooms.x0]; zs = [rooms.z0];
@@ -193,7 +203,8 @@ writelines(["execute unless score init crs matches 1 run function crs/init"
 writelines(["scoreboard objectives add crs dummy", "scoreboard players set init crs 1", "scoreboard players set wait crs 0", ...
     sprintf("tickingarea add %d %d %d %d %d %d crs_rooms", area)], fullfile(bp, "functions", "crs", "init.mcfunction"));
 b = ["scoreboard players set built crs 1", "gamerule domobspawning false", "gamerule dodaylightcycle false", ...
-    "gamerule doweathercycle false", "gamerule mobgriefing false", "time set noon", "weather clear"];
+    "gamerule doweathercycle false", "gamerule mobgriefing false", "time set noon", "weather clear", ...
+    "difficulty peaceful", "effect @a saturation 1000000 255 true"];   % 空腹で困らないよう (ピースフル + 満腹)
 for k = 1:n
     r = rooms(k); x0 = r.x0; y0 = r.y0; z0 = r.z0;
     b(end+1) = sprintf("fill %d %d %d %d %d %d stone_bricks hollow", x0, y0, z0, x0 + W + 1, y0 + H + 1, z0 + D + 1); %#ok<AGROW>
@@ -204,9 +215,9 @@ for k = 1:n
             b(end+1) = sprintf("setblock %d %d %d crs:s%d_%d_%d", x0 + 2 + cc, y0 + rows - rr + 2, z0, k, rr, cc); %#ok<AGROW>
         end
     end
-    b(end+1) = sprintf("summon npc %d %d %d", r.npc); %#ok<AGROW>
-    b(end+1) = sprintf("tag @e[type=npc,x=%d,y=%d,z=%d,r=1] add crs_npc%d", r.npc, k); %#ok<AGROW>
-    b(end+1) = sprintf("dialogue change @e[type=npc,tag=crs_npc%d] crs_s%d", k, k); %#ok<AGROW>
+    b(end+1) = summonCmd(ent, r.npc, nameArg); %#ok<AGROW>
+    b(end+1) = sprintf("tag @e[type=%s,x=%d,y=%d,z=%d,r=1] add crs_npc%d", ent, r.npc, k); %#ok<AGROW>
+    b(end+1) = sprintf("dialogue change @e[tag=crs_npc%d] crs_s%d", k, k); %#ok<AGROW>
 end
 b(end+1) = sprintf("setworldspawn %d %d %d", rooms(1).spawn);
 b(end+1) = sprintf("tp @a %d %d %d facing %d %d %d", rooms(1).spawn, rooms(1).look);   % 開いた直後は部屋が無く地面に降ろされるので、建てたら 1 枚目の部屋へ
@@ -245,11 +256,11 @@ n = numel(R); scenes = {};
 for k = 1:n
     body = texts(k);
     if ~isempty(R(k).says), body = strjoin([body; R(k).says(:)], newline); end
-    if k == 1, body = body + newline + "(" + strjoin(Mp.attribution, L_("sep")) + ")"; end   % 地図の出典
+    if k == 1, body = body + newline + L_("controls") + newline + "(" + strjoin(Mp.attribution, L_("sep")) + ")"; end   % 操作の説明と地図の出典
     open = {}; if hasVoice(k), open = {sprintf("/playsound crs.s%d @initiator", k)}; end
     btn = {};
     if ~isempty(R(k).quiz)
-        btn{end+1} = button(L_("toQuiz"), {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)}); %#ok<AGROW>
+        btn{end+1} = button(L_("toQuiz"), {sprintf("/dialogue open @e[tag=crs_npc%d] @initiator crs_q%d", k, k)}); %#ok<AGROW>
     elseif R(k).next > 0
         btn{end+1} = button(L_("next"), goMap(R, G, Mp, k, R(k).next, "", L_)); %#ok<AGROW>
     else
@@ -284,8 +295,8 @@ for k = 1:n
     dests = dests([G.nodes(dests).base] ~= nd.base);
     for t = reshape(unique(dests), 1, [])                % unique([]) は 0×1 (列) なので行に
         hb = {};
-        if ~isempty(q), hb{end+1} = button(L_("quizAgain"), {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)}); end %#ok<AGROW>
-        hb{end+1} = button(L_("firstTalk"), {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_s%d", k, k)}); %#ok<AGROW>
+        if ~isempty(q), hb{end+1} = button(L_("quizAgain"), {sprintf("/dialogue open @e[tag=crs_npc%d] @initiator crs_q%d", k, k)}); end %#ok<AGROW>
+        hb{end+1} = button(L_("firstTalk"), {sprintf("/dialogue open @e[tag=crs_npc%d] @initiator crs_s%d", k, k)}); %#ok<AGROW>
         scenes{end+1} = scene(sprintf("crs_h%d_%d", k, t), cfg.npcName, hintText(R, G, Mp, k, t, L_), {}, hb); %#ok<AGROW>
     end
 end
@@ -313,7 +324,7 @@ end
 h = hintText(R, G, Mp, k, t, L_);
 c{end+1} = "/tellraw @initiator " + jsonencode(struct(rawtext={{struct(text=h)}}));
 c{end+1} = "/title @initiator subtitle " + L_("nextPlace", placeName(G.nodes(t), L_));
-c{end+1} = sprintf("/dialogue change @e[type=npc,tag=crs_npc%d] crs_h%d_%d", k, k, t);
+c{end+1} = sprintf("/dialogue change @e[tag=crs_npc%d] crs_h%d_%d", k, k, t);
 end
 
 function h = hintText(R, G, Mp, k, t, L_)
@@ -343,7 +354,7 @@ for k = 1:numel(R)
 end
 end
 
-function mapFunctions(bp, G, rooms, attribution)
+function mapFunctions(bp, G, rooms, attribution, ent, nameArg)
 % 地図のワールドの関数: init (ticking area) → 40 tick 後から 1 tick に 1 つずつ地形 (t1, t2, …) → build (広場・NPC)
 fd = fullfile(bp, "functions", "crs");
 chunk = 400;
@@ -367,7 +378,7 @@ writelines(init, fullfile(fd, "init.mcfunction"));
 nd1 = G.nodes(1).board; rows = nd1(5) - nd1(2) + 1; cols = nd1(4) - nd1(1) + 1;
 b = ["scoreboard players set built crs 1", "gamerule domobspawning false", "gamerule dodaylightcycle false", ...
     "gamerule doweathercycle false", "gamerule mobgriefing false", "gamerule showcoordinates true", "gamerule falldamage false", ...
-    "time set noon", "weather clear"];
+    "time set noon", "weather clear", "difficulty peaceful", "effect @a saturation 1000000 255 true"];
 b = [b, G.plaza(:)'];
 for k = 1:numel(G.nodes)
     nd = G.nodes(k);
@@ -376,12 +387,12 @@ for k = 1:numel(G.nodes)
             b(end+1) = sprintf("setblock %d %d %d crs:s%d_%d_%d", nd.board(1) + cc - 1, nd.board(5) - rr + 1, nd.board(3), k, rr, cc); %#ok<AGROW>
         end
     end
-    b(end+1) = sprintf("summon npc %d %d %d", nd.npc); %#ok<AGROW>
-    b(end+1) = sprintf("tag @e[type=npc,x=%d,y=%d,z=%d,r=1] add crs_npc%d", nd.npc, k); %#ok<AGROW>
+    b(end+1) = summonCmd(ent, nd.npc, nameArg); %#ok<AGROW>
+    b(end+1) = sprintf("tag @e[type=%s,x=%d,y=%d,z=%d,r=1] add crs_npc%d", ent, nd.npc, k); %#ok<AGROW>
     if nd.base ~= k                                     % 建物の続きの部屋 (プレビューが建物を知るため)
-        b(end+1) = sprintf("tag @e[type=npc,tag=crs_npc%d] add crs_in%d", k, nd.base); %#ok<AGROW>
+        b(end+1) = sprintf("tag @e[tag=crs_npc%d] add crs_in%d", k, nd.base); %#ok<AGROW>
     end
-    b(end+1) = sprintf("dialogue change @e[type=npc,tag=crs_npc%d] crs_s%d", k, k); %#ok<AGROW>
+    b(end+1) = sprintf("dialogue change @e[tag=crs_npc%d] crs_s%d", k, k); %#ok<AGROW>
     if ~isempty(G.open{k}), writelines(G.open{k}, fullfile(fd, sprintf("open_%d.mcfunction", k))); end
 end
 for k = 1:numel(G.nodes)                                % 建物の入口の NPC (地点の NPC の後に。番号がずれないよう)
@@ -389,12 +400,51 @@ for k = 1:numel(G.nodes)                                % 建物の入口の NPC
     if isempty(d), continue; end
     b(end+1) = sprintf("summon npc %d %d %d", d.npc); %#ok<AGROW>
     b(end+1) = sprintf("tag @e[type=npc,x=%d,y=%d,z=%d,r=1] add crs_door%d", d.npc, k); %#ok<AGROW>
-    b(end+1) = sprintf("dialogue change @e[type=npc,tag=crs_door%d] crs_d%d", k, k); %#ok<AGROW>
+    b(end+1) = sprintf("dialogue change @e[tag=crs_door%d] crs_d%d", k, k); %#ok<AGROW>
 end
 b(end+1) = sprintf("setworldspawn %d %d %d", rooms(1).spawn);
 b(end+1) = sprintf("tp @a %d %d %d facing %d %d %d", rooms(1).spawn, rooms(1).look);
 b(end+1) = "tellraw @a " + jsonencode(struct(rawtext={{struct(text=strjoin(attribution, " / "))}}));   % 地図の出典
 writelines(b, fullfile(fd, "build.mcfunction"));
+end
+
+function c = summonCmd(ent, p, nameArg)
+% 話すキャラクターを出す。独自のエンティティは名札つき (summon <種類> <x y z> <yRot> <xRot> <出てくる出来事> <名札>)。
+% 統合版 1.26.30 は、出来事の前に向き (yRot xRot) が無いと読めない (関数がまるごと動かない。公式サーバーで判明)。yRot 0 = 南向き
+if ent == "npc", c = sprintf("summon npc %d %d %d", p); return; end
+c = sprintf("summon %s %d %d %d 0 0 minecraft:entity_spawned", ent, p) + nameArg;
+end
+
+function writeMippy(bp, rp)
+% ミッピー (AnimatedSlide のキャラクター) を、話せる独自のエンティティ crs:mippy にする。
+% 姿は板 (厚さ 1/16) の表と裏にミッピーの絵 (resources/mippy/mippy.png。tools/makeMippyTexture で作る)
+src = fullfile(crs.root(), "resources", "mippy", "mippy.png");
+[~, ~, al] = imread(src); n = size(al, 1);
+cols = find(any(al > 0, 1)); u0 = cols(1) - 1; uw = numel(cols);
+H = 28; Wd = round(H * uw / n);                          % 高さ 28/16 = 1.75 ブロック
+mkdir(fullfile(bp, "entities")); mkdir(fullfile(rp, "entity")); mkdir(fullfile(rp, "models", "entity")); mkdir(fullfile(rp, "textures", "entity"));
+copyfile(src, fullfile(rp, "textures", "entity", "crs_mippy.png"));
+% 振る舞い: 標準の npc に近い (動かない・押されない・壊れない・名札を出す)
+npcData = struct(portrait_offsets=struct(translate=[-7 50 0], scale=[1.75 1.75 1.75]), ...
+    picker_offsets=struct(translate=[0 20 0], scale=[1.7 1.7 1.7]), skin_list={{struct(variant=0)}});
+comp = struct(mc_npc=struct(npc_data=npcData), mc_collision=struct(width=0.8, height=1.8), ...
+    mc_physics=struct(), mc_pushable=struct(is_pushable=false, is_pushable_by_piston=false), ...
+    mc_damage=struct(triggers=struct(cause="all", deals_damage="no")), mc_nameable=struct(always_show=true, allow_name_tag_renaming=false), ...
+    mc_persistent=struct(), mc_fireimmune=struct());
+writeJson(fullfile(bp, "entities", "crs_mippy.json"), struct(format_version="1.21.40", mc_entity=struct( ...
+    description=struct(identifier="crs:mippy", is_spawnable=false, is_summonable=true), components=comp)));
+% 見た目: 形・絵・描き方 (標準の render controller)
+face = @(u, w) struct(uv=[u 0], uv_size=[w n]);
+none = struct(uv=[0 0], uv_size=[1 1]);                  % 透明な隅
+cube = struct(origin=[-Wd / 2, 0, -0.5], size=[Wd, H, 1], uv=struct(north=face(u0, uw), south=face(u0 + uw, -uw), ...
+    east=none, west=none, up=none, down=none));
+geo = struct(format_version="1.12.0", mc_geometry={{struct(description=struct(identifier="geometry.crs_mippy", ...
+    texture_width=n, texture_height=n, visible_bounds_width=2, visible_bounds_height=3, visible_bounds_offset=[0 1.5 0]), ...
+    bones={{struct(name="body", pivot=[0 0 0], cubes={{cube}})}})}});
+writeJson(fullfile(rp, "models", "entity", "crs_mippy.geo.json"), geo);
+writeJson(fullfile(rp, "entity", "crs_mippy.entity.json"), struct(format_version="1.10.0", mc_client=struct(description=struct( ...
+    identifier="crs:mippy", materials=struct(default="entity_alphatest"), textures=struct(default="textures/entity/crs_mippy"), ...
+    geometry=struct(default="geometry.crs_mippy"), render_controllers={{"controller.render.default"}}))));
 end
 
 function c = tpCmd(rooms, t)
@@ -439,7 +489,11 @@ function writeJson(file, v, extra)
 t = jsonencode(v, PrettyPrint=true);
 keys = ["""mc_block""", """minecraft:block"""; """mc_geom""", """minecraft:geometry"""; """mc_material""", """minecraft:material_instances"""; ...
     """mc_light""", """minecraft:light_emission"""; """mc_destruct""", """minecraft:destructible_by_mining"""; ...
-    """mc_dialogue""", """minecraft:npc_dialogue"""; """x_""", """*"""];
+    """mc_dialogue""", """minecraft:npc_dialogue"""; """x_""", """*"""; """mc_entity""", """minecraft:entity"""; ...
+    """mc_npc""", """minecraft:npc"""; """mc_collision""", """minecraft:collision_box"""; """mc_physics""", """minecraft:physics"""; ...
+    """mc_pushable""", """minecraft:pushable"""; """mc_damage""", """minecraft:damage_sensor"""; """mc_nameable""", """minecraft:nameable"""; ...
+    """mc_persistent""", """minecraft:persistent"""; """mc_fireimmune""", """minecraft:fire_immune"""; """mc_geometry""", """minecraft:geometry"""; ...
+    """mc_client""", """minecraft:client_entity"""];
 if nargin >= 3, keys = [keys; reshape(extra, 1, 2)]; end
 for i = 1:size(keys, 1), t = replace(t, keys(i, 1), keys(i, 2)); end
 fid = fopen(file, "w", "n", "UTF-8"); fprintf(fid, "%s", t); fclose(fid);

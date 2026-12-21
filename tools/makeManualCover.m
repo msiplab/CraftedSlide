@@ -21,7 +21,9 @@ cfg.layout = "map"; cfg.mapCenter = [37.8673 138.9424]; cfg.mapSize = [480 160];
 cfg.speech = false;
 [~, info] = crs.exportWorld(cfg, fullfile(d, "out"));
 W = crs.World(info.worldDir);
-imwrite(crs.Render.snapshot(W, 1, Size=[1280 720]), opts.Out);   % 地点に着いたときの景色 (プレビューと同じ絵)
+a = W.Rooms(1).arrive;
+pose = struct(pos=a.pos + [-2.5 0 1], look=a.look + [-1.5 -1 0]);   % 着いた所から少し左後ろ: スライドとミッピーの両方が入る
+imwrite(crs.Render.snapshot(W, 1, Size=[1280 720], Pose=pose), opts.Out);
 png = opts.Out;
 fprintf("表紙の絵: %s\n", png);
 end
