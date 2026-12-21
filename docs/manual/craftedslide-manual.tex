@@ -461,6 +461,8 @@ mcworld = crs.exportWorld(cfg, "talk_out");
   {\small 中央図書館の入口の門の上の絵（Publications。プレビュー）}
 \end{center}
 
+\paragraph{受講者の手引き} 受講者に配る手引き（A4、6 ページ）を \code{samples/atip03/guide/atip03-guide-ja.tex} に置きました（\code{latexmk atip03-guide-ja.tex}。図は \code{makeGuideFigures} で作り、表紙の写真は Windows の統合版で撮ったもの）。ワールドの開き方・操作・進み方（正門 → 広間 → クイズの部屋 → 答えの行き先）・ボタン・困ったときを書き、答えと答えごとの行き先は書いていません。台本を直したら手引きも合わせます。
+
 \paragraph{クイズ集} 全部の回のクイズだけを集めたスライド（日本語版 \code{samples/atipquiz/atip-quiz-ja.pdf}、英語版 \code{atip-quiz-en.pdf}）です。\code{addpath samples/atipquiz; makeAtipQuiz} で、各回の台本（\code{samples/atipNN/atipNN-ja.md}）の \code{@quiz} 行から作ります（台本が元なので、クイズ集を手で直さない）。1 ページ目が表紙、クイズ 1 問が 1 ページ（問題と選択肢）、最後に答えの一覧です（クイズのページには「答えを選び、その行き先へ行ってみよう」）。どの問題が何ページかは \code{atip-quiz-ja.csv} に書き、各回のワールドの \code{cfg.pages} に使います。PDF にするには lualatex（luatexja・beamer）が要ります。lualatex の無い所（Windows など）では、置いてある PDF と CSV を使います。今は第 3 回の 4 問です。ほかの回は、台本ができたら同じ形で増えます。
 
 \subsection{プレビューでの確かめ}

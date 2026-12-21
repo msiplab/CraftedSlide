@@ -18,3 +18,12 @@ docs/manual/*.toc
 docs/manual/*.synctex.gz
 docs/manual/*.pdf
 samples/mapdemo/mapdemo_dict.csv
+# 受講者用の手引きの組版の生成物 (PDF は MATLAB Drive で配る)
+samples/atip03/guide/*.aux
+samples/atip03/guide/*.fdb_latexmk
+samples/atip03/guide/*.fls
+samples/atip03/guide/*.log
+samples/atip03/guide/*.out
+samples/atip03/guide/*.toc
+samples/atip03/guide/*.synctex.gz
+samples/atip03/guide/*.pdf

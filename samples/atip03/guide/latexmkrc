@@ -1,0 +1,4 @@
+# LuaLaTeX で組版する。体裁はマニュアルの craftedslidemanual.sty を使う
+$pdf_mode = 4;
+$lualatex = 'lualatex -interaction=nonstopmode -file-line-error %O %S';
+ensure_path('TEXINPUTS', '../../../docs/manual//');

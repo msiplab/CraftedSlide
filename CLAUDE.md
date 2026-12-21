@@ -38,6 +38,7 @@ resources/template/level.dat … 公式サーバー 1.26.30.5 が作った level
 samples/demo/makeDemo   … 見本 (4:3 の 4 枚・クイズ 2 問・分岐)
 samples/mapdemo/makeMapDemo … 地図の見本 (五十嵐キャンパスの正門 → 工学部 A棟の MSIPLab。480×160・地点 5 つ・@at と @hint・建物の中の部屋)
 samples/atip03/makeAtip03 … 試作: 画像処理特論 (AtipSlides) 第 3 回。地図 + 建物の中の解説の広間・クイズの部屋、答えごとの行き先、32 地点、@art 23 枚、Language="ja"/"en"、PDF 2 つ (ハンドアウト + クイズ集) と cfg.pages、dict.csv
+samples/atip03/guide/  … 受講者の手引き (atip03-guide-ja.tex、latexmk。図は makeGuideFigures、gate.png は Windows の写真)。答え・答えごとの行き先は書かない。PDF は Drive
 samples/atipquiz/makeAtipQuiz … クイズ集 (全部の回のクイズだけ、atip-quiz-ja/en.pdf と .csv)。各回の台本の @quiz から lualatex で作る (台本が元。PDF・CSV も git に置く、Windows は lualatex が無い)
 tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで・連携の握手・連携をゲームの役と・建物の続きの部屋と英語)
 ```
