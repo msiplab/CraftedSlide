@@ -1,0 +1,996 @@
+classdef World < handle
+    % WORLD  書き出したワールドを読んで、Minecraft (統合版) の代わりに中で動かしてみる (プレビュー・確かめ用)
+    %
+    %   W = crs.World(world)              % world: 書き出したフォルダか .mcworld
+    %   W.Issues                          % 見つかった問題 (表: Level・Where・Message)。Level は "エラー"・"注意"・"情報"
+    %   W.Rooms                           % 部屋 (NPC ごと): npc・comp・box・arrive (着く所と向き)
+    %   W.Routes                          % 会話のボタンの行き先 (表)
+    %   W.exec("/tp @initiator 7 101 10") % 命令を 1 つ動かす (プレビューの窓で会話のボタンを押したとき)
+    %
+    %   真似るもの: 関数 (tick.json から毎 tick)・scoreboard・execute if/unless score … run・function・tickingarea add・
+    %   fill・setblock・summon npc・tag・dialogue change/open・setworldspawn・tp・title・playsound。
+    %   確かめて分かった統合版の決まりも真似る:
+    %     ・独自のブロックに minecraft:geometry が無いと、クライアントは「?」(不明なブロック) にする (2026-12-21)。
+    %       format_version が 1.26.30 以上だと公式サーバーもブロックを捨てるので、それを置く関数は読み込まれない
+    %     ・関数の 1 行でも読めない (知らない命令・知らないブロック) と、その関数はまるごと読み込まれない
+    %     ・tickingarea add と同じ tick では、まだその場所が読み込まれておらず、ブロックを置けない
+    %     ・fill は 32768 ブロックまで、ticking area は 1 つ 100 チャンクまで
+    %   本物の描き方 (光・影・ブロックの模様) は分からないので、見た目は近い絵 (標準のブロックは色と簡単な模様だけ)。
+
+    properties (SetAccess = private)
+        Dir string = ""                 % ワールドのフォルダ
+        Name string = ""                % ワールドの名前 (level.dat)
+        GameType double = NaN
+        Spawn double = [0 0 0]          % level.dat の出現地点 (setworldspawn で変わる)
+        Defs struct = struct("id", {}, "file", {}, "tex", {}, "texFile", {}, "img", {}, "hasGeom", {}, "format", {}, "serverOk", {})
+        Palette string = "air"          % Grid の番号 → ブロックの名前 (1 = air)
+        Grid uint16 = uint16([])        % (x, y, z) のブロック (Palette の番号)
+        Origin double = [0 0 0]         % Grid(1,1,1) の座標
+        Npcs struct = struct("pos", {}, "tags", {}, "scene", {}, "tick", {})
+        Scenes struct = struct("tag", {}, "npc", {}, "text", {}, "open", {}, "buttons", {}, "file", {})
+        Sounds struct = struct("id", {}, "file", {}, "exists", {})
+        Functions struct = struct("name", {}, "lines", {}, "broken", {}, "why", {})
+        TickFns string = strings(1, 0)
+        Player struct = struct("pos", [0 0 0], "look", [NaN NaN NaN])
+        Tick double = 0
+        BuildTick double = NaN          % 初めてブロックが置かれた tick
+        Issues table = table(strings(0, 1), strings(0, 1), strings(0, 1), VariableNames=["Level", "Where", "Message"])
+        Rooms struct = struct("npc", {}, "comp", {}, "box", {}, "arrive", {}, "scene", {})
+        Routes table = table()
+        Comp double = []                % 空気のつながり (0 = ブロック、-1 = 外につながる空気)
+        Titles string = strings(0, 1)   % 出した title (プレビューの窓が読む)
+        Played string = strings(0, 1)   % 鳴らした音
+        OpenScene string = ""           % dialogue open で開いた場面
+        Log string = strings(0, 1)      % 動かした命令
+    end
+
+    properties (Access = private)
+        TempDir string = ""
+        Bp string = ""
+        Rp string = ""
+        Scores = dictionary(string.empty, double.empty)
+        Objectives string = strings(0, 1)
+        Areas double = zeros(0, 6)
+        Pending double = zeros(0, 6)
+        Depth double = 0
+        Warned string = strings(0, 1)
+        TexCache = dictionary(string.empty, {})
+    end
+
+    properties (Constant)
+        EyeHeight = 1.62
+        % 統合版の命令 (この一覧に無い命令が関数にあると、その関数はまるごと読み込まれない)
+        Commands = ["ability" "agent" "alwaysday" "camera" "camerashake" "classroommode" "clear" "clearspawnpoint" "clone" ...
+            "code" "connect" "damage" "daylock" "deop" "dialogue" "difficulty" "effect" "enchant" "event" "execute" "fill" ...
+            "fog" "function" "gamemode" "gamerule" "gametest" "give" "help" "hud" "immutableworld" "inputpermission" "kick" ...
+            "kill" "list" "locate" "loot" "me" "mobevent" "msg" "music" "op" "particle" "place" "playanimation" "playsound" ...
+            "recipe" "reload" "replaceitem" "ride" "say" "schedule" "scoreboard" "script" "scriptevent" "setblock" ...
+            "setmaxplayers" "setworldspawn" "spawnpoint" "spreadplayers" "stopsound" "structure" "summon" "tag" "teleport" ...
+            "tell" "tellraw" "testfor" "testforblock" "testforblocks" "tickingarea" "time" "title" "titleraw" ...
+            "toggledownfall" "tp" "transfer" "w" "wb" "weather" "worldbuilder" "wsserver" "xp"]
+        % 真似ずに飛ばしてよい命令 (見た目・行き先に関わらない)
+        Ignored = ["gamerule" "time" "weather" "say" "tell" "tellraw" "msg" "w" "me" "stopsound" "music" "difficulty" ...
+            "alwaysday" "daylock" "hud" "fog" "particle" "camerashake" "effect" "clear" "give" "kill" "inputpermission" "gamemode"]
+    end
+
+    methods
+        function obj = World(world, opts)
+            arguments
+                world (1, 1) string
+                opts.Ticks (1, 1) double = 200          % 動かす tick (20 tick = 1 秒)
+            end
+            if isfile(world)
+                obj.TempDir = string(tempname); unzip(world, obj.TempDir); obj.Dir = obj.TempDir;
+            elseif isfolder(world)
+                obj.Dir = world;
+            else
+                error("crs:world", "ワールドがありません: %s", world);
+            end
+            obj.loadLevel();
+            obj.loadPacks();
+            obj.loadBlocks();
+            obj.loadDialogue();
+            obj.loadSounds();
+            obj.loadFunctions();
+            obj.makeGrid();
+            obj.Player.pos = obj.Spawn + [0.5 0 0.5];
+            obj.run(opts.Ticks);
+            obj.analyze();
+        end
+
+        function setPlayer(obj, pos, look)
+            % 人の位置と向く所 (プレビューの窓で歩いたとき)
+            obj.Player = struct(pos=pos, look=look);
+        end
+
+        function t = takeScene(obj)
+            % dialogue open で開いた場面を受け取って空にする (プレビューの窓)
+            t = obj.OpenScene; obj.OpenScene = "";
+        end
+
+        function delete(obj)
+            if strlength(obj.TempDir) > 0 && isfolder(obj.TempDir), rmdir(obj.TempDir, "s"); end
+        end
+
+        function run(obj, nTicks)
+            % tick.json の関数を nTicks 回動かす
+            for t = 1:nTicks
+                obj.Tick = obj.Tick + 1;
+                obj.Areas = [obj.Areas; obj.Pending]; obj.Pending = zeros(0, 6);   % 前の tick に足した場所が読み込まれる
+                for f = obj.TickFns, obj.callFunction(f, "tick"); end
+            end
+        end
+
+        function ok = exec(obj, cmd, where)
+            % 命令を 1 つ動かす。where: 問題を書くときの場所 (既定 "命令")
+            if nargin < 3, where = "命令"; end
+            cmd = strtrim(string(cmd));
+            if startsWith(cmd, "/"), cmd = extractAfter(cmd, 1); end
+            ok = true;
+            if strlength(cmd) == 0 || startsWith(cmd, "#"), return; end
+            obj.Log(end+1, 1) = cmd;
+            t = split(cmd)';
+            name = lower(t(1));
+            try
+                switch name
+                    case "scoreboard", ok = obj.cmdScoreboard(t, where);
+                    case "execute", ok = obj.cmdExecute(t, where);
+                    case "function", ok = obj.callFunction(t(2), where);
+                    case "tickingarea", ok = obj.cmdTickingArea(t, where);
+                    case "fill", ok = obj.cmdFill(t, where);
+                    case "setblock", ok = obj.cmdSetblock(t, where);
+                    case "summon", ok = obj.cmdSummon(t, where);
+                    case "tag", ok = obj.cmdTag(t, where);
+                    case "dialogue", ok = obj.cmdDialogue(t, where);
+                    case "setworldspawn", obj.Spawn = obj.coords(t(2:4), false);
+                    case {"tp", "teleport"}, ok = obj.cmdTp(t, where);
+                    case {"title", "titleraw"}
+                        if numel(t) >= 4, obj.Titles(end+1, 1) = t(3) + ": " + strjoin(t(4:end), " "); end
+                    case "playsound"
+                        obj.Played(end+1, 1) = t(2);
+                        if startsWith(t(2), "crs") && ~any(string({obj.Sounds.id}) == t(2))
+                            obj.issue("エラー", where, "音 " + t(2) + " が sound_definitions.json にありません");
+                        end
+                    case cellstr(obj.Ignored)
+                    otherwise
+                        obj.issueOnce("情報", where, "プレビューは「" + name + "」を真似ません (飛ばしました)");
+                end
+            catch e
+                obj.issue("注意", where, "プレビューが読めない命令: " + cmd + " (" + e.message + ")");
+                ok = false;
+            end
+        end
+
+        function b = blockAt(obj, p)
+            % 座標 p のブロックの名前 (Grid の外は air)
+            i = floor(p) - obj.Origin + 1;
+            if any(i < 1) || any(i > size(obj.Grid, 1:3)), b = "air"; return; end
+            b = obj.Palette(obj.Grid(i(1), i(2), i(3)));
+        end
+
+        function c = compAt(obj, p)
+            % 座標 p の空気のつながりの番号 (0 = ブロック、-1 = 外)
+            i = floor(p) - obj.Origin + 1;
+            if any(i < 1) || any(i > size(obj.Grid, 1:3)), c = -1; return; end
+            c = obj.Comp(i(1), i(2), i(3));
+        end
+
+        function k = roomAt(obj, p)
+            % 座標 p がある部屋の番号 (0 = どの部屋でもない)
+            c = obj.compAt(p); k = 0;
+            if c <= 0, return; end
+            k = find([obj.Rooms.comp] == c, 1); if isempty(k), k = 0; end
+        end
+
+        function s = scene(obj, tag)
+            i = find(string({obj.Scenes.tag}) == tag, 1);
+            if isempty(i), s = []; else, s = obj.Scenes(i); end
+        end
+
+        function img = texture(obj, name, T)
+            % ブロックの面の絵 (T×T×3 の uint8)。独自のブロックは絵のファイル、標準のブロックは色と模様
+            key = name + "@" + T;
+            if isKey(obj.TexCache, key), img = obj.TexCache{key}; return; end
+            i = find(string({obj.Defs.id}) == name, 1);
+            if ~isempty(i)
+                d = obj.Defs(i);
+                if ~d.hasGeom, img = crs.World.questionTexture(T);
+                elseif isempty(d.img), img = crs.World.missingTexture(T);
+                else, img = crs.World.resizeTo(d.img, T);
+                end
+            elseif contains(name, ":") && ~startsWith(name, "minecraft:")
+                img = crs.World.questionTexture(T);                 % 定義の無い独自のブロック
+            else
+                img = crs.World.vanillaTexture(name, T);
+            end
+            obj.TexCache{key} = img;
+        end
+
+        function tf = visible(obj, name)
+            tf = ~ismember(name, ["air", "barrier", "light_block", "structure_void"]);
+        end
+    end
+
+    % ---------------------------------------------------------------- 読み込み
+    methods (Access = private)
+        function loadLevel(obj)
+            f = fullfile(obj.Dir, "level.dat");
+            if ~isfile(f), obj.issue("エラー", "level.dat", "level.dat がありません (.mcworld の一番上に要る)"); return; end
+            L = crs.nbt.readLevelDat(f);
+            obj.Name = string(crs.nbt.get(L, "LevelName"));
+            obj.GameType = double(crs.nbt.get(L, "GameType"));
+            obj.Spawn = double([crs.nbt.get(L, "SpawnX"), crs.nbt.get(L, "SpawnY"), crs.nbt.get(L, "SpawnZ")]);
+        end
+
+        function loadPacks(obj)
+            obj.Bp = obj.findPack("world_behavior_packs.json", "behavior_packs");
+            obj.Rp = obj.findPack("world_resource_packs.json", "resource_packs");
+        end
+
+        function p = findPack(obj, listFile, sub)
+            p = "";
+            f = fullfile(obj.Dir, listFile);
+            if ~isfile(f), obj.issue("エラー", listFile, listFile + " がありません (パックが有効にならない)"); return; end
+            L = jsondecode(fileread(f));
+            if iscell(L), L = [L{:}]; end
+            for e = L(:)'
+                ds = dir(fullfile(obj.Dir, sub, "*", "manifest.json"));
+                hit = "";
+                for d = ds'
+                    m = jsondecode(fileread(fullfile(d.folder, d.name)));
+                    if string(m.header.uuid) == string(e.pack_id), hit = string(d.folder); end
+                end
+                if strlength(hit) == 0
+                    obj.issue("エラー", listFile, "パック " + e.pack_id + " が " + sub + " にありません");
+                elseif strlength(p) == 0
+                    p = hit;
+                end
+            end
+        end
+
+        function loadBlocks(obj)
+            if strlength(obj.Bp) == 0, return; end
+            tt = struct();
+            if strlength(obj.Rp) > 0
+                f = fullfile(obj.Rp, "textures", "terrain_texture.json");
+                if isfile(f), t = jsondecode(fileread(f)); tt = t.texture_data; end
+            end
+            fs = dir(fullfile(obj.Bp, "blocks", "**", "*.json"));
+            defs = obj.Defs;
+            for f = fs'
+                file = string(fullfile(f.folder, f.name));
+                j = jsondecode(fileread(file));
+                if ~isfield(j, "minecraft_block"), continue; end
+                b = j.minecraft_block;
+                d = struct(id=string(b.description.identifier), file=file, tex="", texFile="", img=[], hasGeom=false, ...
+                    format=string(j.format_version), serverOk=true);
+                c = struct(); if isfield(b, "components"), c = b.components; end
+                d.hasGeom = isfield(c, "minecraft_geometry");
+                where = "ブロック " + d.id;
+                if ~d.hasGeom
+                    if crs.World.verAtLeast(d.format, [1 26 30])
+                        d.serverOk = false;
+                        obj.issue("エラー", where, "minecraft:geometry がありません。format " + d.format + ...
+                            " では公式サーバーもブロックを捨て、これを置く関数はまるごと動きません");
+                    else
+                        obj.issue("エラー", where, "minecraft:geometry がありません。統合版のクライアントは「?」にします");
+                    end
+                end
+                if isfield(c, "minecraft_material_instances")
+                    mi = c.minecraft_material_instances; fn = fieldnames(mi);
+                    if ~isempty(fn) && isfield(mi.(fn{1}), "texture"), d.tex = string(mi.(fn{1}).texture); end
+                end
+                if strlength(d.tex) > 0
+                    key = matlab.lang.makeValidName(d.tex);
+                    if isfield(tt, key)
+                        p = tt.(key).textures; if iscell(p), p = p{1}; end
+                        if isstruct(p), p = p(1).path; end
+                        p = string(p);
+                        for ext = [".png", ".tga", ".jpg"]
+                            cand = fullfile(obj.Rp, p + ext);
+                            if isfile(cand), d.texFile = cand; break; end
+                        end
+                        if strlength(d.texFile) == 0
+                            obj.issue("エラー", where, "絵のファイルがありません: " + p + ".png");
+                        elseif endsWith(d.texFile, ".tga")
+                            obj.issue("情報", where, "絵が .tga なので、プレビューでは描けません");
+                        else
+                            [im, map] = imread(d.texFile);
+                            if ~isempty(map), im = ind2rgb(im, map); end
+                            if isfloat(im), im = uint8(im * 255); end
+                            if size(im, 3) == 1, im = repmat(im, 1, 1, 3); end
+                            d.img = im(:, :, 1:3);
+                        end
+                    else
+                        obj.issue("エラー", where, "terrain_texture.json に絵 " + d.tex + " がありません");
+                    end
+                end
+                defs(end+1) = d; %#ok<AGROW>
+            end
+            obj.Defs = defs;
+        end
+
+        function loadDialogue(obj)
+            if strlength(obj.Bp) == 0, return; end
+            fs = dir(fullfile(obj.Bp, "dialogue", "**", "*.json"));
+            sc = obj.Scenes;
+            for f = fs'
+                file = string(fullfile(f.folder, f.name));
+                j = jsondecode(fileread(file));
+                if ~isfield(j, "minecraft_npc_dialogue"), continue; end
+                ss = j.minecraft_npc_dialogue.scenes; if ~iscell(ss), ss = num2cell(ss); end
+                for i = 1:numel(ss)
+                    s = ss{i};
+                    e = struct(tag=string(s.scene_tag), npc=rawText(getf(s, "npc_name", "")), text=rawText(getf(s, "text", "")), ...
+                        open=strs(getf(s, "on_open_commands", {})), buttons=struct("name", {}, "cmds", {}), file=file);
+                    bs = getf(s, "buttons", {}); if ~iscell(bs), bs = num2cell(bs); end
+                    for b = bs(:)'
+                        e.buttons(end+1) = struct(name=rawText(b{1}.name), cmds=strs(getf(b{1}, "commands", {})));
+                    end
+                    if numel(e.buttons) > 6
+                        obj.issue("注意", "場面 " + e.tag, "ボタンが " + numel(e.buttons) + " 個あります (統合版の会話の画面は 6 個まで)");
+                    end
+                    if any(string({sc.tag}) == e.tag), obj.issue("エラー", "場面 " + e.tag, "同じ名前の場面が 2 つあります"); end
+                    sc(end+1) = e; %#ok<AGROW>
+                end
+            end
+            obj.Scenes = sc;
+        end
+
+        function loadSounds(obj)
+            if strlength(obj.Rp) == 0, return; end
+            f = fullfile(obj.Rp, "sounds", "sound_definitions.json");
+            if ~isfile(f), return; end
+            txt = fileread(f);
+            j = jsondecode(txt);
+            if ~isfield(j, "sound_definitions"), return; end
+            % jsondecode は crs.s1 を crs_s1 にするので、元の名前は文字から拾う
+            ids = string(regexp(txt, '"([^"]+)"\s*:\s*\{', "tokens"));
+            ids = ids(ids ~= "sound_definitions");
+            for id = ids(:)'
+                key = matlab.lang.makeValidName(id);
+                if ~isfield(j.sound_definitions, key), continue; end
+                s = j.sound_definitions.(key).sounds; if iscell(s), s = s{1}; end
+                if isstruct(s), s = s(1).name; end
+                file = ""; ok = false;
+                for ext = [".ogg", ".wav", ".fsb"]
+                    cand = fullfile(obj.Rp, string(s) + ext);
+                    if isfile(cand), file = cand; ok = true; break; end
+                end
+                if ~ok, obj.issue("エラー", "音 " + id, "音のファイルがありません: " + s + ".ogg"); end
+                obj.Sounds(end+1) = struct(id=id, file=file, exists=ok);
+            end
+        end
+
+        function loadFunctions(obj)
+            if strlength(obj.Bp) == 0, return; end
+            root = fullfile(obj.Bp, "functions");
+            fs = dir(fullfile(root, "**", "*.mcfunction"));
+            for f = fs'
+                rel = extractAfter(string(fullfile(f.folder, f.name)), strlength(root) + 1);
+                name = replace(extractBefore(rel, strlength(rel) - strlength(".mcfunction") + 1), "\", "/");
+                lines = readlines(fullfile(f.folder, f.name), Encoding="UTF-8");
+                lines = strip(erase(lines, char(13)));
+                obj.Functions(end+1) = struct(name=name, lines=lines, broken=false, why="");
+            end
+            for i = 1:numel(obj.Functions)
+                for n = 1:numel(obj.Functions(i).lines)
+                    why = obj.checkLine(obj.Functions(i).lines(n));
+                    if strlength(why) > 0
+                        obj.Functions(i).broken = true;
+                        obj.Functions(i).why = sprintf("%d 行目: %s", n, why);
+                        obj.issue("エラー", "関数 " + obj.Functions(i).name, obj.Functions(i).why + ...
+                            " → この関数はまるごと読み込まれません");
+                        break
+                    end
+                end
+            end
+            tj = fullfile(root, "tick.json");
+            if isfile(tj)
+                v = jsondecode(fileread(tj)); obj.TickFns = string(v.values(:))';
+            else
+                obj.issue("注意", "functions", "tick.json がありません (部屋を作る関数が動きません)");
+            end
+        end
+
+        function why = checkLine(obj, line)
+            % 統合版が関数を読み込むときに通らない行か (理由。通るなら "")
+            why = "";
+            if strlength(line) == 0 || startsWith(line, "#"), return; end
+            t = split(line)';
+            name = lower(erase(t(1), "/"));
+            if ~ismember(name, obj.Commands), why = "知らない命令「" + name + "」"; return; end
+            switch name
+                case "execute"
+                    r = find(t == "run", 1);
+                    if ~isempty(r) && r < numel(t), why = obj.checkLine(strjoin(t(r+1:end), " ")); end
+                case "fill", if numel(t) >= 8, why = obj.checkBlock(t(8)); end
+                case "setblock", if numel(t) >= 5, why = obj.checkBlock(t(5)); end
+                case "function"
+                    if numel(t) >= 2 && ~any(string({obj.Functions.name}) == t(2)), why = "関数 " + t(2) + " がありません"; end
+            end
+        end
+
+        function why = checkBlock(obj, b)
+            why = "";
+            b = regexprep(b, "\[.*$", "");
+            if contains(b, ":") && ~startsWith(b, "minecraft:")
+                i = find(string({obj.Defs.id}) == b, 1);
+                if isempty(i), why = "知らないブロック " + b;
+                elseif ~obj.Defs(i).serverOk, why = "サーバーが捨てたブロック " + b + " (geometry が無い)";
+                end
+            end
+        end
+
+        function makeGrid(obj)
+            % 置かれうる場所の範囲 (fill・setblock・summon・tp の座標) から Grid を作る
+            L = vertcat(obj.Functions.lines);
+            for s = obj.Scenes, L = [L; s.open(:); vertcat(s.buttons.cmds)]; end %#ok<AGROW>
+            L = string(L(:));
+            P = zeros(0, 3);
+            tok = regexp(L, '(?:^|\s)/?(?:fill|setblock|summon \w+|tp @\w+|tickingarea add|setworldspawn)((?:\s+-?[\d.]+){3,6})', "tokens");
+            for i = 1:numel(tok)
+                for k = 1:numel(tok{i})
+                    v = str2double(split(strtrim(string(tok{i}{k}))))';
+                    P = [P; v(1:3)]; %#ok<AGROW>
+                    if numel(v) == 6, P = [P; v(4:6)]; end %#ok<AGROW>
+                end
+            end
+            if any(contains(L, "~")) || any(contains(L, "^"))
+                obj.issue("情報", "関数", "相対座標 (~ ^) はプレビューの範囲の計算に入れていません");
+            end
+            P = [P; obj.Spawn];
+            lo = floor(min(P, [], 1)) - 2; hi = floor(max(P, [], 1)) + 2;
+            obj.Origin = lo;
+            obj.Grid = ones(hi - lo + 1, "uint16");
+        end
+    end
+
+    % ---------------------------------------------------------------- 命令
+    methods (Access = private)
+        function ok = callFunction(obj, name, where)
+            ok = false;
+            i = find(string({obj.Functions.name}) == name, 1);
+            if isempty(i), obj.issueOnce("エラー", where, "関数 " + name + " がありません"); return; end
+            f = obj.Functions(i);
+            if f.broken, obj.issueOnce("エラー", "関数 " + name, "読み込まれていない関数を呼びました (何も起きません)"); return; end
+            if obj.Depth > 50, obj.issueOnce("エラー", "関数 " + name, "関数の呼び出しが深すぎます"); return; end
+            obj.Depth = obj.Depth + 1; c = onCleanup(@() obj.leave());
+            for n = 1:numel(f.lines)
+                obj.exec(f.lines(n), sprintf("関数 %s %d 行目", name, n));
+            end
+            ok = true;
+        end
+
+        function leave(obj), obj.Depth = obj.Depth - 1; end
+
+        function ok = cmdScoreboard(obj, t, where)
+            ok = true;
+            if t(2) == "objectives" && t(3) == "add"
+                obj.Objectives = union(obj.Objectives, t(4));
+            elseif t(2) == "players" && ismember(t(3), ["set", "add", "remove"])
+                if ~ismember(t(5), obj.Objectives), obj.issue("エラー", where, "スコアの項目 " + t(5) + " がありません"); ok = false; return; end
+                k = t(4) + "|" + t(5); v = str2double(t(6)); old = 0;
+                if isKey(obj.Scores, k), old = obj.Scores(k); end
+                switch t(3)
+                    case "set", obj.Scores(k) = v;
+                    case "add", obj.Scores(k) = old + v;
+                    case "remove", obj.Scores(k) = old - v;
+                end
+            else
+                obj.issueOnce("情報", where, "プレビューは scoreboard " + t(2) + " " + t(3) + " を真似ません");
+            end
+        end
+
+        function ok = cmdExecute(obj, t, where)
+            i = 2;
+            while i <= numel(t)
+                switch t(i)
+                    case {"if", "unless"}
+                        if t(i+1) ~= "score" || t(i+4) ~= "matches"
+                            obj.issueOnce("情報", where, "プレビューは execute " + t(i) + " " + t(i+1) + " を真似ません"); ok = false; return;
+                        end
+                        k = t(i+2) + "|" + t(i+3);
+                        has = isKey(obj.Scores, k);
+                        m = has && crs.World.inRange(obj.Scores(k), t(i+5));
+                        if (t(i) == "if") ~= m, ok = false; return; end
+                        i = i + 6;
+                    case "run"
+                        ok = obj.exec(strjoin(t(i+1:end), " "), where); return;
+                    otherwise
+                        obj.issueOnce("情報", where, "プレビューは execute " + t(i) + " を真似ません"); ok = false; return;
+                end
+            end
+            ok = true;
+        end
+
+        function ok = cmdTickingArea(obj, t, where)
+            ok = true;
+            if t(2) ~= "add" || t(3) == "circle"
+                obj.issueOnce("情報", where, "プレビューは tickingarea " + t(2) + " " + t(3) + " を真似ません"); return;
+            end
+            a = obj.coords(t(3:8), false);
+            a = [min(a([1 2 3]), a([4 5 6])), max(a([1 2 3]), a([4 5 6]))];
+            nch = (floor(a(4) / 16) - floor(a(1) / 16) + 1) * (floor(a(6) / 16) - floor(a(3) / 16) + 1);
+            if nch > 100
+                obj.issue("エラー", where, sprintf("ticking area が %d チャンクあります (100 まで)", nch)); ok = false; return;
+            end
+            if size(obj.Areas, 1) + size(obj.Pending, 1) >= 10
+                obj.issue("エラー", where, "ticking area は 10 個まで"); ok = false; return;
+            end
+            obj.Pending(end+1, :) = a;
+        end
+
+        function ok = canPlace(obj, a, where)
+            % a = [x1 y1 z1 x2 y2 z2]: 読み込まれている場所か
+            ok = true;
+            [cx, cz] = meshgrid(floor(a(1) / 16):floor(a(4) / 16), floor(a(3) / 16):floor(a(6) / 16));
+            need = [cx(:), cz(:)];
+            if covers(obj.Areas, need), return; end
+            if covers([obj.Areas; obj.Pending], need)
+                obj.issue("エラー", where, "tickingarea add と同じ tick に置いています。まだ読み込まれていないので置けません " + ...
+                    "(Cannot place block outside of the world)");
+                ok = false; return;
+            end
+            p = obj.Player.pos;                                   % 人のまわりは読み込まれている (ここでは 4 チャンク)
+            if all(abs(need(:, 1) - floor(p(1) / 16)) <= 4 & abs(need(:, 2) - floor(p(3) / 16)) <= 4), return; end
+            obj.issueOnce("注意", where, "ticking area の外に置いています (人が近くにいないと置けません)");
+        end
+
+        function ok = cmdFill(obj, t, where)
+            a = obj.coords(t(2:7), false); b = normBlock(t(8));
+            mode = "replace"; if numel(t) >= 9, mode = t(9); end
+            lo = min(a(1:3), a(4:6)); hi = max(a(1:3), a(4:6));
+            if prod(hi - lo + 1) > 32768
+                obj.issue("エラー", where, sprintf("fill が %d ブロックあります (32768 まで)", prod(hi - lo + 1))); ok = false; return;
+            end
+            ok = obj.canPlace([lo hi], where); if ~ok, return; end
+            if isnan(obj.BuildTick), obj.BuildTick = obj.Tick; end
+            v = obj.paletteIndex(b);
+            [i0, i1] = deal(lo - obj.Origin + 1, hi - obj.Origin + 1);
+            if any(i0 < 1) || any(i1 > size(obj.Grid, 1:3)), obj.issue("注意", where, "プレビューの範囲の外です"); return; end
+            R = obj.Grid(i0(1):i1(1), i0(2):i1(2), i0(3):i1(3));
+            shell = true(size(R));
+            if all(size(R) > 2), shell(2:end-1, 2:end-1, 2:end-1) = false; end
+            switch mode
+                case {"replace", "destroy"}
+                    if numel(t) >= 10
+                        R(R == obj.paletteIndex(normBlock(t(10)))) = v;
+                    else
+                        R(:) = v;
+                    end
+                case "hollow", R(shell) = v; R(~shell) = 1;
+                case "outline", R(shell) = v;
+                case "keep", R(R == 1) = v;
+                otherwise, obj.issueOnce("情報", where, "プレビューは fill の " + mode + " を真似ません"); R(:) = v;
+            end
+            obj.Grid(i0(1):i1(1), i0(2):i1(2), i0(3):i1(3)) = R;
+        end
+
+        function ok = cmdSetblock(obj, t, where)
+            p = obj.coords(t(2:4), false); b = normBlock(t(5));
+            ok = obj.canPlace([p p], where); if ~ok, return; end
+            if isnan(obj.BuildTick), obj.BuildTick = obj.Tick; end
+            i = p - obj.Origin + 1;
+            if any(i < 1) || any(i > size(obj.Grid, 1:3)), obj.issue("注意", where, "プレビューの範囲の外です"); return; end
+            if numel(t) >= 6 && t(6) == "keep" && obj.Grid(i(1), i(2), i(3)) ~= 1, return; end
+            obj.Grid(i(1), i(2), i(3)) = obj.paletteIndex(b);
+        end
+
+        function ok = cmdSummon(obj, t, where)
+            ok = true;
+            type = normBlock(t(2));
+            if type ~= "npc", obj.issueOnce("情報", where, "プレビューは " + type + " を描きません"); return; end
+            p = obj.coords(t(3:5));
+            obj.Npcs(end+1) = struct(pos=p, tags=strings(1, 0), scene="", tick=obj.Tick);
+        end
+
+        function ok = cmdTag(obj, t, where)
+            idx = obj.selectNpcs(t(2));
+            ok = ~isempty(idx);
+            if ~ok, obj.issue("エラー", where, "tag: " + t(2) + " に当てはまる NPC がいません"); return; end
+            if t(3) == "add"
+                for i = idx, obj.Npcs(i).tags = union(obj.Npcs(i).tags, t(4)); end
+            elseif t(3) == "remove"
+                for i = idx, obj.Npcs(i).tags = setdiff(obj.Npcs(i).tags, t(4)); end
+            end
+        end
+
+        function ok = cmdDialogue(obj, t, where)
+            ok = true;
+            switch t(2)
+                case "change"
+                    idx = obj.selectNpcs(t(3));
+                    if isempty(idx), obj.issue("エラー", where, "dialogue: " + t(3) + " に当てはまる NPC がいません"); ok = false; return; end
+                    if isempty(obj.scene(t(4))), obj.issue("エラー", where, "場面 " + t(4) + " がありません"); ok = false; return; end
+                    for i = idx, obj.Npcs(i).scene = t(4); end
+                case "open"
+                    idx = obj.selectNpcs(t(3));
+                    if isempty(idx), obj.issue("エラー", where, "dialogue open: " + t(3) + " に当てはまる NPC がいません"); ok = false; return; end
+                    tag = obj.Npcs(idx(1)).scene; if numel(t) >= 5, tag = t(5); end
+                    if isempty(obj.scene(tag)), obj.issue("エラー", where, "場面 " + tag + " がありません"); ok = false; return; end
+                    obj.OpenScene = tag;
+            end
+        end
+
+        function ok = cmdTp(obj, t, where)
+            ok = true;
+            if ~ismember(t(2), ["@a", "@p", "@s", "@initiator", "@r"])
+                obj.issueOnce("情報", where, "プレビューは人のほかの tp を真似ません"); return;
+            end
+            p = obj.coords(t(3:5));
+            look = [NaN NaN NaN];
+            if numel(t) >= 9 && t(6) == "facing", look = obj.coords(t(7:9)); end
+            obj.Player = struct(pos=p, look=look);
+        end
+
+        function idx = selectNpcs(obj, sel)
+            % @e[type=npc,tag=…,x=…,y=…,z=…,r=…] に当てはまる NPC の番号
+            idx = 1:numel(obj.Npcs);
+            if ~startsWith(sel, "@e"), idx = []; return; end
+            f = regexp(sel, '\[(.*)\]', "tokens", "once");
+            if isempty(f), return; end
+            kv = split(string(f{1}), ",");
+            c = struct(x=NaN, y=NaN, z=NaN, r=Inf);
+            for e = kv'
+                p = split(e, "=");
+                if numel(p) < 2, continue; end
+                [k, v] = deal(strtrim(p(1)), strtrim(p(2)));
+                switch k
+                    case "type", if normBlock(erase(v, "!")) ~= "npc", idx = []; return; end
+                    case "tag"
+                        if startsWith(v, "!"), idx = idx(arrayfun(@(i) ~any(obj.Npcs(i).tags == extractAfter(v, 1)), idx));
+                        else, idx = idx(arrayfun(@(i) any(obj.Npcs(i).tags == v), idx));
+                        end
+                    case {"x", "y", "z", "r"}, c.(k) = str2double(v);
+                end
+            end
+            if ~isnan(c.x) && isfinite(c.r)
+                q = [c.x c.y c.z];
+                idx = idx(arrayfun(@(i) norm(obj.Npcs(i).pos - q) <= c.r, idx));
+            end
+        end
+
+        function p = coords(~, t, center)
+            % 座標の文字 → 数。center (人・NPC の位置) のとき、統合版は整数の x・z をブロックの真ん中 (+0.5) にする
+            if nargin < 3, center = true; end
+            p = str2double(t);
+            if any(isnan(p)), error("crs:coords", "座標が数ではありません: %s", strjoin(t, " ")); end
+            if ~center, p = floor(p); return; end
+            for k = 1:numel(p)
+                if mod(k - 1, 3) ~= 1 && ~contains(t(k), "."), p(k) = p(k) + 0.5; end
+            end
+        end
+
+        function v = paletteIndex(obj, b)
+            v = find(obj.Palette == b, 1);
+            if isempty(v), obj.Palette(end+1) = b; v = numel(obj.Palette); end
+            v = uint16(v);
+        end
+    end
+
+    % ---------------------------------------------------------------- できた後の確かめ
+    methods (Access = private)
+        function analyze(obj)
+            if isnan(obj.BuildTick)
+                obj.issue("エラー", "関数", sprintf("%d tick 動かしても、ブロックが 1 つも置かれませんでした", obj.Tick));
+            else
+                obj.issue("情報", "関数", sprintf("部屋は %d tick 目 (%.1f 秒後) に作られます", obj.BuildTick, obj.BuildTick / 20));
+            end
+            obj.labelAir();
+            % 部屋 = NPC のいる、閉じた空気のつながり
+            for i = 1:numel(obj.Npcs)
+                n = obj.Npcs(i); where = sprintf("NPC %d", i);
+                c = obj.compAt(n.pos);
+                if c == 0, obj.issue("エラー", where, "NPC がブロックの中にいます");
+                elseif c < 0, obj.issue("注意", where, "NPC が閉じた部屋の中にいません");
+                end
+                if ~obj.solid(n.pos - [0 1 0]), obj.issue("注意", where, "NPC の足もとが床ではありません"); end
+                if strlength(n.scene) == 0, obj.issue("注意", where, "NPC に会話の場面がありません (dialogue change)"); end
+                obj.Rooms(end+1) = struct(npc=i, comp=c, box=obj.compBox(c), arrive=struct("pos", {}, "look", {}), scene=n.scene);
+            end
+            % 最初に立つ所
+            start = obj.roomAt(obj.Player.pos);
+            obj.checkStand(obj.Player.pos, "ワールドを開いたとき");
+            if start > 0, obj.Rooms(start).arrive(end+1) = obj.Player; end
+            if start == 0, obj.issue("エラー", "ワールドを開いたとき", "人が部屋の中にいません"); end
+            % 会話のボタン
+            rows = {};
+            for k = 1:numel(obj.Rooms)
+                tags = obj.Rooms(k).scene; done = strings(0, 1);
+                while ~isempty(tags)
+                    tag = tags(1); tags(1) = [];
+                    if strlength(tag) == 0 || any(done == tag), continue; end
+                    done(end+1) = tag; %#ok<AGROW>
+                    s = obj.scene(tag);
+                    if isempty(s), continue; end
+                    for c = s.open(:)', obj.checkSound(c, "場面 " + tag); end
+                    for b = s.buttons
+                        [act, to, nextTag] = obj.buttonAction(b, tag);
+                        rows(end+1, :) = {k, tag, b.name, act, to}; %#ok<AGROW>
+                        if strlength(nextTag) > 0, tags(end+1) = nextTag; end %#ok<AGROW>
+                        if to > 0
+                            p = obj.parseTp(b.cmds);
+                            obj.Rooms(to).arrive(end+1) = p;
+                        end
+                    end
+                end
+            end
+            if isempty(rows)
+                obj.Routes = table(zeros(0, 1), strings(0, 1), strings(0, 1), strings(0, 1), zeros(0, 1), ...
+                    VariableNames=["Room", "Scene", "Button", "Action", "To"]);
+            else
+                obj.Routes = cell2table(rows, VariableNames=["Room", "Scene", "Button", "Action", "To"]);
+                obj.Routes.Scene = string(obj.Routes.Scene); obj.Routes.Button = string(obj.Routes.Button);
+                obj.Routes.Action = string(obj.Routes.Action);
+            end
+            % 着いた所の向きを 1 つに (最初のもの)
+            for k = 1:numel(obj.Rooms)
+                if numel(obj.Rooms(k).arrive) > 1, obj.Rooms(k).arrive = obj.Rooms(k).arrive(1); end
+            end
+            % たどり着けるか
+            if start > 0 && ~isempty(obj.Rooms)
+                seen = false(1, numel(obj.Rooms)); seen(start) = true; q = start;
+                while ~isempty(q)
+                    k = q(1); q(1) = [];
+                    to = obj.Routes.To(obj.Routes.Room == k & obj.Routes.To > 0)';
+                    for j = to(~seen(to)), seen(j) = true; q(end+1) = j; end %#ok<AGROW>
+                end
+                for k = find(~seen), obj.issue("注意", sprintf("部屋 %d", k), "最初の部屋からたどり着けません"); end
+                reach = ismember(obj.Routes.Room, find(seen));
+                if ~any(reach & contains(obj.Routes.Action, "クリア"))
+                    obj.issue("注意", "行き先", "クリアにたどり着く道がありません");
+                end
+            end
+        end
+
+        function [act, to, nextTag] = buttonAction(obj, b, tag)
+            act = ""; to = 0; nextTag = "";
+            where = "場面 " + tag + " の［" + b.name + "］";
+            parts = strings(1, 0);
+            for c = b.cmds(:)'
+                t = split(strtrim(erase(c, textBoundary("start") + "/")))';
+                switch lower(t(1))
+                    case {"tp", "teleport"}
+                        p = obj.parseTp(c);
+                        to = obj.roomAt(p.pos);
+                        obj.checkStand(p.pos, where);
+                        if to == 0, parts(end+1) = "部屋の外へ"; obj.issue("エラー", where, "行き先が部屋の中ではありません");
+                        else, parts(end+1) = sprintf("部屋 %d へ", to);
+                        end
+                        if any(isnan(p.look)), obj.issue("注意", where, "行き先で向く所 (facing) がありません");
+                        elseif ~obj.visible(obj.lookBlock(p)), obj.issue("注意", where, "行き先で向く先にブロックが見えません");
+                        end
+                    case "dialogue"
+                        if numel(t) >= 5 && t(2) == "open"
+                            nextTag = t(5); parts(end+1) = "場面 " + nextTag + " を開く";
+                            if isempty(obj.scene(nextTag)), obj.issue("エラー", where, "場面 " + nextTag + " がありません"); end
+                        end
+                    case {"title", "titleraw"}
+                        if numel(t) >= 4, parts(end+1) = "「" + strjoin(t(4:end), " ") + "」"; end
+                    case "playsound", obj.checkSound(c, where); parts(end+1) = "音 " + t(2);
+                end
+            end
+            if isempty(parts), parts = "何もしない"; obj.issue("注意", where, "ボタンを押しても何も起きません"); end
+            act = strjoin(parts, "、");
+        end
+
+        function p = parseTp(obj, cmds)
+            p = struct(pos=[NaN NaN NaN], look=[NaN NaN NaN]);
+            for c = string(cmds(:))'
+                t = split(strtrim(erase(c, textBoundary("start") + "/")))';
+                if ismember(lower(t(1)), ["tp", "teleport"]) && numel(t) >= 5
+                    p.pos = obj.coords(t(3:5));
+                    if numel(t) >= 9 && t(6) == "facing", p.look = obj.coords(t(7:9)); end
+                    return
+                end
+            end
+        end
+
+        function b = lookBlock(obj, p)
+            % 立った所から向く先へまっすぐ進んで、最初に当たるブロック
+            e = p.pos + [0 obj.EyeHeight 0]; d = p.look - e; L = norm(d); b = "air";
+            if L == 0, return; end
+            for s = 0:0.1:min(L + 2, 64)
+                b = obj.blockAt(e + d / L * s);
+                if obj.visible(b), return; end
+            end
+        end
+
+        function checkStand(obj, p, where)
+            if any(isnan(p)), return; end
+            if ~obj.solid(p - [0 1 0]), obj.issue("エラー", where, "足もとが床ではありません (落ちます)"); end
+            if obj.solid(p) || obj.solid(p + [0 1 0]), obj.issue("エラー", where, "立つ所がブロックで埋まっています"); end
+        end
+
+        function checkSound(obj, c, where)
+            t = split(strtrim(erase(c, textBoundary("start") + "/")))';
+            if lower(t(1)) == "playsound" && startsWith(t(2), "crs") && ~any(string({obj.Sounds.id}) == t(2))
+                obj.issueOnce("エラー", where, "音 " + t(2) + " が sound_definitions.json にありません");
+            end
+        end
+
+        function tf = solid(obj, p)
+            b = obj.blockAt(p); tf = b ~= "air" && b ~= "light_block" && b ~= "structure_void";
+        end
+
+        function labelAir(obj)
+            % 空気のつながりに番号をつける。Grid の端につながるものは外 (-1)
+            G = obj.Grid; sz = size(G, 1:3);
+            air = G == 1 | ismember(G, find(ismember(obj.Palette, ["light_block", "structure_void"])));
+            C = zeros(sz); C(~air) = 0; C(air) = NaN;
+            n = 0;
+            off = [1 0 0; -1 0 0; 0 1 0; 0 -1 0; 0 0 1; 0 0 -1];
+            q = zeros(numel(G), 1);
+            for s = find(isnan(C))'
+                if ~isnan(C(s)), continue; end
+                n = n + 1; C(s) = n; head = 1; tail = 1; q(1) = s; edge = false;
+                while head <= tail
+                    [x, y, z] = ind2sub(sz, q(head)); head = head + 1;
+                    if x == 1 || y == 1 || z == 1 || x == sz(1) || y == sz(2) || z == sz(3), edge = true; end
+                    for o = 1:6
+                        v = [x y z] + off(o, :);
+                        if any(v < 1) || any(v > sz), continue; end
+                        j = v(1) + (v(2) - 1) * sz(1) + (v(3) - 1) * sz(1) * sz(2);
+                        if isnan(C(j)), C(j) = n; tail = tail + 1; q(tail) = j; end
+                    end
+                end
+                if edge, C(C == n) = -1; n = n - 1; end
+            end
+            obj.Comp = C;
+        end
+
+        function b = compBox(obj, c)
+            % つながりの範囲 [x1 y1 z1 x2 y2 z2] (座標)
+            if c <= 0, b = NaN(1, 6); return; end
+            [x, y, z] = ind2sub(size(obj.Comp), find(obj.Comp == c));
+            b = [min(x) min(y) min(z) max(x) max(y) max(z)] + [obj.Origin obj.Origin] - 1;
+        end
+
+        function issue(obj, level, where, msg)
+            obj.Issues(end+1, :) = {string(level), string(where), string(msg)};
+        end
+
+        function issueOnce(obj, level, where, msg)
+            key = string(where) + "|" + string(msg);
+            key = regexprep(key, '\d+ 行目', '');
+            if any(obj.Warned == key), return; end
+            obj.Warned(end+1) = key;
+            obj.issue(level, where, msg);
+        end
+    end
+
+    % ---------------------------------------------------------------- 絵
+    methods (Static)
+        function img = vanillaTexture(name, T)
+            % 標準のブロックの近い絵 (Minecraft の絵は使わず、色と簡単な模様で描く)
+            name = normBlock(name);
+            rng0 = rng; rng(sum(double(char(name)))); c = onCleanup(@() rng(rng0));
+            n = 16; base = [128 128 128]; pat = zeros(n);
+            switch name
+                case "stone_bricks"
+                    base = [122 122 122];
+                    pat([4 8 12 16], :) = -40;                     % 横の目地
+                    pat([1:3 9:11], 8) = -40; pat([5:7 13:15], 16) = -40;   % 縦の目地 (段ごとにずらす)
+                case "smooth_stone", base = [168 168 168]; pat([1 n], :) = -25; pat(:, [1 n]) = -25;
+                case "sea_lantern", base = [175 205 195]; pat([1 n], :) = 30; pat(:, [1 n]) = 30; pat(6:11, 6:11) = 40;
+                case "stone", base = [125 125 125];
+                case "gold_block", base = [245 205 55]; pat([1 n], :) = 25; pat(:, [1 n]) = 25;
+                case "glowstone", base = [215 175 105];
+                case "oak_planks", base = [162 131 79]; pat([4 8 12 16], :) = -30;
+                case "grass_block", base = [95 159 53];
+                case "dirt", base = [134 96 67];
+                case "glass", base = [200 225 235]; pat([1 n], :) = 30; pat(:, [1 n]) = 30;
+                case "white_concrete", base = [207 213 214];
+                case "quartz_block", base = [235 229 222];
+                case "bookshelf", base = [117 94 59]; pat(2:7, :) = -20; pat(10:15, :) = -20;
+                case "redstone_lamp", base = [180 110 60];
+                otherwise, base = [190 120 190];        % 知らないブロック (薄い紫)
+            end
+            noise = randn(n) * 6;
+            im = uint8(min(max(reshape(base, 1, 1, 3) + pat + noise, 0), 255));
+            img = crs.World.resizeTo(im, T);
+        end
+
+        function img = questionTexture(T)
+            % 統合版の「不明なブロック」(?) の代わり: 白地に黒の ?
+            q = ["................"
+                 "......####......"
+                 ".....##..##....."
+                 "..........##...."
+                 "..........##...."
+                 ".........##....."
+                 "........##......"
+                 ".......##......."
+                 ".......##......."
+                 "................"
+                 ".......##......."
+                 ".......##......."
+                 "................"
+                 "................"
+                 "................"
+                 "................"];
+            m = char(q) == '#';
+            im = repmat(uint8(235), 16, 16, 3);
+            for k = 1:3, ch = im(:, :, k); ch(m) = 20; im(:, :, k) = ch; end
+            im([1 16], :, :) = 120; im(:, [1 16], :) = 120;
+            im(m) = 20;
+            img = crs.World.resizeTo(im, T);
+        end
+
+        function img = missingTexture(T)
+            % 絵が無いとき (赤紫と黒の市松)
+            [x, y] = meshgrid(1:16);
+            m = xor(x <= 8, y <= 8);
+            im = zeros(16, 16, 3, "uint8"); im(:, :, 1) = 248 * m; im(:, :, 3) = 248 * m;
+            img = crs.World.resizeTo(im, T);
+        end
+
+        function img = resizeTo(im, T)
+            % 正方形の絵を T×T に (最近傍)
+            [h, w, ~] = size(im);
+            if h == T && w == T, img = im; return; end
+            r = min(h, max(1, round(((1:T) - 0.5) * h / T + 0.5)));
+            c = min(w, max(1, round(((1:T) - 0.5) * w / T + 0.5)));
+            img = im(r, c, :);
+        end
+
+        function tf = verAtLeast(v, ref)
+            p = str2double(split(string(v), "."))'; p(end+1:3) = 0;
+            tf = false;
+            for k = 1:3
+                if p(k) ~= ref(k), tf = p(k) > ref(k); return; end
+            end
+            tf = true;
+        end
+
+        function tf = inRange(v, r)
+            r = string(r);
+            if contains(r, "..")
+                p = split(r, ".."); lo = str2double(p(1)); hi = str2double(p(2));
+                if isnan(lo), lo = -Inf; end
+                if isnan(hi), hi = Inf; end
+                tf = v >= lo && v <= hi;
+            else
+                tf = v == str2double(r);
+            end
+        end
+    end
+end
+
+function b = normBlock(b)
+b = regexprep(string(b), "^minecraft:", "");
+b = regexprep(b, "\[.*$", "");
+end
+
+function tf = covers(A, need)
+tf = true;
+for i = 1:size(need, 1)
+    cx = need(i, 1); cz = need(i, 2);
+    if ~any(floor(A(:, 1) / 16) <= cx & cx <= floor(A(:, 4) / 16) & floor(A(:, 3) / 16) <= cz & cz <= floor(A(:, 6) / 16))
+        tf = false; return;
+    end
+end
+end
+
+function v = getf(s, name, def)
+if isstruct(s) && isfield(s, name), v = s.(name); else, v = def; end
+end
+
+function t = rawText(v)
+if isstruct(v) && isfield(v, "rawtext")
+    r = v.rawtext; if ~iscell(r), r = num2cell(r); end
+    t = "";
+    for e = r(:)'
+        if isfield(e{1}, "text"), t = t + string(e{1}.text);
+        elseif isfield(e{1}, "translate"), t = t + "{" + string(e{1}.translate) + "}";
+        end
+    end
+else
+    t = string(v);
+end
+end
+
+function s = strs(v)
+if isempty(v), s = strings(0, 1); else, s = string(v); s = s(:); end
+end

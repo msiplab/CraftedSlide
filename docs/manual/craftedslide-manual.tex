@@ -11,7 +11,7 @@
 \title{\textcolor{aslgreen}{CraftedSlide} ユーザーマニュアル\\[2mm]
   \large PDF のスライドと台本から、Minecraft Education のクイズ迷路のワールドを作る}
 \author{新潟大学 工学部 MSIP Lab\quad 村松 正吾}
-\date{対応するアプリのバージョン：0.1.1（2026-12-21、開発中）\\[2mm]{\small 開発には MATLAB Agentic Toolkit と Claude Code を利用しました。}}
+\date{対応するアプリのバージョン：0.2.0（2026-12-21、開発中）\\[2mm]{\small 開発には MATLAB Agentic Toolkit と Claude Code を利用しました。}}
 
 \begin{document}
 \maketitle
@@ -36,7 +36,7 @@
     \item 本文（\ref{sec:intro}〜\ref{sec:play} 章）は、\textbf{PDF と台本からワールドを書き出し、受講者に配るまで}の使い方です。初めての方は順に読んでください。
     \item 付録は、設定の一覧・ワールドの中身・自動の確かめ・困ったときの説明です。
     \item ボタンの名前は \ui{このように}、MATLAB のコードやファイル名は \code{このように} 書きます。
-    \item CraftedSlide は開発中（0.1.1）です。MATLAB のコマンドで使います（アプリの画面はまだありません）。
+    \item CraftedSlide は開発中（0.2.0）です。MATLAB のコマンドで使います（アプリの画面はまだありません）。
   \end{itemize}
 \end{note}
 
@@ -52,7 +52,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
 
 姉妹のアプリ AnimatedSlide（スライドの横でキャラクターが動き、話す発表のビューワー）の発表を、仮想空間で歩いて回る形にしたものです。台本の書き方は AnimatedSlide と同じで、共通の部品 SlideCore の上に作っています。
 
-\subsection{できること（0.1.1）}
+\subsection{できること（0.2.0）}
 
 \begin{description}
   \item[スライドを部屋の壁に] PDF の各ページを、光る独自のブロックを並べて部屋の北の壁に貼ります（既定は横 8 ブロック、縦はページの縦横比から）。
@@ -60,6 +60,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \item[クイズで行き先が変わる] 選択肢のボタン（2〜6 個）で答えると、正解・間違いに応じて別の部屋へ移ります。最後の問題に正解するとクリアです。
   \item[部屋は自動で建つ] ワールドを初めて開いたときに、部屋・スライド・NPC が自動で作られます。
   \item[受講者は壊せない] 受講者はアドベンチャーモード（ブロックを壊せない）で、平らな世界・敵なし・昼のままで遊びます。
+  \item[MATLAB の中で下見] 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先を、Minecraft を開かずに確かめられます（\ref{sec:preview} 章）。
 \end{description}
 
 \begin{warn}{まだできないこと・確かめていないこと}
@@ -118,7 +119,7 @@ MATLAB で CraftedSlide のフォルダに移り、\code{crsSetup} を実行し�
 
 \begin{Verbatim}
 >> crsSetup
-CraftedSlide 0.1.1 (2026-12-21) / SlideCore 1.0.0 (2026-12-06) (.../SlideCore)
+CraftedSlide 0.2.0 (2026-12-21) / SlideCore 1.0.0 (2026-12-06) (.../SlideCore)
 \end{Verbatim}
 
 SlideCore を探す順は、\code{CraftedSlide/SlideCore} → 隣の \code{../SlideCore} → 環境変数 \code{SLIDECORE_ROOT} です。見つからないときは「SlideCore が見つかりません」と出ます。
@@ -307,6 +308,67 @@ NPC に話しかける（右クリック、タッチ画面ではタップ）と�
 選択肢のボタンを押すと、画面に大きく「正解！」か「ざんねん」と出て、行き先の部屋に移ります。行き先が終わりのときは「クリア！」と出て、レベルアップの音が鳴ります。
 
 %=============================================================
+\section{プレビュー（MATLAB の中で確かめる）}\label{sec:preview}
+%=============================================================
+
+書き出したワールドを、Minecraft の代わりに MATLAB の中で動かして確かめられます。ワールドは読むだけで変えません（配るワールドは MATLAB 無しで遊べるまま）。
+
+\begin{Verbatim}
+P = crs.preview("talk_out/講義 第 1 回.mcworld", "talk_preview");   % 確かめと絵
+P.issues                                    % 見つかった問題 (エラー・注意・情報)
+P.routes                                    % 会話のボタンの行き先
+crs.preview("talk_out/講義 第 1 回.mcworld", Show=true);         % 中を歩ける窓
+\end{Verbatim}
+
+\code{talk_preview/index.html} をブラウザで開くと、問題の一覧・上から見た図・ボタンの行き先の表・部屋ごとの景色と会話の画面が見られます。
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{preview-view.png}\\[1mm]
+  {\small 見本の部屋 2 に着いたときの景色（人の目の高さから）}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=0.95\linewidth]{preview-plan.png}\\[1mm]
+  {\small 上から見た図。青い点が NPC、★が最初に立つ所、矢印と［　］がボタンの行き先}
+\end{center}
+
+\subsection{確かめること}
+
+ワールドの中の関数（部屋を作る命令）を、ゲームと同じように 1 tick（1/20 秒）ずつ動かして部屋を建て、次を確かめます。
+
+\begin{itemize}
+  \item 部屋が建つまでの時間、最初に立つ所が部屋の床の上か
+  \item 会話のボタンの行き先が部屋の床の上か、向く先にスライドがあるか、どの部屋にもたどり着けるか、クリアにたどり着けるか
+  \item 会話の場面・声のファイル・ブロックの絵がそろっているか、ボタンが 6 個以内か
+  \item 統合版で分かった決まり：独自のブロックに形（\code{minecraft:geometry}）が無いと「?」になる、関数の 1 行が読めないと関数がまるごと動かない、ticking area を足した同じ tick にはブロックを置けない、など
+\end{itemize}
+
+\subsection{中を歩ける窓}
+
+\code{Show=true} で開く窓では、キーで歩いて、NPC と話し、会話のボタンを押せます。ボタンを押すと、ゲームと同じ命令（部屋の移動・「正解！」の表示・声）が動きます。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}X@{}}
+  \toprule
+  キー & すること \\
+  \midrule
+  \ui{W}・\ui{S}・\ui{A}・\ui{D} & 前・後ろ・左・右に歩く \\
+  \ui{←}・\ui{→}・\ui{↑}・\ui{↓} & 向きを変える・見上げる・見下ろす \\
+  \ui{T} & 同じ部屋の NPC と話す（会話の画面が下に出る） \\
+  \ui{1}〜\ui{9} & その部屋へ飛ぶ \\
+  \ui{Esc} & 会話を閉じる \\
+  \bottomrule
+\end{tabularx}
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{preview-window.png}\\[1mm]
+  {\small 窓で部屋 2 の問題に［dB］と答え、部屋 3 に移ったところ}
+\end{center}
+
+\begin{warn}{プレビューは近い絵}
+  本物の Minecraft の描き方ではありません。石レンガなどの標準のブロックは色と簡単な模様だけ、NPC は既定の姿の代わりの箱です。光や影も違います。スライドのブロックの絵は、書き出した絵のファイルをそのまま使います。分かっていない統合版の決まりは見つけられないので、授業で使う前に一度はゲームで開いてください。
+\end{warn}
+
+%=============================================================
 \section{配る・遊ぶ}\label{sec:play}
 %=============================================================
 
@@ -390,7 +452,7 @@ NPC に話しかける（右クリック、タッチ画面ではタップ）と�
 \section{自動の確かめ（開発者向け）}\label{app:test}
 %=============================================================
 
-\code{runtests("tests")} で 4 つのテストが走ります。
+\code{runtests("tests")} で 6 つのテストが走ります。
 
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}X@{}}
   \toprule
@@ -400,6 +462,8 @@ NPC に話しかける（右クリック、タッチ画面ではタップ）と�
   \code{levelDatRoundTrip} & \code{level.dat} を読んで書くと、元とまったく同じバイト列になる \\
   \code{exportFiles} & 書き出したファイル（パック・ブロックの数・会話の場面・部屋を作る関数・設定・\code{.mcworld} の中身） \\
   \code{worldOnServer} & 統合版の公式サーバーで実際にワールドを開き、部屋の壁・スライドのブロック・NPC ができていること、会話のボタンの移り先がどれも部屋の床の上であること \\
+  \code{previewDemo} & プレビュー（\ref{sec:preview} 章）で見本に問題が無いこと、ボタンの行き先が台本どおりなこと、向く壁のタイルが書き出す前のスライドの画像と画素まで同じこと（向き・並び） \\
+  \code{previewFinds}\allowbreak\code{KnownMistakes} & わざと壊したワールドで、プレビューが「?」になるブロック・まるごと動かない関数・ticking area を足した tick に置く間違いを見つけること \\
   \bottomrule
 \end{tabularx}
 
@@ -429,6 +493,7 @@ NPC に話しかける（右クリック、タッチ画面ではタップ）と�
   会話が開かない & NPC に話しかける（右クリック・タップ）。部屋に入っただけでは開きません \\
   スライドの所が「?」のブロック & 0.1.0 で書き出したワールドです。0.1.1 以降で書き出し直す（ブロックに形の指定が要る） \\
   スライドの文字が鏡写し & 開発者に知らせてください \\
+  プレビューで「エラー」が出る & 配る前に直す。内容の欄に、何がゲームでどうなるか（「?」になる・関数が動かない・落ちるなど）が書いてあります \\
   \bottomrule
 \end{tabularx}
 

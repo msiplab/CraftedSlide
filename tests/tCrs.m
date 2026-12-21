@@ -119,6 +119,63 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyFalse(contains(s.log(), ["crs_bp", "crs_rp"]) && contains(s.log(), "[ERROR]"), "パックのエラー");
             tc.verifyFalse(contains(s.log(), "[Blocks]"), "ブロックの定義の警告・エラー");
         end
+
+        function previewDemo(tc)
+            % プレビュー: 見本を中で動かすと問題が無く、行き先が台本どおり、向く壁にスライドの絵がそのまま並ぶ
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            [~, mcworld, info] = makeDemo(Dir=tc.Dir, Speech=false);
+            P = crs.preview(mcworld, fullfile(tc.Dir, "pv"));
+            tc.verifyTrue(P.ok, strjoin(P.issues.Message(P.issues.Level == "エラー"), newline));
+            tc.verifyEmpty(P.issues(P.issues.Level == "注意", :), "注意も無い");
+            W = P.world;
+            tc.verifyEqual(numel(W.Rooms), info.n);
+            tc.verifyEqual(W.BuildTick, 40, "部屋は 40 tick 目に作られる");
+            tc.verifyEqual(W.roomAt(W.Player.pos), 1, "開いたら部屋 1 に立つ");
+            R = P.routes;
+            to = @(k, b) R.To(R.Room == k & R.Button == b);
+            tc.verifyEqual(to(1, "次へ"), 2);
+            tc.verifyEqual([to(2, "dB"), to(2, "%"), to(2, "秒")], [3 4 4]);
+            tc.verifyEqual([to(3, "1"), to(3, "3")], [3 3]);
+            tc.verifyTrue(contains(R.Action(R.Room == 3 & R.Button == "2"), "クリア"));
+            tc.verifyEqual(to(4, "次へ"), 2);
+            for f = ["index.html", "plan.png", "room1_view.png", "room1_wall.png", "dialog_crs_q2.png"]
+                tc.verifyTrue(isfile(fullfile(tc.Dir, "pv", f)), f);
+            end
+            % 向く壁の正面: スライドのタイルの所が、書き出す前のスライドの画像と同じ (向き・並びの確かめ)
+            T = 128; [img, finfo] = crs.Render.front(W, 2, T);
+            tc.verifyEqual(finfo.facing, "北");
+            s = dir(fullfile(tc.Dir, "demo_out", "work", "slides", "*.png"));
+            src = imread(fullfile(s(2).folder, s(2).name));
+            tile = img(4 * T + (1:info.rows * T), 3 * T + (1:info.cols * T), :);
+            tc.verifyEqual(tile, src(:, :, 1:3), "スライドの絵の向きと並び");
+        end
+
+        function previewFindsKnownMistakes(tc)
+            % プレビューは、統合版で分かった間違いを見つける
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            [~, ~, info] = makeDemo(Dir=tc.Dir, Speech=false);
+            bp = fullfile(info.worldDir, "behavior_packs", "crs_bp");
+            % 1) geometry が無い (format 1.21.40): クライアントは「?」
+            f = fullfile(bp, "blocks", "s1_1_1.json"); orig = fileread(f);
+            writelines(regexprep(orig, '"minecraft:geometry":\s*"[^"]*",', ""), f);
+            W = crs.World(info.worldDir);
+            tc.verifyTrue(any(W.Issues.Level == "エラー" & contains(W.Issues.Message, "「?」")));
+            tc.verifyEqual(W.texture("crs:s1_1_1", 16), crs.World.questionTexture(16));
+            % 2) geometry が無く format 1.26.30: サーバーが捨て、build がまるごと動かない
+            writelines(replace(regexprep(orig, '"minecraft:geometry":\s*"[^"]*",', ""), """1.21.40""", """1.26.30"""), f);
+            W = crs.World(info.worldDir);
+            tc.verifyTrue(any(contains(W.Issues.Message, "まるごと読み込まれません")));
+            tc.verifyTrue(isnan(W.BuildTick), "部屋が作られない");
+            writelines(orig, f);
+            % 3) ticking area を足した tick に置く
+            t = fullfile(bp, "functions", "crs", "tick.mcfunction"); tk = readlines(t);
+            writelines(replace(tk, "matches 40..", "matches 0.."), t);
+            init = fullfile(bp, "functions", "crs", "init.mcfunction"); writelines([readlines(init); "scoreboard players set wait crs 40"], init);
+            writelines(["execute unless score init crs matches 1 run function crs/init", ...
+                "execute if score init crs matches 1 unless score built crs matches 1 run function crs/build"], t);
+            W = crs.World(info.worldDir);
+            tc.verifyTrue(any(contains(W.Issues.Message, "同じ tick")));
+        end
     end
 end
 

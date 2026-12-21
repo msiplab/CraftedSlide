@@ -1,10 +1,10 @@
 # CraftedSlide
 
-PDF のスライドと台本から、**Minecraft Education** のワールドを作る MATLAB のアプリです（開発中、0.1.1）。1 枚のスライドが 1 つの部屋になり、部屋の壁にスライドが掲げられ、話すキャラクター（NPC）がセリフを字幕と声で伝えます。クイズに答えると、正解なら次の部屋（最後は最終問題）へ、間違えると別のルート（説明の部屋など）へ案内されます。姉妹のアプリ [AnimatedSlide](https://github.com/msiplab/AnimatedSlide) の発表を、仮想空間で歩いて回る形にしたものです。
+PDF のスライドと台本から、**Minecraft Education** のワールドを作る MATLAB のアプリです（開発中、0.2.0）。1 枚のスライドが 1 つの部屋になり、部屋の壁にスライドが掲げられ、話すキャラクター（NPC）がセリフを字幕と声で伝えます。クイズに答えると、正解なら次の部屋（最後は最終問題）へ、間違えると別のルート（説明の部屋など）へ案内されます。姉妹のアプリ [AnimatedSlide](https://github.com/msiplab/AnimatedSlide) の発表を、仮想空間で歩いて回る形にしたものです。
 
 詳しい使い方は [ユーザーマニュアル](docs/manual/craftedslide-manual.tex)（LaTeX。`latexmk craftedslide-manual.tex` で PDF に）にまとめています。
 
-## できること（0.1.1）
+## できること（0.2.0）
 
 - 台本（Markdown）の書き方は AnimatedSlide と同じ: `# slide N` の下にセリフ、`@quiz`・`@branch`・`@goto`・`@say`
 - 書き出すもの: `<題>.mcworld`（Minecraft Education・統合版で開くワールド。ビヘイビアパックとリソースパックを中に含む）
@@ -13,6 +13,7 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
   - クイズ: NPC の会話のボタン。正解・間違いで行き先の部屋へ移る
   - 部屋は、ワールドを初めて開いたときに自動で作られる
 - 受講者はアドベンチャー モード（ブロックを壊せない）で遊ぶ
+- プレビュー: 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先・統合版で分かった間違い（「?」になるブロックなど）を、Minecraft を開かずに確かめる（`crs.preview`、中を歩ける窓も）
 
 ## 使い方（MATLAB）
 
@@ -29,7 +30,12 @@ cfg.pdfFile = "talk.pdf"; cfg.scriptFile = "talk.md"; cfg.title = "講義 第 1 
 mcworld = crs.exportWorld(cfg, "talk_out");
 ```
 
-`.mcworld` をダブルクリックすると、Minecraft Education（または統合版）に取り込まれます。
+`.mcworld` をダブルクリックすると、Minecraft Education（または統合版）に取り込まれます。配る前の下見は:
+
+```matlab
+P = crs.preview(mcworld, "talk_preview");   % 問題の一覧 (P.issues) と talk_preview/index.html
+crs.preview(mcworld, Show=true);             % 中を歩ける窓 (W・S・A・D、T で NPC と話す)
+```
 
 ## 台本の例
 

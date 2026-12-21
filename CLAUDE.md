@@ -10,7 +10,7 @@
 - 確かめ: Claude は **統合版の公式サーバー（Bedrock Dedicated Server 1.26.30.5）** で中身（ブロック・NPC・ボタンの行き先）を確かめる。見た目・会話の画面・声は人が開かないと分からない（先生が統合版を別の端末で、または研究室の学生が Education で）。
 - リポジトリは非公開（msiplab/CraftedSlide）。コミットは先生の「commit push」のときだけ。
 
-## 作り（0.1.1）
+## 作り（0.2.0）
 
 ```
 crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../SlideCore → SLIDECORE_ROOT)
@@ -21,9 +21,13 @@ crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../Slid
 +crs/exportWorld        … 書き出しの本体 (下)
 +crs/nbt                … level.dat (little-endian NBT) の読み書き。読んで書くと同じバイト列 (テスト)
 +crs/Bds                … 公式サーバーを動かしてコマンドで確かめる (Linux。stdin を mkfifo、run.log を読む)
++crs/World              … プレビューの本体: 書き出したワールドを読み、関数を tick ごとに真似て動かし (命令の小さな解釈器)、問題・部屋・行き先を出す
++crs/Render             … World を描く (3D の面・向く壁の正面・上から見た図・会話の画面)
++crs/preview            … World + Render で絵と index.html を書く。Show=true で previewWindow
++crs/previewWindow      … 中を歩く窓 (WASD・T で話す・ボタンで World.exec)。様子は f.UserData とベースの crsPreview
 resources/template/level.dat … 公式サーバー 1.26.30.5 が作った level.dat (名前・出現地点・ゲームモードなどを書き換えて使う)
 samples/demo/makeDemo   … 見本 (4:3 の 4 枚・クイズ 2 問・分岐)
-tests/tCrs.m            … 4 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる)
+tests/tCrs.m            … 6 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける)
 ```
 
 `exportWorld` が作るワールド:
@@ -40,8 +44,17 @@ tests/tCrs.m            … 4 件 (台本と行き先・level.dat・書き出し
 - コマンドの書き方は新しい形（`fill … stone_bricks hollow`、データ値なし）。人がいないと場所が読み込まれない（ticking area）。`summon npc` はこのサーバーでも通る。
 - 返事は run.log の 1 行（`Successfully found the block…` / `The block at … is …`）。`crs.Bds.found` が成功の返事かを見る。
 
+## プレビュー（0.2.0、2026-12-21）
+
+- 書き出しは MATLAB 無しで遊べる `.mcworld` のまま。プレビューは**読むだけ**（ワールドを変えない）。先生の方針: 単独のワールド生成を担保した上で、MATLAB との連携にも広げる。
+- `crs.World` が真似るのは CraftedSlide が書く命令だけ（scoreboard・execute if/unless score・function・tickingarea add・fill・setblock・summon npc・tag・dialogue・setworldspawn・tp・title・playsound）。知らない命令は「情報」で飛ばす。統合版の命令の一覧 (`World.Commands`) に無い命令・定義の無い独自のブロックがあると、本物と同じく関数をまるごと読まない扱い。
+- 分かった決まりは `World` に足していく（geometry が無い→「?」、format 1.26.30 以上で geometry が無い→サーバーが捨てる→関数が動かない、ticking area は次の tick から、fill は 32768 まで、ticking area は 100 チャンク・10 個まで）。**新しく分かった決まりは、ここに足して `previewFindsKnownMistakes` にも足す。**
+- 座標: tp・summon の整数の x・z は +0.5（ブロックの真ん中）。描くときは MATLAB の (X, Y, Z) = (x, -z, y)（右手系のまま）。面の絵は外から見て上が上・左右そのまま（南の面だけ統合版で確かめた）。
+- 標準のブロックの絵は Minecraft の絵を使わず、色と簡単な模様（`World.vanillaTexture`）。
+- 見つけたこと: 着いたとき向く所 (facing) の x がスライドの真ん中より 0.5 左（`look` の x を整数で書くので +0.5 され、スライドの真ん中は x0+7.0）。人の立つ x も 0.5 右。見た目はわずかに斜め。直すなら exportWorld で小数を書く（統合版での確かめが要る）。
+
 ## これから
 
-ミッピーの姿（NPC のスキンか独自のキャラクター）、部屋に入ったら会話を自動で開く、アプリの画面（AnimatedSlide のように uifigure）、SlideCore への `parseDirective` の移し替え。
+MATLAB との連携（Education の `/connect` で MATLAB の WebSocket につなぎ、ゲームの出来事を受け取り命令を送る。`crs.World` と同じ `exec` の口にして、同じスクリプトでプレビューと本物を動かす）、ミッピーの姿（NPC のスキンか独自のキャラクター）、部屋に入ったら会話を自動で開く、アプリの画面（AnimatedSlide のように uifigure）、SlideCore への `parseDirective` の移し替え。
 
 マニュアルは `docs/manual/craftedslide-manual.tex`（LuaLaTeX、`latexmk`）。機能を変えたら同じコミットでマニュアルも直す。PDF は git に入れず、MATLAB Drive の `craftedslide-review/` に置く。

@@ -1,0 +1,172 @@
+function f = previewWindow(W, opts)
+% PREVIEWWINDOW  crs.World (中で動かしたワールド) の中を歩いて、NPC と話し、ボタンで部屋を移る窓
+%
+%   f = crs.previewWindow(crs.World(worldDir))
+%   crs.preview(worldDir, Show=true)           % 同じ
+%
+%   キー: W・S 前・後ろ、A・D 左・右、← → 向きを変える、↑ ↓ 見上げる・見下ろす、
+%         T 近くの NPC と話す、1〜9 その部屋へ飛ぶ、Esc 会話を閉じる
+%   会話のボタンを押すと、ボタンの命令 (/tp・/dialogue open・/title・/playsound) を crs.World が動かす。
+%   声 (.ogg) は鳴らせるときに鳴らす。
+%   窓の様子は f.UserData (pos・room・scene・events) と、ベースのワークスペースの crsPreview に残る
+%   (MATLAB から読める。events は「話した」「押した」などの記録)。
+
+arguments
+    W crs.World
+    opts.T (1, 1) double = 64                 % ブロック 1 面の絵の画素 (スライドの字が読める大きさ)
+    opts.Fov (1, 1) double = 60
+end
+font = crs.Render.Font;
+f = figure(Name="CraftedSlide プレビュー: " + W.Name, NumberTitle="off", Color=[0.55 0.75 0.95], MenuBar="none", ...
+    ToolBar="none", Units="pixels", Position=[80 60 1280 820]);
+ax = axes(f, Units="normalized", Position=[0 0.27 1 0.73]);
+st = uicontrol(f, Style="text", Units="normalized", Position=[0 0.965 1 0.035], FontName=font, FontSize=10, ...
+    HorizontalAlignment="left", BackgroundColor=[0.1 0.1 0.1], ForegroundColor=[0.9 0.9 0.9], String="描いています…");
+ttl = uicontrol(f, Style="text", Units="normalized", Position=[0.25 0.78 0.5 0.09], FontName=font, FontSize=30, ...
+    FontWeight="bold", BackgroundColor=[0.55 0.75 0.95], ForegroundColor=[1 1 1], Visible="off", String="");
+pnl = uipanel(f, Units="normalized", Position=[0 0 1 0.27], BackgroundColor=[0.15 0.15 0.15], BorderType="none");
+txt = uicontrol(pnl, Style="text", Units="normalized", Position=[0.015 0.05 0.55 0.9], BackgroundColor=[0.15 0.15 0.15], ...
+    ForegroundColor="w", FontSize=13, HorizontalAlignment="left", FontName=font, String="");
+btn = gobjects(1, 6);
+for i = 1:6
+    btn(i) = uicontrol(pnl, Style="pushbutton", Units="normalized", Position=[0.6 0.98 - 0.16 * i 0.38 0.14], ...
+        FontName=font, FontSize=12, Visible="off", Callback=@(~, ~) press(i), KeyPressFcn=@onKey);
+end
+f.KeyPressFcn = @onKey;
+drawnow;
+crs.Render.scene(ax, W, [], opts.T);
+crs.Render.npcs(ax, W);
+S = struct(pos=W.Player.pos, yaw=0, pitch=0, room=0, scene="", events=strings(0, 1));
+setLook(W.Player.look);
+crs.Render.camera(ax, S.pos, lookPoint(), opts.Fov);
+closeDialog();
+update();
+assignin("base", "crsPreview", struct(figure=f, world=W));
+
+    function setLook(look)
+        if any(isnan(look)), return; end
+        d = look - (S.pos + [0 crs.World.EyeHeight 0]);
+        S.yaw = atan2(d(3), d(1)); S.pitch = atan2(d(2), hypot(d(1), d(3)));
+    end
+
+    function p = lookPoint()
+        p = S.pos + [0 crs.World.EyeHeight 0] + 5 * [cos(S.pitch) * cos(S.yaw), sin(S.pitch), cos(S.pitch) * sin(S.yaw)];
+    end
+
+    function update()
+        L = lookPoint();
+        W.setPlayer(S.pos, L);
+        campos(ax, crs.Render.toM(S.pos + [0 crs.World.EyeHeight 0])); camtarget(ax, crs.Render.toM(L));
+        S.room = W.roomAt(S.pos);
+        r = "部屋の外"; if S.room > 0, r = sprintf("部屋 %d", S.room); end
+        st.String = sprintf(" %s   (%.1f, %.1f, %.1f)    W・S・A・D 歩く   ← → ↑ ↓ 向き   T 話す   1〜9 部屋へ   Esc 会話を閉じる", ...
+            r, S.pos);
+        f.UserData = S;
+    end
+
+    function note(msg)
+        S.events(end+1, 1) = string(datetime("now", Format="HH:mm:ss")) + " " + msg;
+        f.UserData = S;
+    end
+
+    function onKey(~, e)
+        ttl.Visible = "off";
+        step = 0.5; turn = deg2rad(10);
+        fw = [cos(S.yaw), 0, sin(S.yaw)]; rt = [-sin(S.yaw), 0, cos(S.yaw)];
+        switch e.Key
+            case "w", move(fw * step);
+            case "s", move(-fw * step);
+            case "a", move(-rt * step);
+            case "d", move(rt * step);
+            case "rightarrow", S.yaw = S.yaw + turn;
+            case "leftarrow", S.yaw = S.yaw - turn;
+            case "uparrow", S.pitch = min(S.pitch + turn, deg2rad(85));
+            case "downarrow", S.pitch = max(S.pitch - turn, deg2rad(-85));
+            case "t", talk();
+            case "escape", closeDialog();
+            otherwise
+                k = str2double(e.Character);
+                if ~isnan(k) && k >= 1 && k <= numel(W.Rooms) && ~isempty(W.Rooms(k).arrive)
+                    S.pos = W.Rooms(k).arrive.pos; setLook(W.Rooms(k).arrive.look); closeDialog();
+                    note(sprintf("部屋 %d へ飛んだ", k));
+                end
+        end
+        update();
+    end
+
+    function move(d)
+        p = S.pos + d;
+        if ~W.visible(W.blockAt(p)) && ~W.visible(W.blockAt(p + [0 1 0])), S.pos = p; end
+    end
+
+    function talk()
+        best = 0; bd = Inf;                         % 同じ部屋の一番近い NPC (本物は近づいて右クリック)
+        for i = 1:numel(W.Npcs)
+            n = W.Npcs(i);
+            if W.roomAt(n.pos) ~= W.roomAt(S.pos), continue; end
+            dd = norm(n.pos - S.pos);
+            if dd < bd, best = i; bd = dd; end
+        end
+        if best == 0, txt.String = "この部屋に NPC がいません"; return; end
+        note(sprintf("NPC %d と話した", best));
+        openScene(W.Npcs(best).scene);
+    end
+
+    function openScene(tag)
+        s = W.scene(tag);
+        if isempty(s), txt.String = "場面 " + tag + " がありません"; return; end
+        S.scene = tag;
+        for c = s.open(:)', runCmd(c); end
+        txt.String = [s.npc; ""; crs.Render.wrap(s.text, 34)];
+        for i = 1:6
+            if i <= numel(s.buttons), btn(i).String = s.buttons(i).name; btn(i).Visible = "on";
+            else, btn(i).Visible = "off";
+            end
+        end
+        f.UserData = S;
+    end
+
+    function closeDialog()
+        S.scene = "";
+        txt.String = "T で近くの NPC と話す";
+        set(btn, Visible="off");
+        f.UserData = S;
+    end
+
+    function press(i)
+        s = W.scene(S.scene);
+        if isempty(s) || i > numel(s.buttons), return; end
+        b = s.buttons(i);
+        note("［" + b.name + "］を押した (場面 " + S.scene + ")");
+        p0 = W.Player.pos; nT = numel(W.Titles);
+        W.takeScene();
+        for c = b.cmds(:)', runCmd(c); end
+        next = W.takeScene();
+        if ~isequal(W.Player.pos, p0)
+            S.pos = W.Player.pos; setLook(W.Player.look);
+        end
+        if numel(W.Titles) > nT
+            t = W.Titles(end); ttl.String = extractAfter(t, ": "); ttl.Visible = "on";
+            note("title " + t);
+        end
+        if strlength(next) > 0, openScene(next); else, closeDialog(); end
+        update();
+        figure(f);
+    end
+
+    function runCmd(c)
+        nP = numel(W.Played);
+        W.exec(c, "プレビューの窓");
+        if numel(W.Played) > nP, play(W.Played(end)); end
+    end
+
+    function play(id)
+        i = find(string({W.Sounds.id}) == id, 1);
+        if isempty(i) || ~W.Sounds(i).exists, return; end
+        try
+            [y, fs] = audioread(W.Sounds(i).file);
+            sound(y, fs);
+        catch
+        end
+    end
+end
