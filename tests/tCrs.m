@@ -77,7 +77,10 @@ classdef tCrs < matlab.unittest.TestCase
             tags = string({d.minecraft_npc_dialogue.scenes.scene_tag});
             tc.verifyEqual(tags, ["crs_s1" "crs_s2" "crs_q2" "crs_s3" "crs_q3" "crs_s4"], "クイズの部屋は問題の場面も");
             build = readlines(fullfile(bp, "functions", "crs", "build.mcfunction"));
-            tc.verifyEqual(nnz(startsWith(build, "summon crs:mippy")), info.n, "話すキャラクターはミッピー (独自のエンティティ)");
+            R = info.routes; main = false(1, info.n); main(1) = true;
+            for k = 1:info.n, main(k) = main(k) || ~isempty(R(k).quiz) || R(k).next <= 0; end
+            tc.verifyEqual(nnz(startsWith(build, "summon crs:mippy")), nnz(main), "ミッピー (独自のエンティティ) は最初・問題・最後");
+            tc.verifyEqual(nnz(startsWith(build, "summon npc ")), info.n - nnz(main), "ほかは標準の NPC (ガイド)");
             e = jsondecode(fileread(fullfile(bp, "entities", "crs_mippy.json")));
             tc.verifyTrue(isfield(e.minecraft_entity.components, "minecraft_npc"), "ミッピーは minecraft:npc を持つ (話せる)");
             ce = jsondecode(fileread(fullfile(rp, "entity", "crs_mippy.entity.json")));
@@ -102,11 +105,12 @@ classdef tCrs < matlab.unittest.TestCase
             s.start(info.worldDir);
             t0 = tic;                                   % 部屋は開いてから 2 秒後 (40 tick) に作られる
             while toc(t0) < 20 && ~crs.Bds.found(s.cmd("testfor @e[tag=crs_npc1]", 0.5)), end
+            tc.verifyTrue(crs.Bds.found(s.cmd("testfor @e[type=crs:mippy,tag=crs_npc1]")), "最初の部屋はミッピー (独自のエンティティが出る)");
             for k = 1:info.n
                 r = info.rooms(k);
                 tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d stone_bricks", r.x0, r.y0, r.z0))), sprintf("部屋 %d の壁", k));
                 tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d crs:s%d_1_1", r.x0 + 3, r.y0 + info.rows + 1, r.z0, k))), sprintf("部屋 %d のスライドの左上", k));
-                tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testfor @e[type=crs:mippy,tag=crs_npc%d]", k))), sprintf("部屋 %d の NPC", k));
+                tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testfor @e[tag=crs_npc%d]", k))), sprintf("部屋 %d の NPC", k));
             end
             % 会話のボタンの /tp の行き先: 足もとが床、その上 2 マスが空
             d = jsondecode(fileread(fullfile(info.worldDir, "behavior_packs", "crs_bp", "dialogue", "crs.diag.json")));
@@ -247,8 +251,8 @@ classdef tCrs < matlab.unittest.TestCase
         end
 
         function mapInnerRooms(tc)
-            % 建物の続きの部屋 (@at room= だけ)・英語 (cfg.language="en")・ページを選ぶ (cfg.pages)。
-            % 図書館の 1F → 2F (ボタンで移る、問題) → 正解は A棟、間違いは教育学部棟 (外) → A棟。A棟は Lab → Lab 2 (ゴール)
+            % 建物の続き (@at room= だけ)・英語 (cfg.language="en")・ページを選ぶ (cfg.pages)。
+            % 図書館の 1F → 2F (隣の部屋へ歩く、問題) → 正解は A棟、間違いは教育学部棟 (外) → A棟。A棟は Lab の広間に 2 枚 (ゴール)
             tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
             makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(false));      % 5 ページの PDF を作るため
             md = fullfile(tc.Dir, "inner.md");
@@ -258,7 +262,7 @@ classdef tCrs < matlab.unittest.TestCase
                 "@quiz id=q1 q=""2+2?"" choices=""4|5"" answer=1", "@branch on=q1 correct=slide:5 wrong=slide:4", "", ...
                 "# slide 4", "Detour.", "@at place=""教育学部棟"" name=""Education""", "@goto slide:5", "", ...
                 "# slide 5", "The lab.", "@at place=""工学部　A棟"" name=""Bldg A"" room=""Lab""", "", ...
-                "# slide 6", "The end.", "@at room=""Lab 2"""], md, Encoding="UTF-8");
+                "# slide 6", "The end.", "@at room=""Lab"""], md, Encoding="UTF-8");
             cfg = crs.defaultConfig();
             cfg.pdfFile = fullfile(tc.Dir, "mapdemo.pdf"); cfg.scriptFile = md; cfg.title = "inner";
             cfg.layout = "map"; cfg.mapSize = [200 80]; cfg.speech = false; cfg.language = "en";
@@ -267,16 +271,21 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyEqual(info.n, 6, "cfg.pages の数がスライドの数");
             G = info.map;
             tc.verifyEqual([G.nodes.base], [1 2 2 4 5 5]);
-            tc.verifyEqual([G.nodes.fenced], [false true false true true false], "続きの部屋は柵が要らない");
-            tc.verifyEqual(G.nodes(3).npc([1 3]), G.nodes(2).npc([1 3]), "続きの部屋は最初の部屋の真下");
-            tc.verifyLessThan(G.nodes(3).npc(2), G.nodes(2).npc(2) - 12);
+            tc.verifyEqual([G.nodes.fenced], [false true false true true false], "建物の続きは柵が要らない");
+            tc.verifyEqual(G.nodes(3).npc([2 3]), G.nodes(2).npc([2 3]), "同じ建物の部屋は同じ高さに東へ並ぶ");
+            tc.verifyEqual(G.nodes(3).board(1) - G.nodes(2).board(1), info.cols + 4 + 2, "隣の部屋 (壁 1 枚を挟む)");
+            tc.verifyEqual(G.nodes(6).board(1) - G.nodes(5).board(1), info.cols + 4, "同じ部屋 (広間) の板は横に並ぶ");
+            tc.verifyEqual(G.nodes(6).board([2 3]), G.nodes(5).board([2 3]));
+            tc.verifyTrue(any(G.plaza == sprintf("fill %d %d %d %d %d %d air", G.nodes(2).board(1) + info.cols + 3, ...
+                G.nodes(2).npc(2), G.nodes(2).board(3) + 9, G.nodes(2).board(1) + info.cols + 3, G.nodes(2).npc(2) + 2, G.nodes(2).board(3) + 10)), "1F と 2F の間の入口");
             P = crs.preview(mcworld); W = P.world;
             tc.verifyTrue(P.ok, strjoin(P.issues.Message(P.issues.Level == "エラー"), newline));
             tc.verifyEqual([W.Rooms.base], [1 2 2 4 5 5], "プレビューも建物を知る (tag crs_inK)");
             R = P.routes;
             to = @(k, b) R.To(R.Room == k & R.Button == b);
             tc.verifyEqual(to(2, "Next"), 3, "英語のボタン");
-            tc.verifyTrue(contains(R.Action(R.Room == 2 & R.Button == "Next"), "建物の中の部屋 3 へ移る"));
+            tc.verifyTrue(contains(R.Action(R.Room == 2 & R.Button == "Next"), ["建物の中を歩いて地点 3 へ", "歩いて"]), "隣の部屋へは歩く (飛ばない)");
+            tc.verifyTrue(contains(R.Action(R.Room == 5 & R.Button == "Next"), "建物の中を歩いて地点 6 へ"), "広間の右の板へ歩く");
             tc.verifyEqual([to(3, "4"), to(3, "5")], [5 4]);
             tc.verifyTrue(all(contains(R.Action(R.Room == 3 & ismember(R.Button, ["4" "5"])), ["建物の外へ出る", "歩いて"])), "外へ出て歩く");
             tc.verifyFalse(any(contains(R.Action, "行けない")));
@@ -287,6 +296,8 @@ classdef tCrs < matlab.unittest.TestCase
             sc = d.minecraft_npc_dialogue.scenes; tags = string({sc.scene_tag});
             tc.verifyFalse(any(ismember(["crs_d3", "crs_d6", "crs_h2_3", "crs_h5_6"], tags)), "続きの部屋に入口・ヒントの場面は無い");
             tc.verifyEqual(string(sc(tags == "crs_s1").npc_name.rawtext.text), "Mippy");
+            tc.verifyEqual(string(sc(tags == "crs_s2").npc_name.rawtext.text), "Guide", "解説はガイド (ミッピーは最初・問題・最後)");
+            tc.verifyEqual(string(sc(tags == "crs_s3").npc_name.rawtext.text), "Mippy");
             h = string(sc(tags == "crs_h3_5").text.rawtext.text);
             tc.verifyTrue(startsWith(h, "Next: Bldg A, Lab. Go "), h);
         end
@@ -351,7 +362,7 @@ classdef tCrs < matlab.unittest.TestCase
             for k = 1:5
                 nd = G.nodes(k); b = nd.board;
                 tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d crs:s%d_1_1", b(1), b(5), b(3), k))), sprintf("地点 %d の板", k));
-                tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testfor @e[type=crs:mippy,tag=crs_npc%d]", k))), sprintf("地点 %d の NPC", k));
+                tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testfor @e[tag=crs_npc%d]", k))), sprintf("地点 %d の NPC", k));
             end
             names = ["grass_block", "gray_concrete", "grass_path", "stone", "water", "smooth_stone"];
             for p = [5 5; 60 60; 30 70; 150 70; 195 75]'

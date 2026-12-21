@@ -6,11 +6,13 @@ function [cfg, mcworld, info] = makeAtip03(opts)
 %   makeAtip03(Pdf="…/atip2027-03-handout.pdf")          % スライドの PDF (既定は ATIPSLIDES_ROOT か ../../Overleaf/AtipSlides)
 %
 %   道順 (五十嵐キャンパス、東西 480 × 南北 160 ブロック):
-%     正門 (表紙) → 中央図書館 (4 部屋、問題 1) → 生協 (4 部屋、問題 2) → 理学部棟 (4 部屋、問題 3)
-%     → 自然科学研究棟 (5 部屋、問題 4) → 工学部 A棟 MSIPLab (サンプルコード・演習、ゴール)
-%   建物の中は 1 部屋 1 枚でボタンで移り、建物から建物へは歩く。問題を間違えると、外の地点 (農学部棟・教育学部棟・
-%   第 1 体育館・悠久会館) で要点のスライドをもう一度見てから、次の建物へ。
-%   スライドは英語 (ハンドアウトの 24 ページから 22 枚を選び、回り道で 4 枚を使い直す。cfg.pages)。
+%     正門 (表紙) → 中央図書館 (問題 1) → 生協 (問題 2) → 理学部棟 (問題 3) → 自然科学研究棟 (問題 4)
+%     → 工学部 A棟 MSIPLab (サンプルコード・演習、ゴール)
+%   建物の中は「解説の広間」(解説のスライドを壁に並べ、歩いて見て回る。横にガイド) と、右の入口の奥の
+%   「クイズの部屋」(クイズのスライドとミッピー)。建物から建物へは歩く。問題を間違えると、外の地点 (農学部棟・
+%   教育学部棟・第 1 体育館・悠久会館) で要点のスライドをもう一度見てから、次の建物へ。
+%   スライドは 2 つの PDF をつなぐ: 英語のハンドアウト (24 ページから 22 枚、回り道で 4 枚を使い直す) と、
+%   クイズ集 (samples/atipquiz/atip-quiz-<言葉>.pdf。台本の @quiz から makeAtipQuiz が作る)。cfg.pages で選ぶ。
 %   セリフ・ボタン・ヒントは Language の言葉。声は日本語が Open JTalk (Windows は標準の音声)、英語が Kokoro。
 
 arguments
@@ -32,17 +34,25 @@ end
 if ~isfile(pdf), error("atip03:pdf", "スライドの PDF がありません: %s (Pdf= か ATIPSLIDES_ROOT で指定)", pdf); end
 
 cfg = crs.defaultConfig();
-cfg.pdfFile = pdf;
 cfg.scriptFile = fullfile(here, "atip03-" + opts.Language + ".md");
 cfg.dictFile = fullfile(here, "dict.csv");
 cfg.language = opts.Language;
 if opts.Language == "ja", cfg.title = "画像処理特論03"; else, cfg.title = "Atip03-en"; end
+% クイズ集 (無ければ作る。lualatex が要る)
+qdir = fullfile(here, "..", "atipquiz");
+qpdf = fullfile(qdir, "atip-quiz-" + opts.Language + ".pdf"); qcsv = fullfile(qdir, "atip-quiz-" + opts.Language + ".csv");
+if ~isfile(qpdf) || ~isfile(qcsv), addpath(qdir); qpdf = makeAtipQuiz(Language=opts.Language); end
+Q = readtable(qcsv, TextType="string"); Q = Q(Q.lecture == 3, :);
+np = pdfinfo(pdf).NumPages;
+qp = @(id) np + Q.page(Q.id == id);                     % クイズ集のページ (ハンドアウトの後ろにつなぐ)
+cfg.pdfFile = [pdf, qpdf];
 % ハンドアウトのページ: 1 表紙、2・4・21・23 目次、3 概要、5〜20 本文 16 枚、22 サンプルコード、24 演習
-cfg.pages = [1, 3, 5, 6, 7, 7, ...          % 正門、中央図書館 1〜4 階、回り道 (農学部棟)
-    8, 9, 10, 11, 11, ...                   % 生協 1〜4 階、回り道 (教育学部棟)
-    12, 13, 14, 15, 14, ...                 % 理学部棟 1〜4 階、回り道 (第 1 体育館)
-    16, 17, 18, 19, 20, 19, ...             % 自然科学研究棟 1〜5 階、回り道 (悠久会館)
-    22, 24];                                % 工学部 A棟 MSIPLab、MSIPLab 演習
+cfg.pages = [1, ...                                     % 正門
+    3, 5, 6, 7, qp("q1"), 7, ...                        % 中央図書館 (解説 4 枚・クイズ)、回り道 (農学部棟)
+    8, 9, 10, 11, qp("q2"), 11, ...                     % 生協、回り道 (教育学部棟)
+    12, 13, 14, 15, qp("q3"), 14, ...                   % 理学部棟、回り道 (第 1 体育館)
+    16, 17, 18, 19, 20, qp("q4"), 19, ...               % 自然科学研究棟 (解説 5 枚)、回り道 (悠久会館)
+    22, 24];                                            % 工学部 A棟 MSIPLab (サンプルコード・演習)
 cfg.layout = "map";
 cfg.mapCenter = [37.8673 138.9424]; cfg.mapSize = [480 160];
 if strlength(opts.Cache) > 0, cfg.mapCache = opts.Cache; end

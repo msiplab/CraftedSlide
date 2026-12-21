@@ -37,7 +37,8 @@ tests/MockGame         … テスト用のゲームの役 (tcpclient の WebSock
 resources/template/level.dat … 公式サーバー 1.26.30.5 が作った level.dat (名前・出現地点・ゲームモードなどを書き換えて使う)
 samples/demo/makeDemo   … 見本 (4:3 の 4 枚・クイズ 2 問・分岐)
 samples/mapdemo/makeMapDemo … 地図の見本 (五十嵐キャンパスの正門 → 工学部 A棟の MSIPLab。480×160・地点 5 つ・@at と @hint・建物の中の部屋)
-samples/atip03/makeAtip03 … 試作: 画像処理特論 (AtipSlides) 第 3 回。地図 + 建物の中の続きの部屋、24 地点、Language="ja"/"en"、cfg.pages、dict.csv
+samples/atip03/makeAtip03 … 試作: 画像処理特論 (AtipSlides) 第 3 回。地図 + 建物の中の解説の広間・クイズの部屋、28 地点、Language="ja"/"en"、PDF 2 つ (ハンドアウト + クイズ集) と cfg.pages、dict.csv
+samples/atipquiz/makeAtipQuiz … クイズ集 (全部の回のクイズだけ、atip-quiz-ja/en.pdf と .csv)。各回の台本の @quiz から lualatex で作る (台本が元。PDF・CSV も git に置く、Windows は lualatex が無い)
 tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで・連携の握手・連携をゲームの役と・建物の続きの部屋と英語)
 ```
 
@@ -74,7 +75,7 @@ tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出�
 - プレビューの歩く確かめ (`World.walk`): 足と頭が空いていて下が固い（柵は不可）か水の所に立てる。1 段の上りは可、落ちるのは何段でも可、柵・barrier は通れない。ボタンごとに柵を開けた後、今の地点から行き先まで歩けるかを見る（行けない→エラー、柵を開けなくても行ける→注意）。
 - 地図は長方形にできる (`cfg.mapSize = [東西 南北]`)。正門 (OSM では門の点「新大中門」、バス停の名前は「新大正門」) から A棟までは東西に約 780 m。places には面 (建物など、bid 付き) と点 (門・バス停、readgeotable の points) が入る。
 - 建物の中の部屋 (`@at ... room="MSIPLab" side=east`、先生の決定 2026-12-21): 地点を建物の side の面の外に置き、広場に門柱と入口の NPC (tag `crs_doorK`、場面 `crs_dK`、地点の NPC の後に summon)。部屋は部屋のワールドと同じ作りで地図の下 (`lo - Hr - 6`) に。部屋から次の地点へのボタンは、入口の外へ tp してからヒント。`World` は `crs_door` の NPC を地点にせず `Rooms(k).door` に (`NpcRoom` で NPC → 地点)、歩く確かめの行き先は入口の NPC、出発はボタンを押した後に人のいる所。
-- 建物の続きの部屋 (`@at room="2階"`、place・lat・lon なし、2026-12-21): 前の建物の入口の地点 (base) の部屋の**真下に重ねる** (間隔 `Hr+8`。`boardPose` の探す範囲 (NPC の y-4〜+16) と `roomAt` の |dy|≤4 が隣の部屋と重ならない)。柵・入口・ヒントの場面は無く、同じ建物の中の行き先は `goMap` が tp だけ。外へ出るボタンは base の入口の外へ。外から続きの部屋への行き先は `intoBuilding` が base に直して注意。NPC に tag `crs_inK` (K = base) を付け、`World` は `Rooms.base` にする。歩く確かめの「来るときに開けた柵」は建物のどの部屋へ来たボタンのものも入れる (入れないと建物から出ると歩いて行けないになった)。
+- 建物の続き (`@at room=…`、place・lat・lon なし。2026-12-22 に作り替え、先生の「いちいち部屋を移動するのが煩わしい」から): 同じ room= のスライドは 1 つの部屋 (広間) の北の壁に左から並べ (板の間隔 `cols+4`、人は板の左前 `[bx1-2, y0+1, z0+3]`)、違う room= は東へ並べた隣の部屋で、東の壁の南寄りの入口 (幅 2・高さ 3) でつなぐ。建物の中の［次へ］は tp せず、`title actionbar` で向きを出し、`scoreboard players set goto crs K` (ゲームでは何もしない印) を置く。`World.analyzeMap` はこの印で行き先を知り、板の正面まで歩けるかを確かめる。建物の並びが地図の下で重なれば下の段 (`Hr+8` ずつ、y < -60 はエラー)。`boardPose` は板がいくつかあれば NPC にいちばん近い板 (bwlabeln) だけ。柵・入口・ヒントの場面は無い。外へ出るボタンは base の入口の外へ。外から続きへの行き先は `intoBuilding` が base に直して注意。NPC に tag `crs_inK` (K = base)、`World` は `Rooms.base`。
 - 言葉 (`cfg.language`): `crs.ui(key, lang)`。辞書 (`dictFile`) は `lang` の行だけ (`slc.applyDict` は言葉で分けない)。英語は npcName が既定なら Mippy、地図の出典も英語に。`World` のクリアの判定は「クリア」か `random.levelup` の音。
 - ページの選び方 (`cfg.pages`): `slc.pdfToImages` で全ページを絵にしてから `imgs(pages)`。回り道で同じスライドを使い直せる。
 - AtipSlides の試作 (先生の決定 2026-12-21): 全 14 回・地図と部屋の組み合わせ・日本語と英語・クイズは Claude がスライドから作る。まず 03 回を見せる。研究室は「MSIPLab」と呼ぶ (A516 ではなく)。PDF は `../../Overleaf/AtipSlides` (ATIPSLIDES_ROOT)。
@@ -94,6 +95,8 @@ tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出�
 MATLAB との連携（Education の `/connect` で MATLAB の WebSocket につなぎ、ゲームの出来事を受け取り命令を送る。`crs.World` と同じ `exec` の口にして、同じスクリプトでプレビューと本物を動かす）、部屋に入ったら会話を自動で開く、アプリの画面（AnimatedSlide のように uifigure）、SlideCore への `parseDirective` の移し替え。
 
 表紙の絵 (`figures/cover-view.png`) は `tools/makeManualCover` で作る (マニュアル用に作ったスライド。講義のスライドは使わない、先生の希望)。## ミッピー (話すキャラクター、2026-12-21)
+
+- 2026-12-22: Windows の画面でミッピー・名札・会話の顔を確かめた。先生の頼みで、ミッピーは最初・問題・最後のスライドだけ (`exportWorld` の `ents`・`names`)、ほかは標準の NPC「ガイド」(`crs.ui("guide")`)。入口の人も標準の NPC。
 
 - 先生の決定: AnimatedSlide のミッピーの姿 (人の形のスキンではない)。`cfg.npcModel="mippy"` (既定) で独自のエンティティ `crs:mippy` (BP `entities/crs_mippy.json`: minecraft:npc・collision・pushable なし・damage_sensor・nameable・persistent。RP `entity/crs_mippy.entity.json`・`models/entity/crs_mippy.geo.json` (厚さ 1 の板、north に絵・south に左右反転、高さ 28/16)・`textures/entity/crs_mippy.png`、material `entity_alphatest`、`controller.render.default`)。入口の人は標準の npc のまま (区別)。
 - 選び方の selector は `@e[tag=crs_npcK]` (type を書かない)。tag を付けるときだけ `@e[type=crs:mippy,x=…,r=1]`。

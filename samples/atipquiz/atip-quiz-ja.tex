@@ -1,0 +1,60 @@
+% このファイルは samples/atipquiz/makeAtipQuiz.m が台本から作る (手で直さない)
+\documentclass[10pt]{beamer}
+\usepackage{luatexja}
+\renewcommand{\kanjifamilydefault}{\gtdefault}
+\usepackage{graphicx}
+\definecolor{atipgreen}{HTML}{007B4A}
+\definecolor{msipblue}{HTML}{2E75B6}
+\definecolor{msipink}{HTML}{1F2A37}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=msipink}
+\setbeamercolor{frametitle}{bg=atipgreen,fg=white}
+\setbeamertemplate{frametitle}{\begin{beamercolorbox}[wd=\paperwidth,ht=9mm,dp=3mm,leftskip=4mm]{frametitle}\usebeamerfont{frametitle}\insertframetitle\end{beamercolorbox}}
+\setbeamertemplate{footline}{\begin{beamercolorbox}[wd=\paperwidth,ht=4mm,dp=1.5mm,leftskip=4mm,rightskip=4mm]{frametitle}\scriptsize 画像処理特論 クイズ集\hfill\insertframenumber\,/\,\inserttotalframenumber\end{beamercolorbox}}
+\newcommand{\choice}[2]{\begin{beamercolorbox}[wd=0.78\textwidth,sep=2.2mm,rounded=true]{choice}\large\textbf{\textcolor{msipblue}{#1.}}\quad #2\end{beamercolorbox}\vspace{1.6mm}}
+\setbeamercolor{choice}{bg=msipblue!10,fg=msipink}
+\begin{document}
+\begin{frame}[plain]
+\vspace*{10mm}\begin{center}
+\begin{beamercolorbox}[wd=0.9\textwidth,sep=4mm,center,rounded=true]{frametitle}\Large\textbf{画像処理特論 クイズ集}\end{beamercolorbox}
+\vspace{4mm}{\large CraftedSlide の各回のクイズ}\par\vspace{4mm}
+\includegraphics[height=28mm]{/home/shogo/Workspace/GitHub/CraftedSlide/samples/atipquiz/../../resources/mippy/mippy.png}\par\vspace{2mm}
+{\small 新潟大学 MSIPLab}
+\end{center}
+\end{frame}
+\begin{frame}[t]{第 3 回\quad 問題 1}
+\vspace{3mm}{\Large\textbf{移動平均は、各画素で何をくり返す計算？}}\par\vspace{5mm}
+\choice{1}{カーネルとの局所的な内積}
+\choice{2}{近傍の値の並べ替え}
+\choice{3}{近傍の最大値を選ぶこと}
+\vfill\begin{flushright}{\small ミッピーに話しかけて、答えを選ぼう}\quad\raisebox{-3mm}{\includegraphics[height=12mm]{/home/shogo/Workspace/GitHub/CraftedSlide/samples/atipquiz/../../resources/mippy/mippy.png}}\end{flushright}
+\end{frame}
+\begin{frame}[t]{第 3 回\quad 問題 2}
+\vspace{3mm}{\Large\textbf{4 近傍のアンシャープマスクのカーネルの、中心の値は？}}\par\vspace{5mm}
+\choice{1}{5}
+\choice{2}{\ensuremath{-}4}
+\choice{3}{1}
+\vfill\begin{flushright}{\small ミッピーに話しかけて、答えを選ぼう}\quad\raisebox{-3mm}{\includegraphics[height=12mm]{/home/shogo/Workspace/GitHub/CraftedSlide/samples/atipquiz/../../resources/mippy/mippy.png}}\end{flushright}
+\end{frame}
+\begin{frame}[t]{第 3 回\quad 問題 3}
+\vspace{3mm}{\Large\textbf{ベクトル (3, \ensuremath{-}4) の \ensuremath{\ell}1 ノルムは？}}\par\vspace{5mm}
+\choice{1}{7}
+\choice{2}{5}
+\choice{3}{\ensuremath{-}1}
+\vfill\begin{flushright}{\small ミッピーに話しかけて、答えを選ぼう}\quad\raisebox{-3mm}{\includegraphics[height=12mm]{/home/shogo/Workspace/GitHub/CraftedSlide/samples/atipquiz/../../resources/mippy/mippy.png}}\end{flushright}
+\end{frame}
+\begin{frame}[t]{第 3 回\quad 問題 4}
+\vspace{3mm}{\Large\textbf{画像の外側を、反対側の値で周期的に埋める境界処理は？}}\par\vspace{5mm}
+\choice{1}{ゼロ埋め}
+\choice{2}{巡回}
+\choice{3}{対称}
+\vfill\begin{flushright}{\small ミッピーに話しかけて、答えを選ぼう}\quad\raisebox{-3mm}{\includegraphics[height=12mm]{/home/shogo/Workspace/GitHub/CraftedSlide/samples/atipquiz/../../resources/mippy/mippy.png}}\end{flushright}
+\end{frame}
+\begin{frame}[t]{答え}
+\vspace{3mm}
+第 3 回 問題 1: 1. カーネルとの局所的な内積\par
+第 3 回 問題 2: 1. 5\par
+第 3 回 問題 3: 1. 7\par
+第 3 回 問題 4: 2. 巡回\par
+\end{frame}
+\end{document}

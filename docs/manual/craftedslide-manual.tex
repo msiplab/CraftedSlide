@@ -58,13 +58,13 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
 
 \begin{description}
   \item[スライドを部屋の壁に] PDF の各ページを、光る独自のブロックを並べて部屋の北の壁に貼ります（既定は横 8 ブロック、縦はページの縦横比から）。
-  \item[ミッピーが話す] AnimatedSlide のキャラクター「ミッピー」が部屋や地点に立っています。話しかけると、セリフが会話の画面（字幕）に出て、音声合成の声が鳴ります。
+  \item[ミッピーが話す] AnimatedSlide のキャラクター「ミッピー」が、最初・問題・最後のスライドの横に立っています（ほかの解説のスライドの横にはガイド）。話しかけると、セリフが会話の画面（字幕）に出て、音声合成の声が鳴ります。
   \item[クイズで行き先が変わる] 選択肢のボタン（2〜6 個）で答えると、正解・間違いに応じて別の部屋へ移ります。最後の問題に正解するとクリアです。
   \item[部屋は自動で建つ] ワールドを初めて開いたときに、部屋・スライド・NPC が自動で作られます。
   \item[受講者は壊せない] 受講者はアドベンチャーモード（ブロックを壊せない）で、平らな世界・敵なし・昼のままで遊びます。
   \item[本物の地図を歩く] 部屋の代わりに、本物の場所（既定は新潟大学 五十嵐キャンパス）の地図の上に地点を置き、ヒントを頼りに歩いて回るワールドも作れます（\ref{sec:map} 章）。
-  \item[建物の中の部屋] 地図の地点を建物の入口にして、入口の人と話すと建物の中の部屋（たとえば MSIPLab）に入れます。建物の中には続きの部屋をいくつも置けます。正門から研究室までを 1 つのワールドで歩けます（\ref{sec:map} 章）。
-  \item[日本語と英語] ボタン・ヒントなどワールドの中の言葉を、日本語か英語にできます（\code{cfg.language}）。PDF のページを選んだり、同じページを何度も使ったりもできます（\code{cfg.pages}）。
+  \item[建物の中の部屋] 地図の地点を建物の入口にして、入口の人と話すと建物の中（たとえば MSIPLab）に入れます。建物の中では、解説のスライドを広間の壁に並べて歩いて見て回り、隣のクイズの部屋へ歩いて進めます。正門から研究室までを 1 つのワールドで歩けます（\ref{sec:map} 章）。
+  \item[日本語と英語] ボタン・ヒントなどワールドの中の言葉を、日本語か英語にできます（\code{cfg.language}）。PDF をいくつかつないだり、ページを選んだり、同じページを何度も使ったりもできます（\code{cfg.pdfFile}・\code{cfg.pages}）。
   \item[MATLAB の中で下見] 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先を、Minecraft を開かずに確かめられます（\ref{sec:preview} 章）。
   \item[MATLAB とつなぐ（試作）] 遊んでいるゲームを \code{/connect} で MATLAB とつなぎ、チャットの命令で MATLAB が計算した画像をワールドの壁に描けます。ワールドだけでも遊べ（簡易版）、つなぐと実験ができます（完全版、\ref{sec:link} 章）。
 \end{description}
@@ -72,7 +72,8 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
 \begin{warn}{まだできないこと・確かめていないこと}
   \begin{itemize}
     \item アプリの画面（AnimatedSlide のような窓）はありません。MATLAB のコマンドで書き出します。
-    \item ミッピーの姿（独自のエンティティ）は、統合版の公式サーバーで読み込めることを確かめましたが、ゲームの画面ではまだ見ていません。部屋に入っても会話は自動では開きません（ミッピーに話しかけて開きます）。
+    \item ミッピーの姿（独自のエンティティ）は、Windows の統合版の画面で、名札・会話の画面の顔まで確かめました（2026-12-22）。部屋に入っても会話は自動では開きません（ミッピーに話しかけて開きます）。
+    \item 建物の中の広間とクイズの部屋（歩いて移る作り、2026-12-22）は、公式サーバーとプレビューで確かめましたが、ゲームの画面ではまだ見ていません。
     \item Windows の統合版で、部屋・会話の画面・字幕・声・ボタンでの移動・クリアまでを確かめました（2026-12-20）。スライドの絵が「?」のブロックになる不具合を 0.1.1 で直しました（ブロックに形を指定）。直した見本のスライドの見え方は確かめ中です。Minecraft Education と、Windows 以外の端末では、まだ確かめていません。
   \end{itemize}
 \end{warn}
@@ -300,10 +301,10 @@ disp(info.msgs)                          % 台本の注意 (あれば)
 
 \subsection{ミッピー（話すキャラクター）}
 
-話すキャラクターは、AnimatedSlide のミッピーです（\code{cfg.npcModel = "mippy"}、既定）。Minecraft の中では、ミッピーの絵を表と裏に貼った板（高さ 1.75 ブロック）の独自のエンティティ \code{crs:mippy} で、標準の NPC と同じように話しかけると会話の画面が開きます。南（人が来る側）を向いて立ち、動きません。頭の上に名札（\code{cfg.npcName}）が出ます。建物の入口の人は、ミッピーと区別するため標準の NPC のままです。
+主な所（最初のスライド・問題のスライド・最後のスライド）で話すキャラクターは、AnimatedSlide のミッピーです（\code{cfg.npcModel = "mippy"}、既定）。ほかの解説のスライドの横には、標準の NPC の「ガイド」（英語版は Guide）が立ちます。Minecraft の中では、ミッピーの絵を表と裏に貼った板（高さ 1.75 ブロック）の独自のエンティティ \code{crs:mippy} で、標準の NPC と同じように話しかけると会話の画面が開きます。南（人が来る側）を向いて立ち、動きません。頭の上に名札（\code{cfg.npcName}）が出ます。建物の入口の人は、ミッピーと区別するため標準の NPC のままです。
 \begin{itemize}
   \item 絵は \code{resources/mippy/mippy.png}（AnimatedSlide の \code{characters/msip} の部品を「happy」の顔で重ねたもの。\code{tools/makeMippyTexture} で作り直せます）。
-  \item 標準の NPC（人の形）に戻すときは \code{cfg.npcModel = "npc"}。
+  \item どのスライドも標準の NPC（人の形）にするときは \code{cfg.npcModel = "npc"}（名前はどれも \code{cfg.npcName}）。
 \end{itemize}
 
 \begin{center}
@@ -369,7 +370,7 @@ mcworld = crs.exportWorld(cfg, "talk_out");
   \code{@at lat=37.868 lon=138.939} & 緯度・経度で地点を置く \\
   \code{@at ... name="正門"} & 地点の名前（ヒントやボタンに出る名前）を地図の名前の代わりに \\
   \code{@at place="工学部　A棟" room="MSIPLab" side=east} & 建物の入口（side の向き、既定 east）に地点を置き、入口の人と話すと建物の中の部屋 MSIPLab に入る（下） \\
-  \code{@at room="2階"}（場所を書かない） & 前の建物の\textbf{続きの部屋}（下）。建物の中でボタンで移る \\
+  \code{@at room="解説の広間"}（場所を書かない） & 前の建物の\textbf{続き}（下）。同じ room= のスライドは同じ部屋（広間）に並び、違う room= は隣の部屋。建物の中は歩いて移る \\
   \code{@hint "工学部の前の道を北へ"} & この地点へ向かう人へのヒント（自動のヒントの後に足す） \\
   \bottomrule
 \end{tabularx}
@@ -383,12 +384,24 @@ mcworld = crs.exportWorld(cfg, "talk_out");
 地図の建物は中の詰まった箱で、入れません（地図のデータに建物の中の作りはありません）。そこで \code{@at} に \code{room=} を書くと、その地点は\textbf{建物の入口}になります。
 \begin{itemize}
   \item 建物の \code{side} の向きの面の外に広場を置き、入口の門柱と、入口の人（NPC）を置きます。
-  \item 入口の人と話して［MSIPLab に入る］を押すと、建物の中の部屋へ移ります。部屋は部屋のワールドと同じ作りで、北の壁にスライド、中にキャラクターがいます。部屋は地図の下の見えない所に作ります。
+  \item 入口の人と話して［MSIPLab に入る］を押すと、建物の中の最初の部屋へ移ります。部屋は北の壁にスライド、その左前にキャラクターがいます。部屋は地図の下の見えない所に作ります。
   \item 部屋のスライドに問題があって次の地点へ進むときは、ボタンを押すと入口の外へ出て、ヒントが出ます。
 \end{itemize}
 本物の建物の階（5 階など）や廊下までは作りません。
 
-\paragraph{続きの部屋} 建物の入口の地点の後のスライドに、場所を書かずに \code{@at room="2階"} とだけ書くと、同じ建物の\textbf{続きの部屋}になります。建物の中では［次へ］で部屋から部屋へ移り（歩かない）、建物の外の地点へ進むボタンを押すと、入口の外へ出てヒントが出ます。続きの部屋は最初の部屋の真下に重ねて作ります（人には見えません）。外から続きの部屋へは直接行けないので、外の地点から続きの部屋を行き先にすると、建物の最初の部屋へ行きます（書き出しの注意に出ます）。
+\paragraph{建物の続き（広間とクイズの部屋）} 建物の入口の地点の後のスライドに、場所を書かずに \code{@at room="解説の広間"} のように部屋の名前だけを書くと、同じ建物の\textbf{続き}になります。
+\begin{itemize}
+  \item 同じ \code{room=} のスライドは、1 つの部屋（\textbf{広間}）の北の壁に、左から順に並べます。それぞれの板の左前に話す人が立ち、受講者は広間を歩いてスライドを見て回ります。
+  \item 違う \code{room=} は、出てくる順に東（右）へ並べた\textbf{隣の部屋}で、東の壁の南寄りの入口（幅 2、高さ 3）でつながっています。たとえば「解説の広間」の右に「クイズの部屋」を置けます。
+  \item 建物の中の［次へ］は、ボタンで飛ばさず、行き先の向き（「→ 右のスライドへ歩こう」「→ 右の入口から「クイズの部屋」へ」）を画面に出します。
+  \item 建物の外の地点へ進むボタン（問題の答えなど）を押すと、入口の外へ出てヒントが出ます。外から建物の続きへは直接行けないので、外の地点から続きを行き先にすると、建物の最初のスライドへ行きます（書き出しの注意に出ます）。
+  \item 建物どうしの部屋の並びが地図の下で重なるときは、下の段に作ります。
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=0.8\linewidth]{map-hall.png}\\[1mm]
+  {\small 中央図書館の「解説の広間」: 北の壁に解説のスライドが並び、左前にガイド。奥の右の入口からクイズの部屋へ（プレビュー）}
+\end{center}
 
 \begin{center}
   \includegraphics[width=0.6\linewidth]{map-room.png}\\[1mm]
@@ -412,26 +425,29 @@ mcworld = crs.exportWorld(cfg, "talk_out");
 
 \subsection{試作: 画像処理特論 第 3 回}\label{sec:atip}
 
-講義「画像処理特論」（英語のスライド、全 14 回）の第 3 回「Image Smoothing and Sharpening」を、地図と建物の中の部屋を組み合わせたワールドにしました（試作）。\code{addpath samples/atip03; makeAtip03} で日本語版、\code{makeAtip03(Language="en")} で英語版を作ります。スライドの PDF は AtipSlides の \code{atip2027-03-handout.pdf}（\code{Pdf=} か環境変数 \code{ATIPSLIDES_ROOT} で場所を指定）です。
+講義「画像処理特論」（英語のスライド、全 14 回）の第 3 回「Image Smoothing and Sharpening」を、地図と建物の中の広間・クイズの部屋を組み合わせたワールドにしました（試作）。\code{addpath samples/atip03; makeAtip03} で日本語版、\code{makeAtip03(Language="en")} で英語版を作ります。スライドの PDF は AtipSlides の \code{atip2027-03-handout.pdf}（\code{Pdf=} か環境変数 \code{ATIPSLIDES_ROOT} で場所を指定）です。
 
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}X@{}}
   \toprule
   地点 & 中身 \\
   \midrule
   正門 & 表紙 \\
-  中央図書館（4 部屋） & 近傍処理の概要・ベクトル・内積・移動平均、問題 1（間違えると農学部棟へ回り道） \\
-  生協（4 部屋） & フィルタの例・平均値・ガウス・アンシャープマスク、問題 2（教育学部棟） \\
-  理学部棟（4 部屋） & 勾配・順序統計・ノルム・距離、問題 3（第 1 体育館） \\
-  自然科学研究棟（5 部屋） & 平均とメディアンの意味・境界処理 3 枚、問題 4（悠久会館） \\
-  工学部 A棟 MSIPLab（2 部屋） & サンプルコード・演習（ゴール） \\
+  中央図書館 & 解説の広間（概要・ベクトル・内積・移動平均）、クイズの部屋で問題 1（間違えると農学部棟へ回り道） \\
+  生協 & 解説の広間（フィルタの例・平均値・ガウス・アンシャープマスク）、問題 2（教育学部棟） \\
+  理学部棟 & 解説の広間（勾配・順序統計・ノルム・距離）、問題 3（第 1 体育館） \\
+  自然科学研究棟 & 解説の広間（平均とメディアンの意味・境界処理 3 枚）、問題 4（悠久会館） \\
+  工学部 A棟 MSIPLab & サンプルコード・演習（ゴール） \\
   \bottomrule
 \end{tabularx}
 
 \begin{itemize}
-  \item ハンドアウトの 24 ページから目次を除いた 20 ページを使い、回り道の地点で要点のスライドをもう一度見せます（\code{cfg.pages}、全部で 24 地点）。
+  \item スライドは 2 つの PDF をつなぎます: ハンドアウト（24 ページから目次を除いた 20 ページ。回り道の地点で要点のスライドをもう一度見せる）と、クイズの部屋に貼る\textbf{クイズ集}（下）。全部で 28 枚です（\code{cfg.pdfFile}・\code{cfg.pages}）。
+  \item ミッピーは正門・クイズの部屋・ゴールに、解説の広間と回り道にはガイドが立ちます。
   \item セリフ・ボタン・ヒントは日本語版と英語版で別。スライドは英語のままです。声は日本語が Open JTalk（Windows は標準の音声）、英語が Kokoro です。読み方は \code{samples/atip03/dict.csv}（言葉ごと）に書きます。
-  \item 建物から建物へは 50〜150 ブロックほど歩きます。プレビューで、どの行き先にも歩いて行けることを確かめました。
+  \item 建物から建物へは 50〜150 ブロックほど歩きます。プレビューで、どの行き先にも歩いて行けること（建物の中のスライドからスライドへも）を確かめました。
 \end{itemize}
+
+\paragraph{クイズ集} 全部の回のクイズだけを集めたスライド（日本語版 \code{samples/atipquiz/atip-quiz-ja.pdf}、英語版 \code{atip-quiz-en.pdf}）です。\code{addpath samples/atipquiz; makeAtipQuiz} で、各回の台本（\code{samples/atipNN/atipNN-ja.md}）の \code{@quiz} 行から作ります（台本が元なので、クイズ集を手で直さない）。1 ページ目が表紙、クイズ 1 問が 1 ページ（問題と選択肢）、最後に答えの一覧です。どの問題が何ページかは \code{atip-quiz-ja.csv} に書き、各回のワールドの \code{cfg.pages} に使います。PDF にするには lualatex（luatexja・beamer）が要ります。lualatex の無い所（Windows など）では、置いてある PDF と CSV を使います。今は第 3 回の 4 問です。ほかの回は、台本ができたら同じ形で増えます。
 
 \subsection{プレビューでの確かめ}
 
@@ -576,7 +592,7 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
   \code{slideCols} & 8 & スライドの横のブロックの数（縦はページの縦横比から） \\
   \code{tilePixels} & 128 & ブロック 1 つの絵の画素 \\
   \code{pages} & \code{[]} & 使う PDF のページ（空なら全部）。台本のスライド $k$ は \code{pages(k)} ページ。同じページを何度使ってもよい \\
-  \code{npcModel} & \code{"mippy"} & 話すキャラクターの姿。\code{"mippy"}（ミッピー、独自のエンティティ \code{crs:mippy}）か \code{"npc"}（標準の NPC） \\
+  \code{npcModel} & \code{"mippy"} & 話すキャラクターの姿。\code{"mippy"}（最初・問題・最後のスライドはミッピー（独自のエンティティ \code{crs:mippy}）、ほかはガイド（標準の NPC））か \code{"npc"}（どれも標準の NPC） \\
   \code{language} & \code{"ja"} & ワールドの中の言葉（ボタン・title・ヒント）。\code{"ja"} か \code{"en"}。辞書（\code{dictFile}）もこの言葉の行だけ使う \\
   \code{roomGap} & 20 & 部屋の間隔（ブロック） \\
   \code{roomsPerRow} & 5 & 東へ 1 列に並べる部屋の数 \\
@@ -590,7 +606,7 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
   \code{mapScale} & 2 & 1 ブロックの m（高さも同じ割合） \\
   \code{mapCache} & （下の注） & 地図のデータを取っておくフォルダ。Linux・Mac は \code{~/.cache/craftedslide/geo}、Windows は \code{\%LOCALAPPDATA\%\textbackslash craftedslide\textbackslash geo} \\
   \multicolumn{3}{@{}l}{\textbf{SlideCore の共通の項目（よく使うもの）}} \\
-  \code{pdfFile} & \code{""} & 入力の PDF \\
+  \code{pdfFile} & \code{""} & 入力の PDF。いくつか並べる（\code{["a.pdf", "b.pdf"]}）と、ページを順につないで使う（縦横比は 1 つ目の PDF に合わせる） \\
   \code{scriptFile} & \code{""} & 台本 \\
   \code{dictFile} & \code{""} & 読み替え辞書（CSV: \code{from,to}） \\
   \code{converter} & \code{"photoshop"} & PDF → 画像: \code{"photoshop"} / \code{"pdftoppm"} \\
@@ -648,7 +664,7 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
   \code{mapWorld} & 地図のワールド（作り物の東西に長い地図）で、地点・柵・ヒントの場面ができ、どのボタンの行き先にも柵を開けた後に歩いて行けること。建物の入口の人から中の部屋に入れること \\
   \code{linkHandshake} & MATLAB との連携: SHA-1・WebSocket の握手の鍵（RFC 6455 の例）・フレームの読み書き \\
   \code{linkWithMockGame} & \code{crs.Link} をゲームの役（\code{tests/MockGame}）とつなぎ、出来事・命令と返事・人の位置・見本（画像を描く・PSNR）が動くこと \\
-  \code{mapInnerRooms} & 建物の続きの部屋（真下に重ね、柵・入口・ヒントの場面が無い、ボタンで移り、外へ出て歩く）・英語のボタンとヒント・\code{cfg.pages} \\
+  \code{mapInnerRooms} & 建物の続き（隣の部屋は同じ高さで東へ並び入口でつながる、同じ部屋の板は横に並ぶ、柵・入口・ヒントの場面が無い、建物の中は歩いて移り、外へ出て歩く）・解説はガイドで問題はミッピー・英語のボタンとヒント・\code{cfg.pages} \\
   \code{mapWorldBlocked} & 行き先を建物で囲むと、プレビューが「歩いて行けません」のエラーにすること \\
   \code{mapWorldOnServer} & 地図のワールドを公式サーバーで開き、関数が全部読み込まれ、地形・板・NPC・入口の NPC・建物の中の部屋・柵ができ、柵が開くこと \\
   \bottomrule

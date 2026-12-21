@@ -14,9 +14,9 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
   - 部屋は、ワールドを初めて開いたときに自動で作られる
 - 受講者はアドベンチャー モード（ブロックを壊せない）で遊ぶ
 - 地図のワールド: 部屋の代わりに、本物の場所の地図（OpenStreetMap の道・建物・川と、国土地理院の標高）を Mapping Toolbox で作り、スライドごとの地点をヒントを頼りに歩いて回る。クイズの答えで行き先（正解なら近道、間違いなら遠回り）が変わり、行き先の地点の柵だけが開く（`cfg.layout = "map"`、見本は `makeMapDemo`）
-- 話すキャラクターは AnimatedSlide のミッピー（独自のエンティティ `crs:mippy`、`cfg.npcModel="npc"` で標準の NPC）
+- 話すキャラクターは AnimatedSlide のミッピー（独自のエンティティ `crs:mippy`）。最初・問題・最後のスライドに立ち、ほかの解説にはガイド（標準の NPC）。`cfg.npcModel="npc"` でどれも標準の NPC
 - 日本語と英語: ボタン・ヒントの言葉を `cfg.language`（`"ja"`/`"en"`）で。`cfg.pages` で PDF のページを選ぶ・使い直す
-- 試作「画像処理特論 第 3 回」: `addpath samples/atip03; makeAtip03`（英語版は `Language="en"`）。正門 → 4 つの建物（中に 4〜5 部屋、問題 1 問ずつ）→ 工学部 A棟 MSIPLab
+- 試作「画像処理特論 第 3 回」: `addpath samples/atip03; makeAtip03`（英語版は `Language="en"`）。正門 → 4 つの建物（解説の広間を歩いて見て回り、隣のクイズの部屋で問題 1 問）→ 工学部 A棟 MSIPLab。クイズ集（全部の回のクイズだけのスライド）は `samples/atipquiz/makeAtipQuiz`
 - MATLAB との連携（試作）: ゲームの `/connect` で MATLAB (`crs.Link`、MATLAB だけで書いた WebSocket のサーバー) とつなぎ、チャットの命令で MATLAB が画像を処理して壁にブロックで描く（`crs.linkDemo`）。ワールドは MATLAB 無しでも遊べる（簡易版）。統合版 1.26.71 でつながった（Minecraft の設定「暗号化された WebSocket を必須にする」をオフ、Windows はループバックの許可、MATLAB は Instrument Control Toolbox が要る）。Education は未確認
 - プレビュー: 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先・統合版で分かった間違い（「?」になるブロックなど）を、Minecraft を開かずに確かめる（`crs.preview`、中を歩ける窓も）
 
@@ -33,7 +33,7 @@ addpath samples/demo; makeDemo     % 見本 (4 枚・クイズ 2 問) → sample
 addpath samples/mapdemo; makeMapDemo   % → samples/mapdemo/mapdemo_out/CraftedSlide地図見本.mcworld
 ```
 
-台本では `@at place="中央図書館"`（地点を置く所）と `@hint "正門から西へ。"`（その地点へのヒント）を足します。`@at place="工学部　A棟" room="MSIPLab" side=east` と書くと、地点は建物の東の入口になり、入口の人と話すと建物の中の部屋 MSIPLab に入ります（研究室をゴールに）。その後のスライドに `@at room="2階"` とだけ書くと、同じ建物の続きの部屋になります（建物の中はボタンで移る）。地図のデータは © OpenStreetMap contributors（ODbL）と国土地理院の標高タイルです。ワールドを配るときは出典を示してください（ワールドの中にも出ます）。
+台本では `@at place="中央図書館"`（地点を置く所）と `@hint "正門から西へ。"`（その地点へのヒント）を足します。`@at place="工学部　A棟" room="MSIPLab" side=east` と書くと、地点は建物の東の入口になり、入口の人と話すと建物の中の部屋 MSIPLab に入ります（研究室をゴールに）。その後のスライドに `@at room="解説の広間"` とだけ書くと、同じ建物の続きになります。同じ room= のスライドは 1 つの広間の壁に並び、違う room= は入口でつながった隣の部屋です（建物の中は歩いて移る）。地図のデータは © OpenStreetMap contributors（ODbL）と国土地理院の標高タイルです。ワールドを配るときは出典を示してください（ワールドの中にも出ます）。
 
 自分の資料では:
 

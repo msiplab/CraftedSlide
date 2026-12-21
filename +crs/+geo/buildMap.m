@@ -9,14 +9,15 @@ function G = buildMap(M, R, cols, rows)
 %   広場のまわりの地面は、歩いて出入りできるよう 1 ブロックずつの坂にする。
 %
 %   @at に room= があるスライドは、地点を建物 (place) の入口 (side の向き、既定 east) に置き、広場の真ん中に入口の NPC を置く。
-%   入口の NPC と話すと、建物の中の部屋 (地図の下に作る、閉じた部屋。北の壁にスライドの板) へ入る。
-%   @at に room= だけ (place・lat・lon が無い) のスライドは、前の建物の続きの部屋 (同じ建物の中。ボタンで移る)。
-%   続きの部屋は、建物の最初の部屋の下に重ねて作る (人には見えない)。
-%
+%   入口の NPC と話すと、建物の中 (地図の下に作る、閉じた部屋) へ入る。
+%   @at に room= だけ (place・lat・lon が無い) のスライドは、前の建物の続き (同じ建物の中)。
+%   建物の中では、同じ room= のスライドを 1 つの部屋 (広間) の北の壁に左から順に並べ、それぞれの板の左前に人を置く。
+%   部屋は room= の出てくる順に東へ並べ、隣の部屋とは東の壁の入口でつなぐ (歩いて移る。ボタンで飛ばない)。
+%   ほかの建物の部屋の並びと重なるときは、下の段に作る。
 %   G.nodes(k): name・c (中心の [x z])・g (床の y)・spawn・look・npc・board・fenced・ring ([x y z] の列)・
 %               room (部屋の名前、"" = 外の地点)・door (入口の npc・spawn・look。外の地点・続きの部屋は [])・
-%               base (建物の最初の部屋の地点の番号。続きの部屋はその建物の最初の部屋、ほかは自分)
-%               (部屋のある地点の spawn・look・npc・board は、部屋の中のもの)
+%               base (建物の最初のスライドの番号。建物の続きのスライドはその番号、ほかは自分)
+%               (建物の中のスライドの spawn・look・npc・board は、部屋の中のもの)
 %   G.terrain : 地形の命令 (string の列)、G.plaza : 広場・板・NPC の命令、G.open{k} : 柵を消す命令
 %   G.areas   : ticking area ([x1 y1 z1 x2 y2 z2] の行。1 つ 100 チャンクまで)
 %   G.top     : いちばん高いブロックの y
@@ -25,7 +26,7 @@ n = numel(R);
 nx = M.size(1); nz = M.size(2);
 ground = M.ground; surf = M.surf; bid = M.bid;
 half = 6; margin = 10;
-Wr = cols + 4; Dr = 11; Hr = rows + 4;                  % 建物の中の部屋の内側の大きさ (部屋のワールドと同じ)
+Dr = 11; Hr = rows + 4;                                 % 建物の中の部屋の奥行き・高さ (部屋のワールドと同じ)
 % --- 地点の場所 ---
 free = bid == 0;
 [I, J] = ndgrid(1:nx, 1:nz);
@@ -97,14 +98,11 @@ for k = 1:n
 end
 lo = min(ground(:)) - 3;                               % 地形のいちばん下
 roomY = lo - Hr - 6;                                    % 建物の中の部屋は地図の下に (見えない所)
-step = Hr + 8;                                          % 続きの部屋は下へ重ねる (板・NPC を探す範囲が重ならない間隔)
-level = zeros(1, n); yMin = roomY;
+step = Hr + 8;                                          % 建物の部屋の並びが重なるときは下へずらす
+yMin = roomY;
 for k = 1:n
     c = nodes(k).c; g = nodes(k).g; x = c(1) - 1; z = c(2) - 1;      % 格子の番号 → ワールドの座標 (0 から)
-    if nodes(k).base ~= k                                % 続きの部屋: 最初の部屋の真下に
-        b = nodes(k).base; level(b) = level(b) + 1;
-        [plaza, nodes(k)] = makeRoom(plaza, nodes(k), x, z, roomY - step * level(b), Wr, Dr, Hr, cols, rows);
-        yMin = min(yMin, roomY - step * level(b));
+    if nodes(k).base ~= k                                % 建物の続きのスライド: 部屋は建物ごとにまとめて作る (下)
         nodes(k).fenced = false; nodes(k).ring = zeros(0, 3); open{k} = strings(0, 1);
         continue
     end
@@ -126,7 +124,6 @@ for k = 1:n
         plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", p2(1), g + 1, p2(2), p2(1), g + 4, p2(2)); %#ok<AGROW>
         plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d sea_lantern", min(p1(1), p2(1)), g + 5, min(p1(2), p2(2)), max(p1(1), p2(1)), g + 5, max(p1(2), p2(2))); %#ok<AGROW>
         nodes(k).door = struct(npc=[x + v(1), g + 1, z + v(2)], spawn=[x - 3 * v(1), g + 1, z - 3 * v(2)], look=[x + v(1), g + 2, z + v(2)]);
-        [plaza, nodes(k)] = makeRoom(plaza, nodes(k), x, z, roomY, Wr, Dr, Hr, cols, rows);
     end
     nodes(k).fenced = k ~= 1 && target(k);
     [rx, rz] = find(max(abs(I - c(1)), abs(J - c(2))) == half);
@@ -137,6 +134,45 @@ for k = 1:n
     else
         open{k} = strings(0, 1);
     end
+end
+% --- 建物の中: 同じ名前の部屋のスライドは 1 つの部屋 (広間) の北の壁に並べ、部屋は東へ並べて入口でつなぐ (歩いて移る) ---
+placed = zeros(0, 5);                                   % [x1 z1 x2 z2 段] 作った部屋の並び
+for b = find([nodes.base] == 1:n & strlength([nodes.room]) > 0)
+    ks = find([nodes.base] == b);
+    names = unique([nodes(ks).room], "stable");
+    m = arrayfun(@(r) nnz([nodes(ks).room] == r), names);
+    Ws = m * (cols + 4) + 1;                            % 部屋ごとの内側の幅
+    Wt = sum(Ws + 1) + 1;                               % 並び全体の外側の幅 (壁は隣と共有)
+    x = nodes(b).c(1) - 1; z = nodes(b).c(2) - 1;
+    x0 = min(max(x - floor(Wt / 2), 1), nx - 2 - Wt); z0 = min(max(z - floor((Dr + 2) / 2), 1), nz - 3 - Dr);
+    if x0 < 1, error("crs:map", "建物「%s」の部屋の並び (幅 %d) が地図に入りません", nodes(b).name, Wt); end
+    j = 0;                                              % 段: ほかの建物の並びと重なるなら下へ
+    while any(placed(:, 5) == j & placed(:, 1) <= x0 + Wt + 1 & placed(:, 3) >= x0 - 1 & placed(:, 2) <= z0 + Dr + 2 & placed(:, 4) >= z0 - 1)
+        j = j + 1;
+    end
+    placed(end+1, :) = [x0, z0, x0 + Wt, z0 + Dr + 1, j]; %#ok<AGROW>
+    y0 = roomY - step * j; yMin = min(yMin, y0);
+    if y0 < -60, error("crs:map", "建物の部屋を置く深さが足りません (y %d)。建物を減らすか、地図を小さくしてください", y0); end
+    xa = x0; doors = strings(0, 1);
+    for r = 1:numel(names)
+        W = Ws(r);
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks hollow", xa, y0, z0, xa + W + 1, y0 + Hr + 1, z0 + Dr + 1); %#ok<AGROW>
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d smooth_stone", xa + 1, y0, z0 + 1, xa + W, y0, z0 + Dr); %#ok<AGROW>
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d sea_lantern", xa + 2, y0 + Hr + 1, z0 + 2, xa + W - 1, y0 + Hr + 1, z0 + 2); %#ok<AGROW>
+        kr = ks([nodes(ks).room] == names(r));
+        for i = 1:numel(kr)
+            bx1 = xa + 3 + (i - 1) * (cols + 4); k = kr(i);
+            nodes(k).board = [bx1, y0 + 2, z0, bx1 + cols - 1, y0 + rows + 1, z0];
+            nodes(k).npc = [bx1 - 2, y0 + 1, z0 + 3];          % 板の左前
+            nodes(k).spawn = [bx1 + floor(cols / 2), y0 + 1, z0 + Dr - 1];
+            nodes(k).look = [bx1 + floor(cols / 2), y0 + 2 + floor(rows / 2), z0];
+        end
+        if r < numel(names)                             % 次の部屋への入口 (東の壁の南寄り、幅 2・高さ 3)
+            doors(end+1, 1) = sprintf("fill %d %d %d %d %d %d air", xa + W + 1, y0 + 1, z0 + Dr - 2, xa + W + 1, y0 + 3, z0 + Dr - 1); %#ok<AGROW>
+        end
+        xa = xa + W + 1;
+    end
+    plaza = [plaza; doors]; %#ok<AGROW>
 end
 % --- 地形 ---
 blk = ["grass_block", "gray_concrete", "grass_path", "stone", "water", "smooth_stone"];   % 統合版の名前 (dirt_path は Java 版の名前で、統合版 1.26.30 には無い)
@@ -170,18 +206,6 @@ for z0 = -16:per * 16:nz                                % チャンクの境目�
 end
 if size(areas, 1) > 9, error("crs:map", "地図が広すぎます (ticking area が %d 個。10 個まで)", size(areas, 1)); end
 G = struct(nodes=nodes, terrain=T, plaza=plaza, open={open}, areas=areas, top=top, ground=ground, surf=surf);
-end
-
-function [plaza, nd] = makeRoom(plaza, nd, x, z, y0, Wr, Dr, Hr, cols, rows)
-% 建物の中の部屋 (部屋のワールドと同じ作り): 外側 (Wr+2)×(Hr+2)×(Dr+2)、北の壁にスライド。(x, z) が真ん中
-x0 = x - floor((Wr + 2) / 2); z0 = z - floor((Dr + 2) / 2);
-plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks hollow", x0, y0, z0, x0 + Wr + 1, y0 + Hr + 1, z0 + Dr + 1);
-plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d smooth_stone", x0 + 1, y0, z0 + 1, x0 + Wr, y0, z0 + Dr);
-plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d sea_lantern", x0 + 2, y0 + Hr + 1, z0 + 2, x0 + Wr - 1, y0 + Hr + 1, z0 + 2);
-nd.board = [x0 + 3, y0 + 2, z0, x0 + 2 + cols, y0 + rows + 1, z0];
-nd.npc = [x0 + 2, y0 + 1, z0 + 5];
-nd.spawn = [x0 + 1 + floor(Wr / 2), y0 + 1, z0 + Dr - 1];
-nd.look = [x0 + 2 + ceil(cols / 2), y0 + 2 + floor(rows / 2), z0];
 end
 
 function tf = isInner(a)

@@ -30,14 +30,19 @@ if strlength(title) == 0, [~, title] = fileparts(cfg.scriptFile); end
 name = opts.Name; if strlength(name) == 0, name = title; end
 
 % --- スライドの絵: ページの縦横比から縦のブロックの数を決め、その大きさで画像にする ---
-pinfo = pdfinfo(cfg.pdfFile);
-n = pinfo.NumPages;
+pdfs = string(cfg.pdfFile);                              % PDF は 1 つか、いくつか (ページを順につなぐ)
+pinfo = pdfinfo(pdfs(1));
 ps = pinfo.PageSize(1, :);
 cols = cfg.slideCols; rows = max(1, round(cols * ps(4) / ps(3)));
 px = cfg.tilePixels;
 work = fullfile(outDir, "work");
 c2 = cfg; c2.width = cols * px; c2.height = rows * px;
-imgs = slc.pdfToImages(cfg.pdfFile, fullfile(work, "slides"), c2);
+imgs = strings(0, 1);
+for i = 1:numel(pdfs)
+    sub = "slides"; if i > 1, sub = sprintf("slides%d", i); end
+    imgs = [imgs; reshape(string(slc.pdfToImages(pdfs(i), fullfile(work, sub), c2)), [], 1)]; %#ok<AGROW>
+end
+n = numel(imgs);
 pages = getf(cfg, "pages", []);                         % 使うページ (台本のスライド k = PDF の pages(k) ページ。同じページを何度使ってもよい)
 if ~isempty(pages)
     if any(pages < 1 | pages > n | pages ~= round(pages)), error("crs:pages", "cfg.pages は 1〜%d のページの番号にしてください", n); end
@@ -92,12 +97,15 @@ writeJson(fullfile(rp, "manifest.json"), struct(format_version=2, ...
 writeJson(fullfile(wd, "world_behavior_packs.json"), {struct(pack_id=id.bp, version=ver)});
 writeJson(fullfile(wd, "world_resource_packs.json"), {struct(pack_id=id.rp, version=ver)});
 
-% --- 話すキャラクターの姿: ミッピー (独自のエンティティ crs:mippy) か標準の NPC ---
-ent = "npc";
+% --- 話すキャラクターの姿: ミッピー (独自のエンティティ crs:mippy) は最初・問題・最後のスライド、ほかは標準の NPC (ガイド) ---
+ents = repmat("npc", 1, n); names = repmat(string(cfg.npcName), 1, n);
 if string(getf(cfg, "npcModel", "mippy")) == "mippy"
-    ent = "crs:mippy";
+    main = false(1, n); main(1) = true;
+    for k = 1:n, main(k) = main(k) || ~isempty(R(k).quiz) || (R(k).next <= 0 && isempty(R(k).quiz)); end
+    ents(main) = "crs:mippy"; names(~main) = L_("guide");
     writeMippy(bp, rp);
 end
+ent = "crs:mippy";
 nameArg = " " + jsonencode(string(cfg.npcName));          % summon の名札 (引用符つき)
 
 % --- タイル: 独自のブロックと絵 ---
@@ -123,7 +131,7 @@ for k = 1:n
 end
 writeJson(fullfile(rp, "textures", "terrain_texture.json"), struct(resource_pack_name="crs", texture_name="atlas.terrain", ...
     padding=8, num_mip_levels=4, texture_data=tex));
-if ent ~= "npc", lang(end+1) = "entity." + ent + ".name=" + string(cfg.npcName); end   % 名前 (名札が無いときの既定)
+if any(ents == ent), lang(end+1) = "entity." + ent + ".name=" + string(cfg.npcName); end   % 名前 (名札が無いときの既定)
 writelines(lang, fullfile(rp, "texts", "en_US.lang"), Encoding="UTF-8");
 writelines(lang, fullfile(rp, "texts", "ja_JP.lang"), Encoding="UTF-8");
 
@@ -154,7 +162,7 @@ writeJson(fullfile(rp, "sounds", "sound_definitions.json"), sd, ["""crs_s", """c
 
 % --- NPC の会話 ---
 scenes = {};
-if layout == "map", scenes = mapScenes(R, G, Mp, texts, hasVoice, cfg, L_); end
+if layout == "map", scenes = mapScenes(R, G, Mp, texts, hasVoice, names, L_); end
 tp = @(t) tpCmd(rooms, t);
 for k = 1:n * (layout ~= "map")
     body = texts(k);
@@ -171,7 +179,7 @@ for k = 1:n * (layout ~= "map")
         btn{end+1} = button(L_("restart"), tp(1));
     end
     if hasVoice(k), btn{end+1} = button(L_("again"), open); end
-    scenes{end+1} = scene(sprintf("crs_s%d", k), cfg.npcName, body, open, btn); %#ok<AGROW>
+    scenes{end+1} = scene(sprintf("crs_s%d", k), names(k), body, open, btn); %#ok<AGROW>
     q = R(k).quiz;
     if isempty(q), continue; end
     qb = {};
@@ -183,14 +191,14 @@ for k = 1:n * (layout ~= "map")
         end
         qb{end+1} = button(q.choices(i), cmds); %#ok<AGROW>
     end
-    scenes{end+1} = scene(sprintf("crs_q%d", k), cfg.npcName, q.q, {}, qb); %#ok<AGROW>
+    scenes{end+1} = scene(sprintf("crs_q%d", k), names(k), q.q, {}, qb); %#ok<AGROW>
 end
 dlg = struct(format_version="1.17", mc_dialogue=struct(scenes={scenes}));
 writeJson(fullfile(bp, "dialogue", "crs.diag.json"), dlg);
 
 % --- 部屋を作る関数 ---
 if layout == "map"
-    mapFunctions(bp, G, rooms, Mp.attribution, ent, nameArg);
+    mapFunctions(bp, G, rooms, Mp.attribution, ents, nameArg);
     area = G.areas;
 else
 xs = [rooms.x0]; zs = [rooms.z0];
@@ -215,8 +223,8 @@ for k = 1:n
             b(end+1) = sprintf("setblock %d %d %d crs:s%d_%d_%d", x0 + 2 + cc, y0 + rows - rr + 2, z0, k, rr, cc); %#ok<AGROW>
         end
     end
-    b(end+1) = summonCmd(ent, r.npc, nameArg); %#ok<AGROW>
-    b(end+1) = sprintf("tag @e[type=%s,x=%d,y=%d,z=%d,r=1] add crs_npc%d", ent, r.npc, k); %#ok<AGROW>
+    b(end+1) = summonCmd(ents(k), r.npc, nameArg); %#ok<AGROW>
+    b(end+1) = sprintf("tag @e[type=%s,x=%d,y=%d,z=%d,r=1] add crs_npc%d", ents(k), r.npc, k); %#ok<AGROW>
     b(end+1) = sprintf("dialogue change @e[tag=crs_npc%d] crs_s%d", k, k); %#ok<AGROW>
 end
 b(end+1) = sprintf("setworldspawn %d %d %d", rooms(1).spawn);
@@ -249,7 +257,7 @@ info = struct(rooms=rooms, routes=R, msgs=msgs, worldDir=wd, rows=rows, cols=col
     layout=layout, map=G);
 end
 
-function scenes = mapScenes(R, G, Mp, texts, hasVoice, cfg, L_)
+function scenes = mapScenes(R, G, Mp, texts, hasVoice, names, L_)
 % 地図のワールドの会話: ボタンで移らず、行き先の柵を開け、ヒント (方角・距離・座標) を出す。
 % 同じ建物の中の部屋へは、ボタンでその部屋へ移る
 n = numel(R); scenes = {};
@@ -268,7 +276,7 @@ for k = 1:n
         btn{end+1} = button(L_("toFirst"), {sprintf("/tp @initiator %d %d %d facing %d %d %d", G.nodes(1).spawn, G.nodes(1).look)}); %#ok<AGROW>
     end
     if hasVoice(k), btn{end+1} = button(L_("again"), open); end %#ok<AGROW>
-    scenes{end+1} = scene(sprintf("crs_s%d", k), cfg.npcName, body, open, btn); %#ok<AGROW>
+    scenes{end+1} = scene(sprintf("crs_s%d", k), names(k), body, open, btn); %#ok<AGROW>
     q = R(k).quiz;
     dests = [];
     if ~isempty(q)
@@ -278,7 +286,7 @@ for k = 1:n
             qb{end+1} = button(q.choices(i), goMap(R, G, Mp, k, t, ttl, L_)); %#ok<AGROW>
             dests(end+1) = t; %#ok<AGROW>
         end
-        scenes{end+1} = scene(sprintf("crs_q%d", k), cfg.npcName, q.q, {}, qb); %#ok<AGROW>
+        scenes{end+1} = scene(sprintf("crs_q%d", k), names(k), q.q, {}, qb); %#ok<AGROW>
     elseif R(k).next > 0
         dests = R(k).next;
     end
@@ -297,7 +305,7 @@ for k = 1:n
         hb = {};
         if ~isempty(q), hb{end+1} = button(L_("quizAgain"), {sprintf("/dialogue open @e[tag=crs_npc%d] @initiator crs_q%d", k, k)}); end %#ok<AGROW>
         hb{end+1} = button(L_("firstTalk"), {sprintf("/dialogue open @e[tag=crs_npc%d] @initiator crs_s%d", k, k)}); %#ok<AGROW>
-        scenes{end+1} = scene(sprintf("crs_h%d_%d", k, t), cfg.npcName, hintText(R, G, Mp, k, t, L_), {}, hb); %#ok<AGROW>
+        scenes{end+1} = scene(sprintf("crs_h%d_%d", k, t), names(k), hintText(R, G, Mp, k, t, L_), {}, hb); %#ok<AGROW>
     end
 end
 end
@@ -310,9 +318,15 @@ if strlength(ttl) > 0, c{end+1} = "/title @initiator title " + ttl; end
 if t == 0, c = [c, {"/title @initiator subtitle " + L_("clear"), "/playsound random.levelup @initiator"}]; return; end
 if t == k, c{end+1} = "/title @initiator subtitle " + L_("thinkAgain"); return; end
 nt = G.nodes(t);
-if nt.base == G.nodes(k).base                           % 同じ建物の中: 部屋から部屋へ
-    c{end+1} = sprintf("/tp @initiator %d %d %d facing %d %d %d", nt.spawn, nt.look);
-    if strlength(ttl) > 0, c{end+1} = "/title @initiator subtitle " + nt.room; else, c{end+1} = "/title @initiator title " + nt.room; end
+if nt.base == G.nodes(k).base                           % 同じ建物の中: 歩いて移る (行き先の向きを出す)
+    nk = G.nodes(k); right = nt.board(1) > nk.board(1);
+    if nt.room == nk.room
+        if right, w = L_("walkRight"); else, w = L_("walkLeft"); end
+    elseif right, w = L_("walkRoom", nt.room);
+    else, w = L_("walkRoomLeft", nt.room);
+    end
+    if strlength(ttl) > 0, c{end+1} = "/title @initiator subtitle " + w; else, c{end+1} = "/title @initiator actionbar " + w; end
+    c{end+1} = sprintf("/scoreboard players set goto crs %d", t);   % 行き先の印 (ゲームでは何もしない。プレビューが行き先を知るため)
     return
 end
 if G.nodes(nt.base).fenced, c{end+1} = sprintf("/function crs/open_%d", nt.base); end
@@ -354,7 +368,7 @@ for k = 1:numel(R)
 end
 end
 
-function mapFunctions(bp, G, rooms, attribution, ent, nameArg)
+function mapFunctions(bp, G, rooms, attribution, ents, nameArg)
 % 地図のワールドの関数: init (ticking area) → 40 tick 後から 1 tick に 1 つずつ地形 (t1, t2, …) → build (広場・NPC)
 fd = fullfile(bp, "functions", "crs");
 chunk = 400;
@@ -387,8 +401,8 @@ for k = 1:numel(G.nodes)
             b(end+1) = sprintf("setblock %d %d %d crs:s%d_%d_%d", nd.board(1) + cc - 1, nd.board(5) - rr + 1, nd.board(3), k, rr, cc); %#ok<AGROW>
         end
     end
-    b(end+1) = summonCmd(ent, nd.npc, nameArg); %#ok<AGROW>
-    b(end+1) = sprintf("tag @e[type=%s,x=%d,y=%d,z=%d,r=1] add crs_npc%d", ent, nd.npc, k); %#ok<AGROW>
+    b(end+1) = summonCmd(ents(k), nd.npc, nameArg); %#ok<AGROW>
+    b(end+1) = sprintf("tag @e[type=%s,x=%d,y=%d,z=%d,r=1] add crs_npc%d", ents(k), nd.npc, k); %#ok<AGROW>
     if nd.base ~= k                                     % 建物の続きの部屋 (プレビューが建物を知るため)
         b(end+1) = sprintf("tag @e[tag=crs_npc%d] add crs_in%d", k, nd.base); %#ok<AGROW>
     end

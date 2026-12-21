@@ -894,6 +894,7 @@ classdef World < handle
                         obj.Player = obj.Rooms(k).arrive;
                         nT = numel(obj.Titles); nC = numel(obj.Chat); nP = numel(obj.Played); sc0 = obj.Npcs(me).scene; p0 = obj.Player.pos;
                         obj.OpenScene = "";
+                        if isKey(obj.Scores, "goto|crs"), obj.Scores = remove(obj.Scores, "goto|crs"); end
                         for c = b.cmds(:)', obj.exec(c, where); end
                         parts = strings(1, 0); to = 0; isTp = false;
                         for t = obj.Titles(nT + 1:end)', parts(end+1) = "「" + extractAfter(t, ": ") + "」"; end %#ok<AGROW>
@@ -917,6 +918,13 @@ classdef World < handle
                             else, parts(end+1) = "地点の外へ"; obj.issue("エラー", where, "移る先が地点の近くではありません"); %#ok<AGROW>
                             end
                         end
+                        if to == 0 && isKey(obj.Scores, "goto|crs")       % 建物の中の行き先の印 (歩いて移る)
+                            kk = "crs_npc" + obj.Scores("goto|crs");
+                            j = find(arrayfun(@(r) any(obj.Npcs(r.npc).tags == kk), obj.Rooms), 1);
+                            if isempty(j), obj.issue("エラー", where, "行き先の印の地点 (" + kk + ") がありません");
+                            else, to = j; parts(end+1) = sprintf("建物の中を歩いて地点 %d へ", j); %#ok<AGROW>
+                            end
+                        end
                         if numel(obj.Chat) > nC, parts(end+1) = "ヒント"; end %#ok<AGROW>
                         for t = obj.Played(nP + 1:end)', parts(end+1) = "音 " + t; end %#ok<AGROW>
                         if strlength(obj.OpenScene) > 0, parts(end+1) = "場面 " + obj.OpenScene + " を開く"; tags(end+1) = obj.OpenScene; end %#ok<AGROW>
@@ -937,7 +945,7 @@ classdef World < handle
                     into = vertcat(B(sel).opened);
                     G = base; G(into) = 1; G(b.opened) = 1;
                     goal = obj.boardPose(b.to); goal = goal.pos;                      % 行き先の板の正面 (広場の中。建物の地点は入口の NPC)
-                    if obj.Rooms(b.to).door > 0, goal = obj.Npcs(obj.Rooms(b.to).door).pos; end
+                    if obj.Rooms(b.to).door > 0 && obj.Rooms(b.to).base ~= bk, goal = obj.Npcs(obj.Rooms(b.to).door).pos; end
                     [ok, len] = obj.walk(G, b.from, goal);
                     where = "場面 " + b.tag + " の［" + b.name + "］";
                     if ok
@@ -966,6 +974,12 @@ classdef World < handle
             sub = obj.Grid(lo(1):hi(1), lo(2):hi(2), lo(3):hi(3));
             [x, y, z] = ind2sub(size(sub), find(ismember(sub, cust)));
             if isempty(x), return; end
+            if numel(x) > 1                                                    % 板がいくつか (建物の広間): NPC にいちばん近い板だけ
+                lab = bwlabeln(ismember(sub, cust), 26);
+                d = (x + lo(1) - 1 + obj.Origin(1) - 1 - n.pos(1)) .^ 2 + (z + lo(3) - 1 + obj.Origin(3) - 1 - n.pos(3)) .^ 2;
+                [~, i] = min(d); keep = lab(sub2ind(size(sub), x, y, z)) == lab(x(i), y(i), z(i));
+                x = x(keep); y = y(keep); z = z(keep);
+            end
             P = [x y z] + lo - 1 + obj.Origin - 1;
             board = [min(P, [], 1), max(P, [], 1)];
             c = (board(1:3) + board(4:6)) / 2 + 0.5;
