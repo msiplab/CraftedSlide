@@ -4,15 +4,17 @@ function [S, T] = readScript(file, nSlides, workDir)
 %   [S, T] = crs.readScript("talk.md", nSlides, workDir)
 %
 %   S : slc.readScript の table (slide・text・textEn・rate・…)
-%   T : table (slide, kind, pos, args)。kind は quiz / branch / goto / say
+%   T : table (slide, kind, pos, args)。kind は quiz / branch / goto / say / at / hint / art
 %   書き方は AnimatedSlide と同じ (# slide N の見出しの下にセリフ、@ 行は 1 行に 1 つ):
 %     @quiz id=q1 q="1+1 は？" choices="1|2|3" answer=2
 %     @branch on=q1 correct=next wrong=slide:4
+%     @branch on=q1 c1=slide:5 c2=slide:6 c3=slide:7   … 選択肢ごとの行き先 (その場で正解・不正解を出さない)
 %     @goto slide:2 [when=q1.wrong]          … 行き先: next / slide:N / end
 %     @say …                                 … キャラクターがセリフの後に言う一言
 %     @at place="中央図書館" | lat=37.86 lon=138.94   … 地図のワールドで、このスライドの地点 (cfg.layout = "map")
 %       (name="正門" で地点の名前、room="MSIPLab" side=east で建物の東の入口から中の部屋へ入る地点に)
 %     @hint "工学部の前の道を北へ"            … 地図のワールドで、この地点へ向かう人へのヒント
+%     @art home                              … 飾りの絵 (cfg.artDir の home.png か home_featured.png)
 %   @ 行を抜いた残りを workDir/script_filtered.md に書いて slc.readScript に渡す
 %   (slc.readScript は知らない @ 行をセリフの本文に入れるため)。
 
@@ -21,7 +23,7 @@ arguments
     nSlides (1, 1) double
     workDir (1, 1) string = tempdir
 end
-kinds = ["quiz", "branch", "goto", "say", "at", "hint"];
+kinds = ["quiz", "branch", "goto", "say", "at", "hint", "art"];
 lines = splitlines(slc.readText(file));
 keep = true(size(lines));
 k = 0;

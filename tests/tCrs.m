@@ -256,13 +256,13 @@ classdef tCrs < matlab.unittest.TestCase
             tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
             makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(false));      % 5 ページの PDF を作るため
             md = fullfile(tc.Dir, "inner.md");
-            writelines(["# slide 1", "Welcome.", "@at place=""新大中門"" name=""Main Gate""", "", ...
+            writelines(["# slide 1", "Welcome.", "@at place=""新大中門"" name=""Main Gate""", "@art home", "", ...
                 "# slide 2", "Floor one.", "@at place=""中央図書館"" name=""Library"" room=""1F""", "", ...
                 "# slide 3", "Floor two. A quiz.", "@at room=""2F""", ...
-                "@quiz id=q1 q=""2+2?"" choices=""4|5"" answer=1", "@branch on=q1 correct=slide:5 wrong=slide:4", "", ...
+                "@quiz id=q1 q=""2+2?"" choices=""4|5"" answer=1", "@branch on=q1 c1=slide:5 c2=slide:4", "", ...
                 "# slide 4", "Detour.", "@at place=""教育学部棟"" name=""Education""", "@goto slide:5", "", ...
                 "# slide 5", "The lab.", "@at place=""工学部　A棟"" name=""Bldg A"" room=""Lab""", "", ...
-                "# slide 6", "The end.", "@at room=""Lab"""], md, Encoding="UTF-8");
+                "# slide 6", "The end.", "@at room=""Lab""", "@art home"], md, Encoding="UTF-8");
             cfg = crs.defaultConfig();
             cfg.pdfFile = fullfile(tc.Dir, "mapdemo.pdf"); cfg.scriptFile = md; cfg.title = "inner";
             cfg.layout = "map"; cfg.mapSize = [200 80]; cfg.speech = false; cfg.language = "en";
@@ -286,7 +286,16 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyEqual(to(2, "Next"), 3, "英語のボタン");
             tc.verifyTrue(contains(R.Action(R.Room == 2 & R.Button == "Next"), ["建物の中を歩いて地点 3 へ", "歩いて"]), "隣の部屋へは歩く (飛ばない)");
             tc.verifyTrue(contains(R.Action(R.Room == 5 & R.Button == "Next"), "建物の中を歩いて地点 6 へ"), "広間の右の板へ歩く");
-            tc.verifyEqual([to(3, "4"), to(3, "5")], [5 4]);
+            tc.verifyEqual([to(3, "4"), to(3, "5")], [5 4], "選択肢ごとの行き先 (@branch c1= c2=)");
+            tc.verifyEqual(info.routes(3).dest, [5 4]); tc.verifyFalse(info.routes(3).reveal);
+            tc.verifyTrue(contains(R.Action(R.Room == 3 & R.Button == "4"), "You chose: 4") && ~any(contains(R.Action, "Correct!")), ...
+                "選択肢ごとの行き先では、答えたその場で正解・不正解を出さない");
+            build = readlines(fullfile(info.worldDir, "behavior_packs", "crs_bp", "functions", "crs", "build.mcfunction"));
+            a = G.nodes(1).art; b1 = G.nodes(1).board; tc.verifyEqual(a.topLeft, [b1(1) + floor(info.cols / 2) - 4, b1(5) + 5, b1(3)], "外の地点の絵は板の上");
+            tc.verifyEqual(nnz(startsWith(build, "setblock") & contains(build, "crs:a1_")), 36, "飾りの絵は 9×4 ブロック");
+            tc.verifyTrue(any(build == sprintf("setblock %d %d %d crs:a1_1_1", a.topLeft)));
+            a6 = G.nodes(6).art; tc.verifyEqual(a6.right, [-1 0], "部屋の絵は南の壁 (北を向いて読める)");
+            tc.verifyTrue(isfile(fullfile(info.worldDir, "resource_packs", "crs_rp", "textures", "blocks", "crs_a6_4_9.png")));
             tc.verifyTrue(all(contains(R.Action(R.Room == 3 & ismember(R.Button, ["4" "5"])), ["建物の外へ出る", "歩いて"])), "外へ出て歩く");
             tc.verifyFalse(any(contains(R.Action, "行けない")));
             tc.verifyEqual(to(5, "Enter Lab"), 5);

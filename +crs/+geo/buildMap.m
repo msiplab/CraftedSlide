@@ -30,7 +30,7 @@ Dr = 11; Hr = rows + 4;                                 % 建物の中の部屋�
 % --- 地点の場所 ---
 free = bid == 0;
 [I, J] = ndgrid(1:nx, 1:nz);
-nodes = struct("name", {}, "c", {}, "g", {}, "spawn", {}, "look", {}, "npc", {}, "fenced", {}, "ring", {}, "board", {}, "room", {}, "door", {}, "base", {});
+nodes = struct("name", {}, "c", {}, "g", {}, "spawn", {}, "look", {}, "npc", {}, "fenced", {}, "ring", {}, "board", {}, "room", {}, "door", {}, "base", {}, "art", {});
 taken = zeros(0, 2);
 isBldg = false(1, n);                                   % 建物の中の部屋 (最初の部屋と続きの部屋)
 for k = 1:n
@@ -91,7 +91,7 @@ end
 plaza = strings(0, 1); open = cell(1, n);
 target = false(1, n);
 for k = 1:n
-    t = [R(k).next, R(k).correct, R(k).wrong]; t = t(t > 0 & t ~= k);
+    t = [R(k).next, R(k).correct, R(k).wrong, R(k).dest]; t = t(t > 0 & t ~= k);
     if isempty(R(k).quiz), t = R(k).next; t = t(t > 0 & t ~= k); end
     t = t([nodes(t).base] ~= nodes(k).base);            % 同じ建物の中の行き先は柵が要らない
     target([nodes(t).base]) = true;
@@ -113,6 +113,7 @@ for k = 1:n
         plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", bx1 - 1, g + 1, bz, bx2 + 1, g + rows + 2, bz); %#ok<AGROW>
         nodes(k).board = [bx1, g + 2, bz, bx2, g + rows + 1, bz];
         nodes(k).npc = [x - 5, g + 1, z - 2];                      % 板の左前 (人の正面を塞がない。広場の柵は ±6)
+        nodes(k).art = artAt(R(k).art, [x - 4, g + rows + 6, bz], [1 0]);   % 飾りの絵: 板の上 (南を向く)
         nodes(k).spawn = [x, g + 1, z + 3];
         nodes(k).look = [x, g + 2 + floor(rows / 2), bz];
     else
@@ -124,6 +125,8 @@ for k = 1:n
         plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", p2(1), g + 1, p2(2), p2(1), g + 4, p2(2)); %#ok<AGROW>
         plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d sea_lantern", min(p1(1), p2(1)), g + 5, min(p1(2), p2(2)), max(p1(1), p2(1)), g + 5, max(p1(2), p2(2))); %#ok<AGROW>
         nodes(k).door = struct(npc=[x + v(1), g + 1, z + v(2)], spawn=[x - 3 * v(1), g + 1, z - 3 * v(2)], look=[x + v(1), g + 2, z + v(2)]);
+        rt = [-v(2), v(1)]; gc = [x z] + v * (half - 1);             % 飾りの絵: 門の上 (建物へ向かう人の正面)
+        nodes(k).art = artAt(R(k).art, [gc(1) - 4 * rt(1), g + 9, gc(2) - 4 * rt(2)], rt);
     end
     nodes(k).fenced = k ~= 1 && target(k);
     [rx, rz] = find(max(abs(I - c(1)), abs(J - c(2))) == half);
@@ -166,6 +169,9 @@ for b = find([nodes.base] == 1:n & strlength([nodes.room]) > 0)
             nodes(k).npc = [bx1 - 2, y0 + 1, z0 + 3];          % 板の左前
             nodes(k).spawn = [bx1 + floor(cols / 2), y0 + 1, z0 + Dr - 1];
             nodes(k).look = [bx1 + floor(cols / 2), y0 + 2 + floor(rows / 2), z0];
+            if k ~= b                                   % 飾りの絵: 南の壁 (この板の向かい。建物の最初のスライドの絵は門の上)
+                nodes(k).art = artAt(R(k).art, [bx1 + floor(cols / 2) + 4, y0 + 6, z0 + Dr + 1], [-1 0]);
+            end
         end
         if r < numel(names)                             % 次の部屋への入口 (東の壁の南寄り、幅 2・高さ 3)
             doors(end+1, 1) = sprintf("fill %d %d %d %d %d %d air", xa + W + 1, y0 + 1, z0 + Dr - 2, xa + W + 1, y0 + 3, z0 + Dr - 1); %#ok<AGROW>
@@ -206,6 +212,12 @@ for z0 = -16:per * 16:nz                                % チャンクの境目�
 end
 if size(areas, 1) > 9, error("crs:map", "地図が広すぎます (ticking area が %d 個。10 個まで)", size(areas, 1)); end
 G = struct(nodes=nodes, terrain=T, plaza=plaza, open={open}, areas=areas, top=top, ground=ground, surf=surf);
+end
+
+function a = artAt(name, topLeft, right)
+% 飾りの絵 (横 9・縦 4 ブロック) の置き場所: 左上のブロック [x y z] と、見る人の右の向き [dx dz]
+a = [];
+if strlength(name) > 0, a = struct(name=name, topLeft=topLeft, right=right); end
 end
 
 function tf = isInner(a)

@@ -37,7 +37,7 @@ tests/MockGame         … テスト用のゲームの役 (tcpclient の WebSock
 resources/template/level.dat … 公式サーバー 1.26.30.5 が作った level.dat (名前・出現地点・ゲームモードなどを書き換えて使う)
 samples/demo/makeDemo   … 見本 (4:3 の 4 枚・クイズ 2 問・分岐)
 samples/mapdemo/makeMapDemo … 地図の見本 (五十嵐キャンパスの正門 → 工学部 A棟の MSIPLab。480×160・地点 5 つ・@at と @hint・建物の中の部屋)
-samples/atip03/makeAtip03 … 試作: 画像処理特論 (AtipSlides) 第 3 回。地図 + 建物の中の解説の広間・クイズの部屋、28 地点、Language="ja"/"en"、PDF 2 つ (ハンドアウト + クイズ集) と cfg.pages、dict.csv
+samples/atip03/makeAtip03 … 試作: 画像処理特論 (AtipSlides) 第 3 回。地図 + 建物の中の解説の広間・クイズの部屋、答えごとの行き先、32 地点、@art 23 枚、Language="ja"/"en"、PDF 2 つ (ハンドアウト + クイズ集) と cfg.pages、dict.csv
 samples/atipquiz/makeAtipQuiz … クイズ集 (全部の回のクイズだけ、atip-quiz-ja/en.pdf と .csv)。各回の台本の @quiz から lualatex で作る (台本が元。PDF・CSV も git に置く、Windows は lualatex が無い)
 tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで・連携の握手・連携をゲームの役と・建物の続きの部屋と英語)
 ```
@@ -89,6 +89,12 @@ tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出�
 - 統合版の作法: 命令は `commandRequest` (body.commandLine・origin.type=player)、返事は `commandResponse` (header.requestId)。出来事は `subscribe` → `event` (header.eventName)。返事待ちは 100 まで (MaxPending=50)。人の位置は `querytarget @s` の details (JSON、y は目の高さ +1.62)。
 - 未確認: Education 26.34 で `/connect` が使えるか、暗号化 (`enableencryption`、ECDH P-384 + AES-CFB8) が要るか。要るなら自前で書くのは重い。Windows で確かめる。
 - テストは `tests/MockGame` (同じ MATLAB の中なので、Link が待つ間は `PollHook` で MockGame も読ませる)。
+
+## 答えごとの行き先と飾りの絵 (2026-12-22、先生の頼み)
+
+- `@branch on=q1 c1=slide:N c2=… c3=…`: 選択肢ごとの行き先 (`R(k).dest`)。1 つでも書くと `R(k).reveal=false` で、答えたときの title は「「…」を選んだ」(`crs.ui("chose")`)。正解・不正解は行き先のセリフで伝える。間違いの行き先から `@goto` で問題の所へ戻す (建物の続きへは `intoBuilding` が入口に直す。注意が出るのは想定どおり)。`correct`・`wrong` は `dest` から作り直して残す (古い台本・テストのため)。
+- `@art <名前>`: `cfg.artDir` (既定 `resources/msiplab-featured`、MSIP Lab のアイキャッチ 40 枚、MIT、作者は先生) の `<名前>.png` か `<名前>_featured.png` を 9×4 ブロック (`crs:a<k>_<r>_<c>`、光る) に。外の地点は板の上 (`[x-4, g+rows+6, bz]`、右 = +x)、建物の入口は門の上 (y g+6〜g+9)、建物の続き・部屋のワールドは南の壁 (右 = -x、北を向いて読む)。`World.boardPose` は `crs:a` を板と数えない。床は未実装 (上の面の絵の向きが分からないため)。
+- exportWorld の `lang` (言葉) を .lang の行に使い回していて、辞書を言葉で選ぶ所 (`D_.lang == lang`) が効いていなかったのを直した (`names_`)。
 
 ## これから
 

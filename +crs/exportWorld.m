@@ -110,7 +110,7 @@ nameArg = " " + jsonencode(string(cfg.npcName));          % summon の名札 (�
 
 % --- タイル: 独自のブロックと絵 ---
 tex = struct();
-lang = strings(0, 1);
+names_ = strings(0, 1);                                  % 言葉のファイル (.lang) の行
 for k = 1:n
     img = imread(imgs(k));
     for r = 1:rows
@@ -125,15 +125,48 @@ for k = 1:n
             blk = struct(format_version="1.21.40", mc_block=struct( ...
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp));
             writeJson(fullfile(bp, "blocks", bid + ".json"), blk);
-            lang(end+1) = sprintf("tile.crs:%s.name=%s %d", bid, title, k); %#ok<AGROW>
+            names_(end+1) = sprintf("tile.crs:%s.name=%s %d", bid, title, k); %#ok<AGROW>
+        end
+    end
+end
+% --- 飾りの絵 (@art): 横 9・縦 4 ブロックのタイル。外の地点は板の上、建物の入口は門の上、部屋は南の壁 ---
+artDir = string(getf(cfg, "artDir", "")); if strlength(artDir) == 0, artDir = fullfile(crs.root(), "resources", "msiplab-featured"); end
+artCmds = strings(1, 0); aw = 9; ah = 4;
+for k = 1:n
+    if strlength(R(k).art) == 0, continue; end
+    if layout == "map"
+        a = G.nodes(k).art;
+    else
+        r = rooms(k); a = struct(name=R(k).art, topLeft=[r.x0 + 1 + floor(W / 2) + 4, r.y0 + 6, r.z0 + D + 1], right=[-1 0]);
+    end
+    if isempty(a), continue; end
+    f = fullfile(artDir, a.name + ".png"); if ~isfile(f), f = fullfile(artDir, a.name + "_featured.png"); end
+    if ~isfile(f), error("crs:art", "スライド %d: 飾りの絵「%s」が %s にありません", k, a.name, artDir); end
+    [img, map, al] = imread(f);
+    if ~isempty(map), img = ind2rgb(img, map); end
+    img = im2double(img); if size(img, 3) == 1, img = repmat(img, 1, 1, 3); end
+    if ~isempty(al), al = im2double(al); img = img .* al + (1 - al); end   % 透明な所は白に
+    img = im2uint8(imresize(img, [ah * px, aw * px]));
+    for r = 1:ah
+        for c = 1:aw
+            bid = sprintf("a%d_%d_%d", k, r, c); tn = "crs_" + bid;
+            imwrite(img((r - 1) * px + (1:px), (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
+            tex.(tn) = struct(textures="textures/blocks/" + tn);
+            comp = struct(mc_geom="minecraft:geometry.full_block", ...
+                mc_material=struct(x_=struct(texture=tn, render_method="opaque")), mc_light=15, mc_destruct=false);
+            writeJson(fullfile(bp, "blocks", bid + ".json"), struct(format_version="1.21.40", mc_block=struct( ...
+                description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
+            names_(end+1) = sprintf("tile.crs:%s.name=%s", bid, a.name); %#ok<AGROW>
+            q = a.topLeft + [a.right(1), 0, a.right(2)] * (c - 1) - [0, r - 1, 0];
+            artCmds(end+1) = sprintf("setblock %d %d %d crs:%s", q, bid); %#ok<AGROW>
         end
     end
 end
 writeJson(fullfile(rp, "textures", "terrain_texture.json"), struct(resource_pack_name="crs", texture_name="atlas.terrain", ...
     padding=8, num_mip_levels=4, texture_data=tex));
-if any(ents == ent), lang(end+1) = "entity." + ent + ".name=" + string(cfg.npcName); end   % 名前 (名札が無いときの既定)
-writelines(lang, fullfile(rp, "texts", "en_US.lang"), Encoding="UTF-8");
-writelines(lang, fullfile(rp, "texts", "ja_JP.lang"), Encoding="UTF-8");
+if any(ents == ent), names_(end+1) = "entity." + ent + ".name=" + string(cfg.npcName); end   % 名前 (名札が無いときの既定)
+writelines(names_, fullfile(rp, "texts", "en_US.lang"), Encoding="UTF-8");
+writelines(names_, fullfile(rp, "texts", "ja_JP.lang"), Encoding="UTF-8");
 
 % --- セリフ: 字幕の文と声 ---
 D_ = slc.readDict(string(getf(cfg, "dictFile", "")));
@@ -184,11 +217,7 @@ for k = 1:n * (layout ~= "map")
     if isempty(q), continue; end
     qb = {};
     for i = 1:numel(q.choices)
-        if i == q.answer
-            t = R(k).correct; cmds = [{"/title @initiator title " + L_("correct")}, goTo(tp, t, L_)];
-        else
-            t = R(k).wrong; cmds = [{"/title @initiator title " + L_("wrong")}, goTo(tp, t, L_)];
-        end
+        t = R(k).dest(i); cmds = [{"/title @initiator title " + answerTitle(R(k), i, L_)}, goTo(tp, t, L_)];
         qb{end+1} = button(q.choices(i), cmds); %#ok<AGROW>
     end
     scenes{end+1} = scene(sprintf("crs_q%d", k), names(k), q.q, {}, qb); %#ok<AGROW>
@@ -198,7 +227,7 @@ writeJson(fullfile(bp, "dialogue", "crs.diag.json"), dlg);
 
 % --- 部屋を作る関数 ---
 if layout == "map"
-    mapFunctions(bp, G, rooms, Mp.attribution, ents, nameArg);
+    mapFunctions(bp, G, rooms, Mp.attribution, ents, nameArg, artCmds);
     area = G.areas;
 else
 xs = [rooms.x0]; zs = [rooms.z0];
@@ -227,6 +256,7 @@ for k = 1:n
     b(end+1) = sprintf("tag @e[type=%s,x=%d,y=%d,z=%d,r=1] add crs_npc%d", ents(k), r.npc, k); %#ok<AGROW>
     b(end+1) = sprintf("dialogue change @e[tag=crs_npc%d] crs_s%d", k, k); %#ok<AGROW>
 end
+b = [b, artCmds];
 b(end+1) = sprintf("setworldspawn %d %d %d", rooms(1).spawn);
 b(end+1) = sprintf("tp @a %d %d %d facing %d %d %d", rooms(1).spawn, rooms(1).look);   % 開いた直後は部屋が無く地面に降ろされるので、建てたら 1 枚目の部屋へ
 writelines(b, fullfile(bp, "functions", "crs", "build.mcfunction"));
@@ -282,7 +312,7 @@ for k = 1:n
     if ~isempty(q)
         qb = {};
         for i = 1:numel(q.choices)
-            if i == q.answer, t = R(k).correct; ttl = L_("correct"); else, t = R(k).wrong; ttl = L_("wrong"); end
+            t = R(k).dest(i); ttl = answerTitle(R(k), i, L_);
             qb{end+1} = button(q.choices(i), goMap(R, G, Mp, k, t, ttl, L_)); %#ok<AGROW>
             dests(end+1) = t; %#ok<AGROW>
         end
@@ -307,6 +337,14 @@ for k = 1:n
         hb{end+1} = button(L_("firstTalk"), {sprintf("/dialogue open @e[tag=crs_npc%d] @initiator crs_s%d", k, k)}); %#ok<AGROW>
         scenes{end+1} = scene(sprintf("crs_h%d_%d", k, t), names(k), hintText(R, G, Mp, k, t, L_), {}, hb); %#ok<AGROW>
     end
+end
+end
+
+function s = answerTitle(r, i, L_)
+% 答えたときの title: その場で正解・不正解を出すか、選んだ答えだけ (行き先で分かる)
+if ~r.reveal, s = L_("chose", r.quiz.choices(i));
+elseif i == r.quiz.answer, s = L_("correct");
+else, s = L_("wrong");
 end
 end
 
@@ -359,16 +397,20 @@ function [R, msgs] = intoBuilding(R, G)
 % 外から建物の続きの部屋へは行けない (入口は最初の部屋に通じる) ので、行き先を建物の最初の部屋にする
 msgs = strings(0, 1);
 for k = 1:numel(R)
-    for f = ["next", "correct", "wrong"]
-        t = R(k).(f);
-        if t <= 0 || G.nodes(t).base == t || G.nodes(t).base == G.nodes(k).base, continue; end
-        msgs(end+1) = sprintf("スライド %d: 建物の続きの部屋 (スライド %d) へは外から行けないので、建物の最初の部屋 (スライド %d) へ行きます", k, t, G.nodes(t).base); %#ok<AGROW>
-        R(k).(f) = G.nodes(t).base;
+    for f = ["next", "correct", "wrong", "dest"]
+        for j = 1:numel(R(k).(f))
+            t = R(k).(f)(j);
+            if t <= 0 || G.nodes(t).base == t || G.nodes(t).base == G.nodes(k).base, continue; end
+            if f ~= "dest"
+                msgs(end+1) = sprintf("スライド %d: 建物の続き (スライド %d) へは外から行けないので、建物の入口から入ります (中の最初はスライド %d)", k, t, G.nodes(t).base); %#ok<AGROW>
+            end
+            R(k).(f)(j) = G.nodes(t).base;
+        end
     end
 end
 end
 
-function mapFunctions(bp, G, rooms, attribution, ents, nameArg)
+function mapFunctions(bp, G, rooms, attribution, ents, nameArg, artCmds)
 % 地図のワールドの関数: init (ticking area) → 40 tick 後から 1 tick に 1 つずつ地形 (t1, t2, …) → build (広場・NPC)
 fd = fullfile(bp, "functions", "crs");
 chunk = 400;
@@ -393,7 +435,7 @@ nd1 = G.nodes(1).board; rows = nd1(5) - nd1(2) + 1; cols = nd1(4) - nd1(1) + 1;
 b = ["scoreboard players set built crs 1", "gamerule domobspawning false", "gamerule dodaylightcycle false", ...
     "gamerule doweathercycle false", "gamerule mobgriefing false", "gamerule showcoordinates true", "gamerule falldamage false", ...
     "time set noon", "weather clear", "difficulty peaceful", "effect @a saturation 1000000 255 true"];
-b = [b, G.plaza(:)'];
+b = [b, G.plaza(:)', artCmds];
 for k = 1:numel(G.nodes)
     nd = G.nodes(k);
     for rr = 1:rows

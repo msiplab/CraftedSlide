@@ -969,7 +969,7 @@ classdef World < handle
         function [pose, board] = boardPose(obj, k)
             % 地点 k のスライドの板 (NPC の近くの独自のブロック) と、板を正面から見る立つ所
             n = obj.Npcs(obj.Rooms(k).npc); pose = struct(pos=n.pos + [0 0 2], look=[NaN NaN NaN]); board = NaN(1, 6);
-            cust = find(contains(obj.Palette, ":") & ~startsWith(obj.Palette, "minecraft:"));
+            cust = find(contains(obj.Palette, ":") & ~startsWith(obj.Palette, ["minecraft:", "crs:a"]));   % 飾りの絵 (crs:a…) は板でない
             lo = max(floor(n.pos) - [12 4 12] - obj.Origin + 1, 1); hi = min(floor(n.pos) + [12 16 12] - obj.Origin + 1, size(obj.Grid, 1:3));
             sub = obj.Grid(lo(1):hi(1), lo(2):hi(2), lo(3):hi(3));
             [x, y, z] = ind2sub(size(sub), find(ismember(sub, cust)));

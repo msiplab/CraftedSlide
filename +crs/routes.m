@@ -6,15 +6,20 @@ function R = routes(T, n)
 %   R(k).next    : 「次へ」の行き先 (スライドの番号。0 = 終わり = ゴール)
 %   R(k).quiz    : クイズ (struct: id・q・choices (string)・answer) か []
 %   R(k).correct : 正解のときの行き先、R(k).wrong : 間違えたときの行き先 (クイズのときだけ)
+%   R(k).dest    : 選択肢ごとの行き先 (1×選択肢の数。既定は正解 = correct、ほか = wrong)。@branch c1=… c2=… で選択肢ごとに書ける
+%   R(k).reveal  : 答えたその場で正解・不正解を出すか (既定 true)。@branch に c1=… があれば false (行き先で分かる)
 %   R(k).says    : キャラクターがセリフの後に言う一言 (string の列)
 %   R(k).msgs    : 台本の注意 (string の列)
 %   R(k).at      : 地図の地点 (struct: place・lat・lon・name・room・side。無ければ [])。room があれば、地点は建物の入口で、
 %                  入口の NPC と話すと建物の中の部屋 (room の名前) へ入る。side は入口の向き (east・west・south・north)、R(k).hint : この地点へのヒント ("" = 無し)
+%   R(k).art     : 飾りの絵の名前 (@art home など。"" = 無し)。外の地点は板の上、建物の入口は門の上、建物の中・部屋は南の壁
 %   行き先の書き方: next (次) / slide:N / end (終わり) / stay (この部屋に留まる)。
 %   規則: @goto (when なし) があればそこ、無ければ次のスライド (最後のスライドの次は終わり)。
 %   クイズの正解は @branch correct= か「次へ」の行き先、間違いは @branch wrong= → @goto when=<id>.wrong → stay (もう一度)。
+%   @branch on=<id> c1=slide:N c2=slide:M … は選択肢ごとの行き先 (書かない選択肢は正解・間違いの行き先)。
+%   選択肢ごとに書くと、答えたときに正解・不正解を出さず、選んだ答えと行き先だけを出す (行き先のセリフで分かる)。
 
-R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, says=strings(0, 1), msgs=strings(0, 1), at=[], hint=""), n, 1);
+R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, dest=zeros(1, 0), reveal=true, art="", says=strings(0, 1), msgs=strings(0, 1), at=[], hint=""), n, 1);
 for k = 1:n
     rows = T(T.slide == k, :);
     nx = k + 1; if nx > n, nx = 0; end
@@ -35,6 +40,8 @@ for k = 1:n
                 if ~ismember(R(k).at.side, ["east", "west", "south", "north"])
                     R(k).msgs(end+1) = sprintf("スライド %d: @at の side は east・west・south・north のどれかです", k); R(k).at.side = "east";
                 end
+            case "art"
+                if ~isempty(p), R(k).art = string(p(1)); else, R(k).art = string(getf(a, "name", "")); end
             case "hint"
                 R(k).hint = strjoin([p(:); string(getf(a, "text", ""))]', " "); R(k).hint = strtrim(R(k).hint);
         end
@@ -60,6 +67,16 @@ for k = 1:n
         if isfield(ba, "correct"), R(k).correct = target(ba.correct, k, nx, n); end
         if isfield(ba, "wrong"), R(k).wrong = target(ba.wrong, k, nx, n); end
     end
+    R(k).dest = repmat(R(k).wrong, 1, numel(ch)); R(k).dest(right) = R(k).correct;
+    for i = 1:height(b)                              % 選択肢ごとの行き先 c1=… c6=…
+        ba = b.args{i};
+        if isfield(ba, "on") && string(ba.on) ~= id, continue; end
+        for c = 1:numel(ch)
+            f = sprintf("c%d", c);
+            if isfield(ba, f), R(k).dest(c) = target(ba.(f), k, nx, n); R(k).reveal = false; end
+        end
+    end
+    R(k).correct = R(k).dest(right);
     if ~any(b.kind == "branch")                      % @goto slide:N when=<id>.wrong
         g = rows(rows.kind == "goto", :);
         for i = 1:height(g)
@@ -68,6 +85,7 @@ for k = 1:n
                 R(k).wrong = target(g.pos{i}(1), k, nx, n);
             end
         end
+        R(k).dest = repmat(R(k).wrong, 1, numel(ch)); R(k).dest(right) = R(k).correct;
     end
 end
 end
