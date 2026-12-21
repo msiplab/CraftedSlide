@@ -42,7 +42,8 @@ rooms = strings(0, 1);
 for k = 1:numel(W.Rooms)
     v = crs.Render.snapshot(W, k, Size=opts.Size);
     [w, info] = crs.Render.front(W, k, 48);
-    html = sprintf("<h3>部屋 %d</h3>", k);
+    word = "部屋"; if W.Layout == "map", word = "地点"; end
+    html = sprintf("<h3>%s %d</h3>", word, k);
     if ~isempty(v)
         files(end+1) = fullfile(d, sprintf("room%d_view.png", k)); imwrite(v, files(end)); %#ok<AGROW>
         html = html + sprintf("<figure><img src=""room%d_view.png"" width=""640""><figcaption>着いたときの景色</figcaption></figure>", k);
@@ -69,6 +70,7 @@ order = ["エラー", "注意", "情報"];
 [~, o] = sort(arrayfun(@(l) find(order == l), I.Level)); I = I(o, :);
 cls = dictionary(["エラー", "注意", "情報"], ["err", "warn", "info"]);
 ih = strjoin(compose("<tr class=""%s""><td>%s</td><td>%s</td><td>%s</td></tr>", cls(I.Level), I.Level, esc(I.Where), esc(I.Message)), "");
+word = "部屋"; if W.Layout == "map", word = "地点"; end
 rh = strjoin(compose("<tr><td>%d</td><td>%s</td><td>［%s］</td><td>%s</td></tr>", R.Room, esc(R.Scene), esc(R.Button), esc(R.Action)), "");
 ne = nnz(I.Level == "エラー"); nw = nnz(I.Level == "注意");
 summary = sprintf("エラー %d・注意 %d", ne, nw);
@@ -82,8 +84,8 @@ html = ["<!DOCTYPE html><html lang=""ja""><head><meta charset=""utf-8""><title>"
     "本物の Minecraft の描き方ではなく近い絵です (標準のブロックは色と簡単な模様だけ、NPC は既定の姿の代わりの箱)。</p>"
     "<h2>問題 (" + summary + ")</h2><table><tr><th>種類</th><th>場所</th><th>内容</th></tr>" + ih + "</table>"
     "<h2>上から見た図</h2><img src=""plan.png"" style=""max-width:100%"">"
-    "<h2>会話のボタンの行き先</h2><table><tr><th>部屋</th><th>場面</th><th>ボタン</th><th>すること</th></tr>" + rh + "</table>"
-    "<h2>部屋</h2>" + strjoin(rooms, "")
+    "<h2>会話のボタンの行き先</h2><table><tr><th>" + word + "</th><th>場面</th><th>ボタン</th><th>すること</th></tr>" + rh + "</table>"
+    "<h2>" + word + "</h2>" + strjoin(rooms, "")
     "</body></html>"];
 files(end+1) = fullfile(d, "index.html");
 writelines(html, files(end), Encoding="UTF-8");

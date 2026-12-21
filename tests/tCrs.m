@@ -10,6 +10,7 @@ classdef tCrs < matlab.unittest.TestCase
             root = fileparts(fileparts(mfilename("fullpath")));
             run(fullfile(root, "crsSetup.m"));
             addpath(fullfile(root, "samples", "demo"));
+            addpath(fullfile(root, "samples", "mapdemo"));
         end
     end
 
@@ -175,8 +176,102 @@ classdef tCrs < matlab.unittest.TestCase
                 "execute if score init crs matches 1 unless score built crs matches 1 run function crs/build"], t);
             W = crs.World(info.worldDir);
             tc.verifyTrue(any(contains(W.Issues.Message, "同じ tick")));
+            % 4) 統合版に無いブロック (Java 版の名前 dirt_path): その関数はまるごと動かない (2026-12-21 公式サーバーで判明)
+            bf = fullfile(bp, "functions", "crs", "build.mcfunction"); writelines(replace(readlines(bf), "smooth_stone", "dirt_path"), bf);
+            W = crs.World(info.worldDir);
+            tc.verifyTrue(any(contains(W.Issues.Message, "統合版では grass_path")));
+        end
+
+        function mapWorld(tc)
+            % 地図のワールド (作り物の地図): 地点・柵・ヒント。ボタンを押すと柵が開き、歩いて次の地点へ行ける
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            [~, mcworld, info] = makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(false));
+            tc.verifyEqual(info.layout, "map");
+            tc.verifyEqual([info.map.nodes.fenced], [false true true true], "最初の地点だけ柵が無い");
+            P = crs.preview(mcworld);
+            W = P.world;
+            tc.verifyEqual(W.Layout, "map");
+            tc.verifyTrue(P.ok, strjoin(P.issues.Message(P.issues.Level == "エラー"), newline));
+            tc.verifyEmpty(P.issues(P.issues.Level == "注意", :), strjoin(P.issues.Message(P.issues.Level == "注意"), newline));
+            tc.verifyEqual(W.roomAt(W.Player.pos), 1, "開いたら地点 1 に立つ");
+            R = P.routes;
+            to = @(k, b) R.To(R.Room == k & R.Button == b);
+            tc.verifyEqual(to(1, "次へ"), 2);
+            tc.verifyEqual([to(2, "dB"), to(2, "%"), to(2, "秒")], [3 4 4]);
+            tc.verifyEqual(to(4, "次へ"), 2);
+            walkRows = R(R.To > 0, :);
+            tc.verifyTrue(all(contains(walkRows.Action, "歩いて") & ~contains(walkRows.Action, "行けない")), "どの行き先にも歩いて行ける");
+            tc.verifyTrue(all(contains(walkRows.Action, "柵を開ける")));
+            d = jsondecode(fileread(fullfile(info.worldDir, "behavior_packs", "crs_bp", "dialogue", "crs.diag.json")));
+            tags = string({d.minecraft_npc_dialogue.scenes.scene_tag});
+            tc.verifyTrue(all(ismember(["crs_h1_2", "crs_h2_3", "crs_h2_4", "crs_h4_2"], tags)), "ヒントの場面");
+            tc.verifyTrue(contains(W.Chat(end), "OpenStreetMap"), "地図の出典をチャットに出す");
+        end
+
+        function mapWorldBlocked(tc)
+            % 地図のワールド: 行き先が建物で囲まれて歩いて行けないと、プレビューがエラーにする
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            [~, mcworld] = makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(true));
+            P = crs.preview(mcworld);
+            tc.verifyFalse(P.ok);
+            tc.verifyTrue(any(contains(P.issues.Message, "地点 3 まで歩いて行けません")));
+        end
+
+        function mapWorldOnServer(tc)
+            % 地図のワールドを統合版の公式サーバーで開く: 関数が全部読み込まれ、地形・板・NPC・柵ができ、柵が開く
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            tc.assumeTrue(crs.Bds.available(), "統合版の公式サーバーがありません (crs.Bds.defaultDir)");
+            [~, ~, info] = makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(false));
+            s = crs.Bds();
+            tc.addTeardown(@() s.stop());
+            s.start(info.worldDir);
+            t0 = tic;
+            while toc(t0) < 30 && ~crs.Bds.found(s.cmd("testfor @e[type=npc,tag=crs_npc4]", 0.5)), end
+            G = info.map;
+            for k = 1:4
+                nd = G.nodes(k); b = nd.board;
+                tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d crs:s%d_1_1", b(1), b(5), b(3), k))), sprintf("地点 %d の板", k));
+                tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testfor @e[type=npc,tag=crs_npc%d]", k))), sprintf("地点 %d の NPC", k));
+            end
+            names = ["grass_block", "gray_concrete", "grass_path", "stone", "water", "smooth_stone"];
+            for p = [5 5; 60 60; 30 90; 110 110]'
+                c = G.surf(p(1), p(2)); if c == 4, continue; end
+                tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d %s", p(1) - 1, G.ground(p(1), p(2)), p(2) - 1, names(c)))), "地面");
+            end
+            r = G.nodes(3).ring(1, :);
+            tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d oak_fence", r))), "柵");
+            s.cmd("function crs/open_3"); pause(0.5);
+            tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d air", r))), "柵が開く");
+            L = s.log();
+            tc.verifyFalse(contains(L, "failed to load"), "読み込めない関数");
+            tc.verifyFalse(contains(L, "[Blocks]"), "ブロックの定義の警告・エラー");
         end
     end
+end
+
+function M = synthMap(blocked)
+% テスト用の作り物の地図 (120×120、ネットを使わない)。地点の名前は地図の見本と同じ。
+% blocked: 理学部棟のまわりを建物の輪で囲む (歩いて行けない)
+n = 120;
+[I, J] = ndgrid(1:n, 1:n);
+ground = 64 + floor(I / 30);                         % 東へゆるい坂 (30 ブロックで 1 段)
+surf = ones(n); surf(:, 58:62) = 2; surf(48:50, :) = 3;   % 東西の車道・南北の歩道
+bid = zeros(n); bTop = zeros(1, 0);
+rects = [15 85 30 92; 30 20 48 26; 92 45 108 52; 62 106 78 112];   % 建物 [x1 z1 x2 z2]
+for b = 1:size(rects, 1)
+    r = rects(b, :); m = I >= r(1) & I <= r(3) & J >= r(2) & J <= r(4);
+    bid(m) = b; surf(m) = 4; ground(m) = min(ground(m)); bTop(b) = min(ground(m), [], "all") + 4;
+end
+if blocked
+    d = max(abs(I - 100), abs(J - 75));
+    m = d >= 14 & d <= 15; b = numel(bTop) + 1;
+    bid(m) = b; surf(m) = 4; bTop(b) = max(ground(m)) + 5;
+end
+names = ["工学部　A棟"; "学生会館"; "理学部棟"; "総合研究棟（情報理工系）"];
+M = struct(ground=ground, surf=surf, bid=bid, bTop=bTop, ...
+    places=table(names, repmat("building", 4, 1), [22; 39; 100; 70], [100; 32; 75; 100], VariableNames=["name", "kind", "x", "z"]), ...
+    attribution=["地図データ © OpenStreetMap contributors (ODbL)", "標高: 国土地理院 標高タイル (DEM5A・DEM10B)"], ...
+    center=[37.8678 138.9393], scale=2, vscale=2, proj=projcrs(6676), baseY=64, size=[n n]);
 end
 
 function b = readBytes(f)

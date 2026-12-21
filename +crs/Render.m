@@ -22,12 +22,16 @@ classdef Render
     end
 
     methods (Static)
-        function n = scene(ax, W, box, T)
+        function n = scene(ax, W, box, T, Tv)
             % ブロックの、空気に面した面を描く。行ごとにつながった面を 1 枚の絵にする。n = 面の枚数
+            % T: 独自のブロック (スライド) の絵の画素、Tv: 標準のブロックの絵の画素 (既定 = T)
             if nargin < 3 || isempty(box), box = [W.Origin, W.Origin + size(W.Grid, 1:3) - 1]; end
             if nargin < 4, T = 32; end
+            if nargin < 5, Tv = T; end
+            isCust = contains(W.Palette, ":") & ~startsWith(W.Palette, "minecraft:");
             G = W.Grid; O = W.Origin; sz = size(G, 1:3);
             vis = arrayfun(@(b) W.visible(b), W.Palette);
+            vis(contains(W.Palette, "fence")) = false;            % 柵は crs.Render.fences で (開くと消せるように)
             V = vis(G);
             i0 = max(box(1:3) - O + 1, 1); i1 = min(box(4:6) - O + 1, sz);
             inBox = false(sz); inBox(i0(1):i1(1), i0(2):i1(2), i0(3):i1(3)) = true;
@@ -44,15 +48,18 @@ classdef Render
                 P = [x y z] + O - 1;                              % ブロックの座標
                 key = [P * D', P * U', P * R'];
                 [key, ord] = sortrows(key); P = P(ord, :);
-                brk = [true; any(key(2:end, 1:2) ~= key(1:end-1, 1:2), 2) | key(2:end, 3) ~= key(1:end-1, 3) + 1];
+                cu = isCust(G(sub2ind(sz, P(:, 1) - O(1) + 1, P(:, 2) - O(2) + 1, P(:, 3) - O(3) + 1)))';
+                cu = cu(:);
+                brk = [true; any(key(2:end, 1:2) ~= key(1:end-1, 1:2), 2) | key(2:end, 3) ~= key(1:end-1, 3) + 1 | cu(2:end) ~= cu(1:end-1)];
                 st = find(brk); en = [st(2:end) - 1; size(P, 1)];
                 for r = 1:numel(st)
                     cells = P(st(r):en(r), :);
-                    img = zeros(T, T * size(cells, 1), 3, "uint8");
+                    ts = Tv; if cu(st(r)), ts = T; end
+                    img = zeros(ts, ts * size(cells, 1), 3, "uint8");
                     for c = 1:size(cells, 1)
                         b = G(cells(c, 1) - O(1) + 1, cells(c, 2) - O(2) + 1, cells(c, 3) - O(3) + 1);
-                        if isempty(tex{b}), tex{b} = W.texture(W.Palette(b), T); end
-                        img(:, (c - 1) * T + (1:T), :) = tex{b};
+                        if isempty(tex{b}), tex{b} = W.texture(W.Palette(b), ts); end
+                        img(:, (c - 1) * ts + (1:ts), :) = tex{b};
                     end
                     img = uint8(double(img) * crs.Render.Shade(d));
                     c0 = cells(1, :) + 0.5 + 0.5 * D; c1 = cells(end, :) + 0.5 + 0.5 * D;
@@ -63,6 +70,27 @@ classdef Render
                         img, FaceColor="texturemap", EdgeColor="none", CDataMapping="direct", Clipping="off");
                     n = n + 1;
                 end
+            end
+        end
+
+        function [h, idx] = fences(ax, W, box)
+            % 柵 (名前に fence を含むブロック) を細い柱と横木で描く。h: 柱ごとの図形、idx: Grid の番号 (開いたら消す)
+            if nargin < 3 || isempty(box), box = [W.Origin, W.Origin + size(W.Grid, 1:3) - 1]; end
+            f = find(contains(W.Palette, "fence"));
+            h = gobjects(0); idx = zeros(0, 1);
+            if isempty(f), return; end
+            sz = size(W.Grid, 1:3); O = W.Origin;
+            i0 = max(box(1:3) - O + 1, 1); i1 = min(box(4:6) - O + 1, sz);
+            sub = W.Grid(i0(1):i1(1), i0(2):i1(2), i0(3):i1(3));
+            [x, y, z] = ind2sub(size(sub), find(ismember(sub, f)));
+            col = [0.64 0.51 0.31];
+            for i = 1:numel(x)
+                g = [x(i) y(i) z(i)] + i0 - 1; p = g + O - 1;
+                h(end+1) = hgtransform(ax); %#ok<AGROW>
+                crs.Render.box(h(end), p + [0.375 0 0.375], p + [0.625 1.5 0.625], col);
+                crs.Render.box(h(end), p + [0 0.75 0.44], p + [1 0.95 0.56], col);
+                crs.Render.box(h(end), p + [0.44 0.75 0], p + [0.56 0.95 1], col);
+                idx(end+1, 1) = sub2ind(sz, g(1), g(2), g(3)); %#ok<AGROW>
             end
         end
 
@@ -123,9 +151,10 @@ classdef Render
                 if W.visible(W.blockAt(q)), wall = q(a); break; end
             end
             if isnan(wall), return; end
-            bx = r.box;
-            ua = find(R); ur = [bx(ua) - 1, bx(ua + 3) + 1]; if R(ua) < 0, ur = flip(ur); end
-            vr = [bx(5) + 1, bx(2) - 1];
+            bx = r.box; pad = 1;
+            if W.Layout == "map" && ~any(isnan(r.board)), bx = r.board; pad = 2; end
+            ua = find(R); ur = [bx(ua) - pad, bx(ua + 3) + pad]; if R(ua) < 0, ur = flip(ur); end
+            vr = [bx(5) + pad, bx(2) - pad];
             us = ur(1):sign(R(ua)):ur(2); vs = vr(1):-1:vr(2);
             img = zeros(numel(vs) * T, numel(us) * T, 3, "uint8");
             for i = 1:numel(vs)
@@ -154,29 +183,47 @@ classdef Render
             pad = 10;                                                          % 弧のための余白
             img = repmat(reshape(uint8([200 225 245]), 1, 1, 3), sz(3), sz(1));   % 外 (空)
             yi = y - O(2) + 1;
-            avg = cell(1, numel(W.Palette));
-            for x = 1:sz(1)
-                for z = 1:sz(3)
-                    b = W.Grid(x, yi, z); shade = 1;
-                    if ~W.visible(W.Palette(b)), b = W.Grid(x, max(yi - 1, 1), z); shade = 1.15; end   % 空気なら床
-                    if ~W.visible(W.Palette(b)), continue; end
-                    if isempty(avg{b}), t = double(W.texture(W.Palette(b), 8)); avg{b} = squeeze(mean(t, [1 2]))'; end
-                    img(z, x, :) = uint8(min(avg{b} * shade, 255));
+            avg = zeros(numel(W.Palette), 3);
+            vis = arrayfun(@(b) W.visible(b), W.Palette);
+            for b = find(vis), avg(b, :) = squeeze(mean(double(W.texture(W.Palette(b), 8)), [1 2]))'; end
+            if W.Layout == "map"                                % 地図: 上から見て一番上のブロック (高いほど明るく)
+                V = vis(W.Grid);
+                [has, top] = max(flip(V, 2), [], 2); top = sz(2) + 1 - squeeze(top); has = squeeze(has);
+                [X, Z] = ndgrid(1:sz(1), 1:sz(3));
+                b = W.Grid(sub2ind(sz, X, top, Z));
+                lo = min(top(has)); hi = max(top(has)); sh = 0.75 + 0.45 * (top - lo) / max(1, hi - lo);
+                for k = 1:3
+                    sky = [200 225 245]; ch = reshape(avg(b, k), sz(1), sz(3)) .* sh; ch(~has) = sky(k);
+                    img(:, :, k) = uint8(min(ch', 255));
+                end
+                y = NaN;
+            else
+                for x = 1:sz(1)
+                    for z = 1:sz(3)
+                        b = W.Grid(x, yi, z); shade = 1;
+                        if ~vis(b), b = W.Grid(x, max(yi - 1, 1), z); shade = 1.15; end   % 空気なら床
+                        if ~vis(b), continue; end
+                        img(z, x, :) = uint8(min(avg(b, :) * shade, 255));
+                    end
                 end
             end
-            s = opts.Scale;
+            s = opts.Scale; if W.Layout == "map", s = min(s, 5); pad = 2; end
             f = figure(Visible=opts.Visible, Color="w", Units="pixels", Position=[50 50 min(1800, sz(1) * s + 80), (sz(3) + 2 * pad) * s + 140]);
             ax = axes(f, Units="normalized", Position=[0.02 0.02 0.96 0.86]);
             image(ax, [O(1) O(1) + sz(1) - 1], [O(3) O(3) + sz(3) - 1], img);
             axis(ax, "image"); hold(ax, "on"); ax.YDir = "reverse";
             ylim(ax, [O(3) - pad, O(3) + sz(3) - 1 + pad]); ax.Color = [200 225 245] / 255;
             xlabel(ax, "x (東 →)"); ylabel(ax, "z (南 ↓)");
-            title(ax, sprintf("%s: 上から見た図 (y = %d の高さ)", W.Name, y), FontName=crs.Render.Font, Interpreter="none");
+            if isnan(y), tt = sprintf("%s: 上から見た図 (高いほど明るい)", W.Name);
+            else, tt = sprintf("%s: 上から見た図 (y = %d の高さ)", W.Name, y);
+            end
+            title(ax, tt, FontName=crs.Render.Font, Interpreter="none");
             ax.FontName = crs.Render.Font;
             % 行き先
             cen = NaN(numel(W.Rooms), 2);
             for k = 1:numel(W.Rooms)
                 b = W.Rooms(k).box; if ~any(isnan(b)), cen(k, :) = [(b(1) + b(4)) / 2 + 0.5, (b(3) + b(6)) / 2 + 0.5]; end
+                if W.Layout == "map", cen(k, :) = W.Npcs(W.Rooms(k).npc).pos([1 3]); end
             end
             R = W.Routes;
             pairs = unique([R.Room(R.To > 0), R.To(R.To > 0)], "rows");
@@ -211,7 +258,10 @@ classdef Render
             p = W.Player.pos;
             plot(ax, p(1), p(3), "p", MarkerSize=16, MarkerFaceColor=[0.95 0.8 0.1], MarkerEdgeColor="k");
             for k = 1:numel(W.Rooms)
-                if ~isnan(cen(k, 1)), text(ax, cen(k, 1), W.Rooms(k).box(3) - 0.2, sprintf("部屋 %d", k), FontName=crs.Render.Font, ...
+                if W.Layout == "map"
+                    text(ax, cen(k, 1), cen(k, 2) + 3, sprintf("地点 %d", k), FontName=crs.Render.Font, ...
+                        HorizontalAlignment="center", VerticalAlignment="top", FontSize=11, FontWeight="bold", BackgroundColor=[1 1 1 0.7]);
+                elseif ~isnan(cen(k, 1)), text(ax, cen(k, 1), W.Rooms(k).box(3) - 0.2, sprintf("部屋 %d", k), FontName=crs.Render.Font, ...
                         HorizontalAlignment="center", VerticalAlignment="bottom", FontSize=11); end
             end
         end
@@ -247,8 +297,8 @@ classdef Render
             lines = splitlines(string(s)); t = strings(0, 1);
             for L = lines'
                 c = char(L);
-                if isempty(c), t(end+1) = ""; end %#ok<AGROW>
-                for k = 1:n:numel(c), t(end+1) = string(c(k:min(k + n - 1, numel(c)))); end %#ok<AGROW>
+                if isempty(c), t(end+1, 1) = ""; end %#ok<AGROW>
+                for k = 1:n:numel(c), t(end+1, 1) = string(c(k:min(k + n - 1, numel(c)))); end %#ok<AGROW>
             end
         end
 
@@ -266,7 +316,12 @@ classdef Render
             f = figure(Visible="off", Color=[0.55 0.75 0.95], Units="pixels", Position=[0 0 opts.Size]);
             c = onCleanup(@() close(f));
             ax = axes(f, Position=[0 0 1 1]);
-            crs.Render.scene(ax, W, r.box + [-1 -1 -1 1 1 1], opts.T);
+            if W.Layout == "map"
+                crs.Render.scene(ax, W, r.box, 64, 16);
+                crs.Render.fences(ax, W, r.box);
+            else
+                crs.Render.scene(ax, W, r.box + [-1 -1 -1 1 1 1], opts.T);
+            end
             crs.Render.npcs(ax, W, r.box);
             crs.Render.camera(ax, r.arrive.pos, r.arrive.look, opts.Fov);
             drawnow;

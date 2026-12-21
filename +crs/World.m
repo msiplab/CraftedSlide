@@ -35,7 +35,10 @@ classdef World < handle
         Tick double = 0
         BuildTick double = NaN          % 初めてブロックが置かれた tick
         Issues table = table(strings(0, 1), strings(0, 1), strings(0, 1), VariableNames=["Level", "Where", "Message"])
-        Rooms struct = struct("npc", {}, "comp", {}, "box", {}, "arrive", {}, "scene", {})
+        Rooms struct = struct("npc", {}, "comp", {}, "box", {}, "arrive", {}, "scene", {}, "board", {})
+        Layout string = "rooms"         % "rooms" (閉じた部屋) か "map" (地図の上の地点)
+        Chat string = strings(0, 1)     % tellraw で出した文 (ヒント)
+        LastTick double = NaN           % 最後にブロックが置かれた tick
         Routes table = table()
         Comp double = []                % 空気のつながり (0 = ブロック、-1 = 外につながる空気)
         Titles string = strings(0, 1)   % 出した title (プレビューの窓が読む)
@@ -68,6 +71,11 @@ classdef World < handle
             "setmaxplayers" "setworldspawn" "spawnpoint" "spreadplayers" "stopsound" "structure" "summon" "tag" "teleport" ...
             "tell" "tellraw" "testfor" "testforblock" "testforblocks" "tickingarea" "time" "title" "titleraw" ...
             "toggledownfall" "tp" "transfer" "w" "wb" "weather" "worldbuilder" "wsserver" "xp"]
+        % 統合版の公式サーバー (1.26.30.5) で置けると確かめた標準のブロック。これに無いブロックは「注意」
+        KnownBlocks = ["air", "stone_bricks", "smooth_stone", "sea_lantern", "stone", "dirt", "grass_block", "grass_path", ...
+            "gray_concrete", "white_concrete", "light_gray_concrete", "water", "oak_fence", "barrier", "gold_block"]
+        % 統合版に無いと分かったブロック (Java 版の名前など) → 正しい名前
+        WrongBlocks = dictionary("dirt_path", "grass_path")
         % 真似ずに飛ばしてよい命令 (見た目・行き先に関わらない)
         Ignored = ["gamerule" "time" "weather" "say" "tell" "tellraw" "msg" "w" "me" "stopsound" "music" "difficulty" ...
             "alwaysday" "daylock" "hud" "fog" "particle" "camerashake" "effect" "clear" "give" "kill" "inputpermission" "gamemode"]
@@ -146,6 +154,10 @@ classdef World < handle
                     case {"tp", "teleport"}, ok = obj.cmdTp(t, where);
                     case {"title", "titleraw"}
                         if numel(t) >= 4, obj.Titles(end+1, 1) = t(3) + ": " + strjoin(t(4:end), " "); end
+                    case "tellraw"
+                        j = jsondecode(char(strjoin(t(3:end), " ")));
+                        r = j.rawtext; if ~iscell(r), r = num2cell(r); end
+                        obj.Chat(end+1, 1) = strjoin(cellfun(@(e) string(e.text), r), "");
                     case "playsound"
                         obj.Played(end+1, 1) = t(2);
                         if startsWith(t(2), "crs") && ~any(string({obj.Sounds.id}) == t(2))
@@ -176,10 +188,23 @@ classdef World < handle
         end
 
         function k = roomAt(obj, p)
-            % 座標 p がある部屋の番号 (0 = どの部屋でもない)
-            c = obj.compAt(p); k = 0;
+            % 座標 p がある部屋の番号 (0 = どの部屋でもない)。地図のワールドでは、12 ブロック以内で一番近い地点
+            k = 0;
+            if obj.Layout == "map"
+                if isempty(obj.Npcs), return; end
+                P = vertcat(obj.Npcs.pos);
+                d = max(abs(P(:, 1) - p(1)), abs(P(:, 3) - p(3))); d(abs(P(:, 2) - p(2)) > 4) = Inf;
+                [m, i] = min(d); if m <= 12, k = i; end
+                return
+            end
+            c = obj.compAt(p);
             if c <= 0, return; end
             k = find([obj.Rooms.comp] == c, 1); if isempty(k), k = 0; end
+        end
+
+        function tf = isSolid(obj, p)
+            % 座標 p のブロックが人を通さないか (空気・水・光のブロック以外)
+            tf = obj.solid(p);
         end
 
         function s = scene(obj, tag)
@@ -414,6 +439,11 @@ classdef World < handle
         function why = checkBlock(obj, b)
             why = "";
             b = regexprep(b, "\[.*$", "");
+            v = regexprep(b, "^minecraft:", "");
+            if isKey(obj.WrongBlocks, v), why = "統合版に無いブロック " + v + " (統合版では " + obj.WrongBlocks(v) + ")"; return; end
+            if ~contains(v, ":") && ~ismember(v, obj.KnownBlocks)
+                obj.issueOnce("注意", "ブロック " + v, "公式サーバーで確かめていないブロックです (統合版に無いと、その関数がまるごと動きません)");
+            end
             if contains(b, ":") && ~startsWith(b, "minecraft:")
                 i = find(string({obj.Defs.id}) == b, 1);
                 if isempty(i), why = "知らないブロック " + b;
@@ -546,6 +576,7 @@ classdef World < handle
             end
             ok = obj.canPlace([lo hi], where); if ~ok, return; end
             if isnan(obj.BuildTick), obj.BuildTick = obj.Tick; end
+            obj.LastTick = obj.Tick;
             v = obj.paletteIndex(b);
             [i0, i1] = deal(lo - obj.Origin + 1, hi - obj.Origin + 1);
             if any(i0 < 1) || any(i1 > size(obj.Grid, 1:3)), obj.issue("注意", where, "プレビューの範囲の外です"); return; end
@@ -571,6 +602,7 @@ classdef World < handle
             p = obj.coords(t(2:4), false); b = normBlock(t(5));
             ok = obj.canPlace([p p], where); if ~ok, return; end
             if isnan(obj.BuildTick), obj.BuildTick = obj.Tick; end
+            obj.LastTick = obj.Tick;
             i = p - obj.Origin + 1;
             if any(i < 1) || any(i > size(obj.Grid, 1:3)), obj.issue("注意", where, "プレビューの範囲の外です"); return; end
             if numel(t) >= 6 && t(6) == "keep" && obj.Grid(i(1), i(2), i(3)) ~= 1, return; end
@@ -674,27 +706,63 @@ classdef World < handle
         function analyze(obj)
             if isnan(obj.BuildTick)
                 obj.issue("エラー", "関数", sprintf("%d tick 動かしても、ブロックが 1 つも置かれませんでした", obj.Tick));
-            else
+            elseif obj.LastTick == obj.BuildTick
                 obj.issue("情報", "関数", sprintf("部屋は %d tick 目 (%.1f 秒後) に作られます", obj.BuildTick, obj.BuildTick / 20));
+            else
+                obj.issue("情報", "関数", sprintf("%d tick 目 (%.1f 秒後) から作り始め、%d tick 目 (%.1f 秒後) にできあがります", ...
+                    obj.BuildTick, obj.BuildTick / 20, obj.LastTick, obj.LastTick / 20));
             end
             obj.labelAir();
-            % 部屋 = NPC のいる、閉じた空気のつながり
+            % 部屋 = NPC のいる、閉じた空気のつながり。どの NPC も閉じた所にいなければ地図のワールド (地点)
+            inside = arrayfun(@(n) obj.compAt(n.pos) > 0, obj.Npcs);
+            if ~isempty(inside) && ~any(inside), obj.Layout = "map"; end
             for i = 1:numel(obj.Npcs)
                 n = obj.Npcs(i); where = sprintf("NPC %d", i);
                 c = obj.compAt(n.pos);
                 if c == 0, obj.issue("エラー", where, "NPC がブロックの中にいます");
-                elseif c < 0, obj.issue("注意", where, "NPC が閉じた部屋の中にいません");
+                elseif c < 0 && obj.Layout == "rooms", obj.issue("注意", where, "NPC が閉じた部屋の中にいません");
                 end
                 if ~obj.solid(n.pos - [0 1 0]), obj.issue("注意", where, "NPC の足もとが床ではありません"); end
                 if strlength(n.scene) == 0, obj.issue("注意", where, "NPC に会話の場面がありません (dialogue change)"); end
-                obj.Rooms(end+1) = struct(npc=i, comp=c, box=obj.compBox(c), arrive=struct("pos", {}, "look", {}), scene=n.scene);
+                box = obj.compBox(c);
+                if obj.Layout == "map", box = [floor(n.pos) - [40 6 40], floor(n.pos) + [40 16 40]]; end
+                obj.Rooms(end+1) = struct(npc=i, comp=c, box=box, arrive=struct("pos", {}, "look", {}), scene=n.scene, board=NaN(1, 6));
             end
             % 最初に立つ所
             start = obj.roomAt(obj.Player.pos);
             obj.checkStand(obj.Player.pos, "ワールドを開いたとき");
             if start > 0, obj.Rooms(start).arrive(end+1) = obj.Player; end
-            if start == 0, obj.issue("エラー", "ワールドを開いたとき", "人が部屋の中にいません"); end
-            % 会話のボタン
+            if start == 0
+                if obj.Layout == "map", obj.issue("エラー", "ワールドを開いたとき", "人が最初の地点の近くにいません");
+                else, obj.issue("エラー", "ワールドを開いたとき", "人が部屋の中にいません");
+                end
+            end
+            if obj.Layout == "map"
+                obj.analyzeMap(start);
+            else
+                obj.analyzeRooms();
+            end
+            % たどり着けるか
+            if start > 0 && ~isempty(obj.Rooms)
+                seen = false(1, numel(obj.Rooms)); seen(start) = true; q = start;
+                while ~isempty(q)
+                    k = q(1); q(1) = [];
+                    to = obj.Routes.To(obj.Routes.Room == k & obj.Routes.To > 0)';
+                    for j = to(~seen(to)), seen(j) = true; q(end+1) = j; end %#ok<AGROW>
+                end
+                for k = find(~seen), obj.issue("注意", sprintf("%s %d", obj.placeWord(), k), "最初の" + obj.placeWord() + "からたどり着けません"); end
+                reach = ismember(obj.Routes.Room, find(seen));
+                if ~any(reach & contains(obj.Routes.Action, "クリア"))
+                    obj.issue("注意", "行き先", "クリアにたどり着く道がありません");
+                end
+            end
+        end
+
+        function w = placeWord(obj)
+            if obj.Layout == "map", w = "地点"; else, w = "部屋"; end
+        end
+
+        function analyzeRooms(obj)
             rows = {};
             for k = 1:numel(obj.Rooms)
                 tags = obj.Rooms(k).scene; done = strings(0, 1);
@@ -716,32 +784,173 @@ classdef World < handle
                     end
                 end
             end
-            if isempty(rows)
-                obj.Routes = table(zeros(0, 1), strings(0, 1), strings(0, 1), strings(0, 1), zeros(0, 1), ...
-                    VariableNames=["Room", "Scene", "Button", "Action", "To"]);
-            else
-                obj.Routes = cell2table(rows, VariableNames=["Room", "Scene", "Button", "Action", "To"]);
-                obj.Routes.Scene = string(obj.Routes.Scene); obj.Routes.Button = string(obj.Routes.Button);
-                obj.Routes.Action = string(obj.Routes.Action);
-            end
-            % 着いた所の向きを 1 つに (最初のもの)
+            obj.Routes = routeTable(rows);
             for k = 1:numel(obj.Rooms)
                 if numel(obj.Rooms(k).arrive) > 1, obj.Rooms(k).arrive = obj.Rooms(k).arrive(1); end
             end
-            % たどり着けるか
-            if start > 0 && ~isempty(obj.Rooms)
-                seen = false(1, numel(obj.Rooms)); seen(start) = true; q = start;
-                while ~isempty(q)
-                    k = q(1); q(1) = [];
-                    to = obj.Routes.To(obj.Routes.Room == k & obj.Routes.To > 0)';
-                    for j = to(~seen(to)), seen(j) = true; q(end+1) = j; end %#ok<AGROW>
-                end
-                for k = find(~seen), obj.issue("注意", sprintf("部屋 %d", k), "最初の部屋からたどり着けません"); end
-                reach = ismember(obj.Routes.Room, find(seen));
-                if ~any(reach & contains(obj.Routes.Action, "クリア"))
-                    obj.issue("注意", "行き先", "クリアにたどり着く道がありません");
+        end
+
+        function analyzeMap(obj, start)
+            % 地図のワールド: ボタンを押したら何が変わるか (柵が消える・場面・title・ヒント) を、実際に命令を動かして調べ、
+            % 柵を開けた後に、今の地点から行き先の地点まで歩いて行けるか (開ける前は行けないか) を確かめる
+            base = obj.Grid; st0 = obj.saveState();
+            for k = 1:numel(obj.Rooms)
+                [pose, board] = obj.boardPose(k);
+                obj.Rooms(k).board = board;
+                if k ~= start || isempty(obj.Rooms(k).arrive), obj.Rooms(k).arrive = pose; end
+            end
+            B = struct("k", {}, "tag", {}, "name", {}, "opened", {}, "to", {}, "parts", {}, "tp", {});
+            for k = 1:numel(obj.Rooms)
+                tags = obj.Rooms(k).scene; done = strings(0, 1);
+                while ~isempty(tags)
+                    tag = tags(1); tags(1) = [];
+                    if strlength(tag) == 0 || any(done == tag), continue; end
+                    done(end+1) = tag; %#ok<AGROW>
+                    s = obj.scene(tag);
+                    if isempty(s), continue; end
+                    for c = s.open(:)', obj.checkSound(c, "場面 " + tag); end
+                    for b = s.buttons
+                        where = "場面 " + tag + " の［" + b.name + "］";
+                        obj.restoreState(st0);
+                        obj.Player = obj.Rooms(k).arrive;
+                        nT = numel(obj.Titles); nC = numel(obj.Chat); nP = numel(obj.Played); sc0 = obj.Npcs(k).scene; p0 = obj.Player.pos;
+                        obj.OpenScene = "";
+                        for c = b.cmds(:)', obj.exec(c, where); end
+                        parts = strings(1, 0); to = 0; isTp = false;
+                        for t = obj.Titles(nT + 1:end)', parts(end+1) = "「" + extractAfter(t, ": ") + "」"; end %#ok<AGROW>
+                        ch = find(obj.Grid ~= base);
+                        opened = ch(obj.isSolidIdx(base(ch)) & ~obj.isSolidIdx(obj.Grid(ch)));
+                        if ~isempty(opened)
+                            [x, y, z] = ind2sub(size(base), opened);
+                            c = mean([x y z], 1) + obj.Origin - 1;
+                            d = arrayfun(@(n) norm(n.pos([1 3]) - c([1 3])), obj.Npcs);
+                            [~, to] = min(d);
+                            parts(end+1) = sprintf("柵を開ける → 地点 %d", to); %#ok<AGROW>
+                        end
+                        if ~isequal(obj.Player.pos, p0)
+                            j = obj.roomAt(obj.Player.pos);
+                            obj.checkStand(obj.Player.pos, where);
+                            if j > 0, to = j; isTp = true; parts(end+1) = sprintf("地点 %d へ移る", j); %#ok<AGROW>
+                            else, parts(end+1) = "地点の外へ"; obj.issue("エラー", where, "移る先が地点の近くではありません"); %#ok<AGROW>
+                            end
+                        end
+                        if numel(obj.Chat) > nC, parts(end+1) = "ヒント"; end %#ok<AGROW>
+                        for t = obj.Played(nP + 1:end)', parts(end+1) = "音 " + t; end %#ok<AGROW>
+                        if strlength(obj.OpenScene) > 0, parts(end+1) = "場面 " + obj.OpenScene + " を開く"; tags(end+1) = obj.OpenScene; end %#ok<AGROW>
+                        if obj.Npcs(k).scene ~= sc0, tags(end+1) = obj.Npcs(k).scene; end %#ok<AGROW>
+                        if isempty(parts), parts = "何もしない"; obj.issue("注意", where, "ボタンを押しても何も起きません"); end
+                        B(end+1) = struct(k=k, tag=tag, name=b.name, opened=opened, to=to, parts=parts, tp=isTp); %#ok<AGROW>
+                    end
                 end
             end
+            obj.restoreState(st0);
+            % 歩いて行けるか
+            rows = {};
+            for i = 1:numel(B)
+                b = B(i); act = strjoin(b.parts, "、");
+                if b.to > 0 && b.to ~= b.k && ~b.tp
+                    into = vertcat(B([B.to] == b.k).opened);
+                    G = base; G(into) = 1; G(b.opened) = 1;
+                    [ok, len] = obj.walk(G, obj.Rooms(b.k).arrive.pos, obj.Npcs(b.to).pos);
+                    where = "場面 " + b.tag + " の［" + b.name + "］";
+                    if ok
+                        act = act + sprintf(" (歩いて %d ブロック)", len);
+                        if ~isempty(b.opened)
+                            G0 = base; G0(into) = 1;
+                            if obj.walk(G0, obj.Rooms(b.k).arrive.pos, obj.Npcs(b.to).pos)
+                                obj.issue("注意", where, sprintf("柵を開けなくても地点 %d に行けます", b.to));
+                            end
+                        end
+                    else
+                        act = act + " (歩いて行けない)";
+                        obj.issue("エラー", where, sprintf("地点 %d から地点 %d まで歩いて行けません", b.k, b.to));
+                    end
+                end
+                rows(end+1, :) = {b.k, b.tag, b.name, act, b.to}; %#ok<AGROW>
+            end
+            obj.Routes = routeTable(rows);
+        end
+
+        function [pose, board] = boardPose(obj, k)
+            % 地点 k のスライドの板 (NPC の近くの独自のブロック) と、板を正面から見る立つ所
+            n = obj.Npcs(k); pose = struct(pos=n.pos + [0 0 2], look=[NaN NaN NaN]); board = NaN(1, 6);
+            cust = find(contains(obj.Palette, ":") & ~startsWith(obj.Palette, "minecraft:"));
+            lo = max(floor(n.pos) - [12 4 12] - obj.Origin + 1, 1); hi = min(floor(n.pos) + [12 16 12] - obj.Origin + 1, size(obj.Grid, 1:3));
+            sub = obj.Grid(lo(1):hi(1), lo(2):hi(2), lo(3):hi(3));
+            [x, y, z] = ind2sub(size(sub), find(ismember(sub, cust)));
+            if isempty(x), return; end
+            P = [x y z] + lo - 1 + obj.Origin - 1;
+            board = [min(P, [], 1), max(P, [], 1)];
+            c = (board(1:3) + board(4:6)) / 2 + 0.5;
+            v = n.pos - c; v(2) = 0; [~, a] = max(abs(v)); nv = zeros(1, 3); nv(a) = sign(v(a));
+            p = c + nv * 8; p(2) = n.pos(2);
+            pose = struct(pos=p, look=c);
+        end
+
+        function s = saveState(obj)
+            s = struct(Grid=obj.Grid, Npcs=obj.Npcs, Player=obj.Player, Scores=obj.Scores, Titles=obj.Titles, Chat=obj.Chat, ...
+                Played=obj.Played, OpenScene=obj.OpenScene, Log=obj.Log);
+        end
+
+        function restoreState(obj, s)
+            for f = string(fieldnames(s))', obj.(f) = s.(f); end
+        end
+
+        function [ok, len] = walk(obj, G, from, goal)
+            % G の上を from から goal (の 2 ブロック以内) まで歩いて行けるか。
+            % 歩ける所: 足と頭が空き、足もとが柵でないブロックか水。1 段は跳んで登れる (頭の上も空き)。落ちるのはいくらでも
+            ok = false; len = NaN;
+            sz = size(G, 1:3);
+            S = obj.isSolidIdx(G); F = obj.isFenceIdx(G); Wt = obj.isWaterIdx(G);
+            up = @(A) cat(2, A(:, 2:end, :), true(sz(1), 1, sz(3)));
+            dn = @(A) cat(2, false(sz(1), 1, sz(3)), A(:, 1:end-1, :));
+            St = ~S & ~up(S) & ((dn(S) & ~dn(F)) | Wt | dn(Wt));
+            i0 = floor(from) - obj.Origin + 1;
+            if any(i0 < 1) || any(i0 > sz), return; end
+            while i0(2) > 1 && ~St(i0(1), i0(2), i0(3)) && ~S(i0(1), i0(2) - 1, i0(3)), i0(2) = i0(2) - 1; end
+            if ~St(i0(1), i0(2), i0(3)), return; end
+            gi = floor(goal) - obj.Origin + 1;
+            dist = zeros(sz, "int32"); dist(:) = -1;
+            q = zeros(nnz(St) + 1, 1); head = 1; tail = 1;
+            q(1) = sub2ind(sz, i0(1), i0(2), i0(3)); dist(q(1)) = 0;
+            D = [1 0; -1 0; 0 1; 0 -1];
+            while head <= tail
+                cur = q(head); head = head + 1;
+                [x, y, z] = ind2sub(sz, cur);
+                if abs(x - gi(1)) <= 2 && abs(z - gi(3)) <= 2 && abs(y - gi(2)) <= 1
+                    ok = true; len = double(dist(cur)); return
+                end
+                for d = 1:4
+                    a = x + D(d, 1); c = z + D(d, 2);
+                    if a < 1 || c < 1 || a > sz(1) || c > sz(3), continue; end
+                    t = 0;
+                    if ~S(a, y, c) && y < sz(2) && ~S(a, y + 1, c)
+                        yy = y;
+                        while yy > 1 && ~St(a, yy, c) && ~S(a, yy - 1, c), yy = yy - 1; end
+                        if St(a, yy, c), t = sub2ind(sz, a, yy, c); end
+                    elseif y + 2 <= sz(2) && St(a, y + 1, c) && ~S(x, y + 2, z)
+                        t = sub2ind(sz, a, y + 1, c);
+                    end
+                    if t > 0 && dist(t) < 0
+                        dist(t) = dist(cur) + 1; tail = tail + 1; q(tail) = t;
+                    end
+                end
+            end
+        end
+
+        function m = isSolidIdx(obj, G)
+            s = ~ismember(obj.Palette, ["air", "light_block", "structure_void", "water"]);
+            m = s(G);
+        end
+
+        function m = isFenceIdx(obj, G)
+            s = contains(obj.Palette, ["fence", "_wall"]) | obj.Palette == "barrier";
+            m = s(G);
+        end
+
+        function m = isWaterIdx(obj, G)
+            s = obj.Palette == "water";
+            m = s(G);
         end
 
         function [act, to, nextTag] = buttonAction(obj, b, tag)
@@ -811,13 +1020,23 @@ classdef World < handle
         end
 
         function tf = solid(obj, p)
-            b = obj.blockAt(p); tf = b ~= "air" && b ~= "light_block" && b ~= "structure_void";
+            b = obj.blockAt(p); tf = ~ismember(b, ["air", "light_block", "structure_void", "water"]);
         end
 
         function labelAir(obj)
             % 空気のつながりに番号をつける。Grid の端につながるものは外 (-1)
             G = obj.Grid; sz = size(G, 1:3);
             air = G == 1 | ismember(G, find(ismember(obj.Palette, ["light_block", "structure_void"])));
+            if license("test", "image_toolbox") && exist("bwconncomp", "file")
+                cc = bwconncomp(air, 6); C = zeros(sz); n = 0;
+                for i = 1:cc.NumObjects
+                    [x, y, z] = ind2sub(sz, cc.PixelIdxList{i});
+                    if any(x == 1 | y == 1 | z == 1 | x == sz(1) | y == sz(2) | z == sz(3)), C(cc.PixelIdxList{i}) = -1;
+                    else, n = n + 1; C(cc.PixelIdxList{i}) = n;
+                    end
+                end
+                obj.Comp = C; return
+            end
             C = zeros(sz); C(~air) = 0; C(air) = NaN;
             n = 0;
             off = [1 0 0; -1 0 0; 0 1 0; 0 -1 0; 0 0 1; 0 0 -1];
@@ -885,6 +1104,12 @@ classdef World < handle
                 case "quartz_block", base = [235 229 222];
                 case "bookshelf", base = [117 94 59]; pat(2:7, :) = -20; pat(10:15, :) = -20;
                 case "redstone_lamp", base = [180 110 60];
+                case "gray_concrete", base = [70 73 78];
+                case "light_gray_concrete", base = [150 150 142]; pat([1 n], :) = -15; pat(:, [1 n]) = -15;
+                case "grass_path", base = [148 121 65];
+                case "water", base = [55 95 200];
+                case "oak_fence", base = [162 131 79]; pat(:, [1:5 12:16]) = 60;
+                case "sand", base = [219 207 163];
                 otherwise, base = [190 120 190];        % 知らないブロック (薄い紫)
             end
             noise = randn(n) * 6;
@@ -956,6 +1181,15 @@ classdef World < handle
             end
         end
     end
+end
+
+function T = routeTable(rows)
+if isempty(rows)
+    T = table(zeros(0, 1), strings(0, 1), strings(0, 1), strings(0, 1), zeros(0, 1), VariableNames=["Room", "Scene", "Button", "Action", "To"]);
+else
+    T = cell2table(rows, VariableNames=["Room", "Scene", "Button", "Action", "To"]);
+    T.Scene = string(T.Scene); T.Button = string(T.Button); T.Action = string(T.Action);
+end
 end
 
 function b = normBlock(b)

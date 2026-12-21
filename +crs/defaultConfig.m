@@ -13,4 +13,9 @@ cfg.baseY       = 100;            % 部屋の床の高さ
 cfg.speech      = true;           % セリフの声を作る (音声合成が使えるとき)
 cfg.npcName     = "ミッピー";     % 話すキャラクターの名前
 cfg.ffmpeg      = "ffmpeg";       % 声を .ogg にする ffmpeg
+cfg.layout      = "rooms";        % "rooms" (部屋をボタンで移る) か "map" (本物の地図の上を歩く)
+cfg.mapCenter   = [37.8678 138.9393];   % 地図の真ん中の緯度・経度 (既定: 新潟大学 五十嵐キャンパス)
+cfg.mapSize     = 200;            % 地図の大きさ (ブロック、正方形)
+cfg.mapScale    = 2;              % 1 ブロックの m
+cfg.mapCache    = crs.geo.cacheDir();   % 地図のデータを取っておく所
 end

@@ -18,6 +18,7 @@ arguments
     cfg struct
     outDir (1, 1) string
     opts.Name (1, 1) string = ""            % 出力の名前 (既定: 題)
+    opts.MapData = []                       % 地図 (crs.geo.makeMap の結果) を直接渡す (テスト用。空なら cfg.mapCenter から作る)
 end
 msgs = strings(0, 1);
 if ~isfolder(outDir), mkdir(outDir); end
@@ -40,10 +41,21 @@ imgs = slc.pdfToImages(cfg.pdfFile, fullfile(work, "slides"), c2);
 R = crs.routes(T, n);
 for k = 1:n, msgs = [msgs; R(k).msgs(:)]; end %#ok<AGROW>
 
-% --- 部屋の位置 ---
+% --- 部屋の位置 (地図のワールドは地点の位置) ---
+layout = string(getf(cfg, "layout", "rooms"));
 W = cols + 4; D = 11; H = rows + 4;                     % 部屋の内側の大きさ (x・z・y)
 rooms = struct("x0", {}, "z0", {}, "y0", {}, "spawn", {}, "npc", {}, "look", {});
-for k = 1:n
+G = []; Mp = [];
+if layout == "map"
+    Mp = opts.MapData;
+    if isempty(Mp), Mp = crs.geo.makeMap(cfg.mapCenter, Size=[1 1] * cfg.mapSize, Scale=cfg.mapScale, Cache=cfg.mapCache); end
+    G = crs.geo.buildMap(Mp, R, cols, rows);
+    for k = 1:n
+        nd = G.nodes(k);
+        rooms(k) = struct(x0=NaN, z0=NaN, y0=nd.g, spawn=nd.spawn, npc=nd.npc, look=nd.look);
+    end
+end
+for k = 1:n * (layout ~= "map")
     col = mod(k - 1, cfg.roomsPerRow); row = floor((k - 1) / cfg.roomsPerRow);
     x0 = col * cfg.roomGap; z0 = row * cfg.roomGap; y0 = cfg.baseY;
     rooms(k) = struct(x0=x0, z0=z0, y0=y0, spawn=[x0 + 1 + floor(W / 2), y0 + 1, z0 + D - 1], npc=[x0 + 2, y0 + 1, z0 + 5], ...
@@ -120,8 +132,9 @@ writeJson(fullfile(rp, "sounds", "sound_definitions.json"), sd, ["""crs_s", """c
 
 % --- NPC の会話 ---
 scenes = {};
+if layout == "map", scenes = mapScenes(R, G, Mp, texts, hasVoice, cfg); end
 tp = @(t) tpCmd(rooms, t);
-for k = 1:n
+for k = 1:n * (layout ~= "map")
     body = texts(k);
     if ~isempty(R(k).says), body = strjoin([body; R(k).says(:)], newline); end
     open = {}; if hasVoice(k), open = {sprintf("/playsound crs.s%d @initiator", k)}; end
@@ -153,6 +166,10 @@ dlg = struct(format_version="1.17", mc_dialogue=struct(scenes={scenes}));
 writeJson(fullfile(bp, "dialogue", "crs.diag.json"), dlg);
 
 % --- 部屋を作る関数 ---
+if layout == "map"
+    mapFunctions(bp, G, rooms, Mp.attribution);
+    area = G.areas;
+else
 xs = [rooms.x0]; zs = [rooms.z0];
 area = [min(xs), cfg.baseY, min(zs), max(xs) + W + 1, cfg.baseY + H + 1, max(zs) + D + 1];
 writelines(["{""values"": [""crs/tick""]}"], fullfile(bp, "functions", "tick.json"));
@@ -181,6 +198,7 @@ end
 b(end+1) = sprintf("setworldspawn %d %d %d", rooms(1).spawn);
 b(end+1) = sprintf("tp @a %d %d %d facing %d %d %d", rooms(1).spawn, rooms(1).look);   % 開いた直後は部屋が無く地面に降ろされるので、建てたら 1 枚目の部屋へ
 writelines(b, fullfile(bp, "functions", "crs", "build.mcfunction"));
+end
 
 % --- level.dat ---
 L = crs.nbt.readLevelDat(fullfile(crs.root(), "resources", "template", "level.dat"));
@@ -203,7 +221,117 @@ tmp = fullfile(outDir, name + ".zip");
 if isfile(tmp), delete(tmp); end
 zip(tmp, "*", wd);
 movefile(tmp, mcworld, "f");
-info = struct(rooms=rooms, routes=R, msgs=msgs, worldDir=wd, rows=rows, cols=cols, W=W, D=D, H=H, n=n, area=area, hasVoice=hasVoice);
+info = struct(rooms=rooms, routes=R, msgs=msgs, worldDir=wd, rows=rows, cols=cols, W=W, D=D, H=H, n=n, area=area, hasVoice=hasVoice, ...
+    layout=layout, map=G);
+end
+
+function scenes = mapScenes(R, G, Mp, texts, hasVoice, cfg)
+% 地図のワールドの会話: ボタンで移らず、行き先の柵を開け、ヒント (方角・距離・座標) を出す
+n = numel(R); scenes = {};
+for k = 1:n
+    body = texts(k);
+    if ~isempty(R(k).says), body = strjoin([body; R(k).says(:)], newline); end
+    if k == 1, body = body + newline + "（" + strjoin(Mp.attribution, "、") + "）"; end   % 地図の出典
+    open = {}; if hasVoice(k), open = {sprintf("/playsound crs.s%d @initiator", k)}; end
+    btn = {};
+    if ~isempty(R(k).quiz)
+        btn{end+1} = button("問題へ", {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)}); %#ok<AGROW>
+    elseif R(k).next > 0
+        btn{end+1} = button("次へ", goMap(R, G, Mp, k, R(k).next, "")); %#ok<AGROW>
+    else
+        btn{end+1} = button("ゴール！", {"/title @initiator title クリア！", "/playsound random.levelup @initiator"}); %#ok<AGROW>
+        btn{end+1} = button("最初の地点へ", {sprintf("/tp @initiator %d %d %d facing %d %d %d", G.nodes(1).spawn, G.nodes(1).look)}); %#ok<AGROW>
+    end
+    if hasVoice(k), btn{end+1} = button("もう一度聞く", open); end %#ok<AGROW>
+    scenes{end+1} = scene(sprintf("crs_s%d", k), cfg.npcName, body, open, btn); %#ok<AGROW>
+    q = R(k).quiz;
+    dests = [];
+    if ~isempty(q)
+        qb = {};
+        for i = 1:numel(q.choices)
+            if i == q.answer, t = R(k).correct; ttl = "正解！"; else, t = R(k).wrong; ttl = "ざんねん"; end
+            qb{end+1} = button(q.choices(i), goMap(R, G, Mp, k, t, ttl)); %#ok<AGROW>
+            dests(end+1) = t; %#ok<AGROW>
+        end
+        scenes{end+1} = scene(sprintf("crs_q%d", k), cfg.npcName, q.q, {}, qb); %#ok<AGROW>
+    elseif R(k).next > 0
+        dests = R(k).next;
+    end
+    % ヒントの場面 (ボタンを押した後に NPC に話しかけると、もう一度ヒントが出る)
+    for t = unique(dests(dests > 0 & dests ~= k))
+        hb = {};
+        if ~isempty(q), hb{end+1} = button("もう一度問題へ", {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)}); end %#ok<AGROW>
+        hb{end+1} = button("最初の話", {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_s%d", k, k)}); %#ok<AGROW>
+        scenes{end+1} = scene(sprintf("crs_h%d_%d", k, t), cfg.npcName, hintText(R, G, Mp, k, t), {}, hb); %#ok<AGROW>
+    end
+end
+end
+
+function c = goMap(R, G, Mp, k, t, ttl)
+% 地図のワールドで行き先 t へのボタンの命令: 柵を開け、ヒントをチャットに、NPC はヒントの場面に
+c = {};
+if strlength(ttl) > 0, c{end+1} = "/title @initiator title " + ttl; end
+if t == 0, c = [c, {"/title @initiator subtitle クリア！", "/playsound random.levelup @initiator"}]; return; end
+if t == k, c{end+1} = "/title @initiator subtitle もう一度考えよう"; return; end
+if G.nodes(t).fenced, c{end+1} = sprintf("/function crs/open_%d", t); end
+h = hintText(R, G, Mp, k, t);
+c{end+1} = "/tellraw @initiator " + jsonencode(struct(rawtext={{struct(text=h)}}));
+c{end+1} = "/title @initiator subtitle 次は「" + G.nodes(t).name + "」へ";
+c{end+1} = sprintf("/dialogue change @e[type=npc,tag=crs_npc%d] crs_h%d_%d", k, k, t);
+end
+
+function h = hintText(R, G, Mp, k, t)
+a = G.nodes(k).c; b = G.nodes(t).c; d = b - a;
+names = ["東", "南東", "南", "南西", "西", "北西", "北", "北東"];     % x 東・z 南
+ang = mod(atan2d(d(2), d(1)), 360); dir = names(mod(round(ang / 45), 8) + 1);
+dist = round(hypot(d(1), d(2)) / 5) * 5;
+h = sprintf("次は「%s」へ。ここから%sへ 約 %d ブロック (約 %d m)。広場は x %d、z %d (画面の左上の座標)。", ...
+    G.nodes(t).name, dir, dist, round(dist * Mp.scale), b(1) - 1, b(2) - 1);
+if strlength(R(t).hint) > 0, h = h + R(t).hint; end
+end
+
+function mapFunctions(bp, G, rooms, attribution)
+% 地図のワールドの関数: init (ticking area) → 40 tick 後から 1 tick に 1 つずつ地形 (t1, t2, …) → build (広場・NPC)
+fd = fullfile(bp, "functions", "crs");
+chunk = 400;
+T = G.terrain; nt = ceil(numel(T) / chunk);
+for i = 1:nt
+    writelines(T((i - 1) * chunk + 1:min(i * chunk, numel(T))), fullfile(fd, sprintf("t%d.mcfunction", i)));
+end
+tick = ["execute unless score init crs matches 1 run function crs/init"
+    "execute if score init crs matches 1 unless score built crs matches 1 run scoreboard players add wait crs 1"];
+for i = 1:nt
+    tick(end+1) = sprintf("execute if score init crs matches 1 unless score built crs matches 1 if score wait crs matches %d run function crs/t%d", 39 + i, i); %#ok<AGROW>
+end
+tick(end+1) = sprintf("execute if score init crs matches 1 unless score built crs matches 1 if score wait crs matches %d.. run function crs/build", 40 + nt);
+writelines("{""values"": [""crs/tick""]}", fullfile(bp, "functions", "tick.json"));
+writelines(tick, fullfile(fd, "tick.mcfunction"));
+init = ["scoreboard objectives add crs dummy", "scoreboard players set init crs 1", "scoreboard players set wait crs 0"];
+for a = 1:size(G.areas, 1)
+    init(end+1) = sprintf("tickingarea add %d %d %d %d %d %d crs_map%d", G.areas(a, :), a); %#ok<AGROW>
+end
+writelines(init, fullfile(fd, "init.mcfunction"));
+nd1 = G.nodes(1).board; rows = nd1(5) - nd1(2) + 1; cols = nd1(4) - nd1(1) + 1;
+b = ["scoreboard players set built crs 1", "gamerule domobspawning false", "gamerule dodaylightcycle false", ...
+    "gamerule doweathercycle false", "gamerule mobgriefing false", "gamerule showcoordinates true", "gamerule falldamage false", ...
+    "time set noon", "weather clear"];
+b = [b, G.plaza(:)'];
+for k = 1:numel(G.nodes)
+    nd = G.nodes(k);
+    for rr = 1:rows
+        for cc = 1:cols
+            b(end+1) = sprintf("setblock %d %d %d crs:s%d_%d_%d", nd.board(1) + cc - 1, nd.board(5) - rr + 1, nd.board(3), k, rr, cc); %#ok<AGROW>
+        end
+    end
+    b(end+1) = sprintf("summon npc %d %d %d", nd.npc); %#ok<AGROW>
+    b(end+1) = sprintf("tag @e[type=npc,x=%d,y=%d,z=%d,r=1] add crs_npc%d", nd.npc, k); %#ok<AGROW>
+    b(end+1) = sprintf("dialogue change @e[type=npc,tag=crs_npc%d] crs_s%d", k, k); %#ok<AGROW>
+    if ~isempty(G.open{k}), writelines(G.open{k}, fullfile(fd, sprintf("open_%d.mcfunction", k))); end
+end
+b(end+1) = sprintf("setworldspawn %d %d %d", rooms(1).spawn);
+b(end+1) = sprintf("tp @a %d %d %d facing %d %d %d", rooms(1).spawn, rooms(1).look);
+b(end+1) = "tellraw @a " + jsonencode(struct(rawtext={{struct(text=strjoin(attribution, "、"))}}));   % 地図の出典
+writelines(b, fullfile(fd, "build.mcfunction"));
 end
 
 function c = tpCmd(rooms, t)

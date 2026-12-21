@@ -22,7 +22,7 @@ f = figure(Name="CraftedSlide プレビュー: " + W.Name, NumberTitle="off", Co
 ax = axes(f, Units="normalized", Position=[0 0.27 1 0.73]);
 st = uicontrol(f, Style="text", Units="normalized", Position=[0 0.965 1 0.035], FontName=font, FontSize=10, ...
     HorizontalAlignment="left", BackgroundColor=[0.1 0.1 0.1], ForegroundColor=[0.9 0.9 0.9], String="描いています…");
-ttl = uicontrol(f, Style="text", Units="normalized", Position=[0.25 0.78 0.5 0.09], FontName=font, FontSize=30, ...
+ttl = uicontrol(f, Style="text", Units="normalized", Position=[0.2 0.72 0.6 0.16], FontName=font, FontSize=26, ...
     FontWeight="bold", BackgroundColor=[0.55 0.75 0.95], ForegroundColor=[1 1 1], Visible="off", String="");
 pnl = uipanel(f, Units="normalized", Position=[0 0 1 0.27], BackgroundColor=[0.15 0.15 0.15], BorderType="none");
 txt = uicontrol(pnl, Style="text", Units="normalized", Position=[0.015 0.05 0.55 0.9], BackgroundColor=[0.15 0.15 0.15], ...
@@ -34,7 +34,8 @@ for i = 1:6
 end
 f.KeyPressFcn = @onKey;
 drawnow;
-crs.Render.scene(ax, W, [], opts.T);
+if W.Layout == "map", crs.Render.scene(ax, W, [], opts.T, 8); else, crs.Render.scene(ax, W, [], opts.T); end
+[fh, fidx] = crs.Render.fences(ax, W);
 crs.Render.npcs(ax, W);
 S = struct(pos=W.Player.pos, yaw=0, pitch=0, room=0, scene="", events=strings(0, 1));
 setLook(W.Player.look);
@@ -58,7 +59,8 @@ assignin("base", "crsPreview", struct(figure=f, world=W));
         W.setPlayer(S.pos, L);
         campos(ax, crs.Render.toM(S.pos + [0 crs.World.EyeHeight 0])); camtarget(ax, crs.Render.toM(L));
         S.room = W.roomAt(S.pos);
-        r = "部屋の外"; if S.room > 0, r = sprintf("部屋 %d", S.room); end
+        word = "部屋"; if W.Layout == "map", word = "地点"; end
+        r = word + "の外"; if S.room > 0, r = sprintf("%s %d", word, S.room); end
         st.String = sprintf(" %s   (%.1f, %.1f, %.1f)    W・S・A・D 歩く   ← → ↑ ↓ 向き   T 話す   1〜9 部屋へ   Esc 会話を閉じる", ...
             r, S.pos);
         f.UserData = S;
@@ -88,15 +90,24 @@ assignin("base", "crsPreview", struct(figure=f, world=W));
                 k = str2double(e.Character);
                 if ~isnan(k) && k >= 1 && k <= numel(W.Rooms) && ~isempty(W.Rooms(k).arrive)
                     S.pos = W.Rooms(k).arrive.pos; setLook(W.Rooms(k).arrive.look); closeDialog();
-                    note(sprintf("部屋 %d へ飛んだ", k));
+                    word = "部屋"; if W.Layout == "map", word = "地点"; end
+                    note(sprintf("%s %d へ飛んだ", word, k));
                 end
         end
         update();
     end
 
     function move(d)
+        % 歩く: 足と頭が空いていれば進む。1 段なら登る。足もとが空なら落ちる (地図の坂)
         p = S.pos + d;
-        if ~W.visible(W.blockAt(p)) && ~W.visible(W.blockAt(p + [0 1 0])), S.pos = p; end
+        if W.isSolid(p) || W.isSolid(p + [0 1 0])
+            q = [p(1), floor(p(2)) + 1, p(3)];
+            if W.isSolid(q) || W.isSolid(q + [0 1 0]) || W.isSolid(S.pos + [0 2 0]), return; end
+            p = q;
+        end
+        p(2) = floor(p(2));
+        while ~W.isSolid(p - [0 1 0]) && p(2) > W.Origin(2), p(2) = p(2) - 1; end
+        S.pos = p;
     end
 
     function talk()
@@ -128,7 +139,9 @@ assignin("base", "crsPreview", struct(figure=f, world=W));
 
     function closeDialog()
         S.scene = "";
-        txt.String = "T で近くの NPC と話す";
+        msg = "T で近くの NPC と話す";
+        if ~isempty(W.Chat), msg = ["ヒント: " + W.Chat(end); ""; msg]; end
+        txt.String = msg;
         set(btn, Visible="off");
         f.UserData = S;
     end
@@ -138,16 +151,23 @@ assignin("base", "crsPreview", struct(figure=f, world=W));
         if isempty(s) || i > numel(s.buttons), return; end
         b = s.buttons(i);
         note("［" + b.name + "］を押した (場面 " + S.scene + ")");
-        p0 = W.Player.pos; nT = numel(W.Titles);
+        p0 = W.Player.pos; nT = numel(W.Titles); g0 = W.Grid;
         W.takeScene();
         for c = b.cmds(:)', runCmd(c); end
         next = W.takeScene();
+        gone = ismember(fidx, find(W.Grid ~= g0 & W.Grid == 1));       % 開いた柵を消す
+        if any(gone), delete(fh(gone)); fh(gone) = []; fidx(gone) = []; note(sprintf("柵が %d 本開いた", nnz(gone))); end
         if ~isequal(W.Player.pos, p0)
             S.pos = W.Player.pos; setLook(W.Player.look);
         end
         if numel(W.Titles) > nT
-            t = W.Titles(end); ttl.String = extractAfter(t, ": "); ttl.Visible = "on";
-            note("title " + t);
+            t = W.Titles(nT + 1:end);
+            main = t(startsWith(t, "title: ")); sub = t(startsWith(t, "subtitle: "));
+            str = strings(0, 1);
+            if ~isempty(main), str(end+1) = extractAfter(main(end), ": "); end
+            if ~isempty(sub), str(end+1) = extractAfter(sub(end), ": "); end
+            ttl.String = str; ttl.Visible = "on";
+            note(strjoin(t, " / "));
         end
         if strlength(next) > 0, openScene(next); else, closeDialog(); end
         update();

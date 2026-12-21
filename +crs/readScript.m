@@ -10,6 +10,8 @@ function [S, T] = readScript(file, nSlides, workDir)
 %     @branch on=q1 correct=next wrong=slide:4
 %     @goto slide:2 [when=q1.wrong]          … 行き先: next / slide:N / end
 %     @say …                                 … キャラクターがセリフの後に言う一言
+%     @at place="中央図書館" | lat=37.86 lon=138.94   … 地図のワールドで、このスライドの地点 (cfg.layout = "map")
+%     @hint "工学部の前の道を北へ"            … 地図のワールドで、この地点へ向かう人へのヒント
 %   @ 行を抜いた残りを workDir/script_filtered.md に書いて slc.readScript に渡す
 %   (slc.readScript は知らない @ 行をセリフの本文に入れるため)。
 
@@ -18,7 +20,7 @@ arguments
     nSlides (1, 1) double
     workDir (1, 1) string = tempdir
 end
-kinds = ["quiz", "branch", "goto", "say"];
+kinds = ["quiz", "branch", "goto", "say", "at", "hint"];
 lines = splitlines(slc.readText(file));
 keep = true(size(lines));
 k = 0;

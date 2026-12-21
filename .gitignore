@@ -2,6 +2,8 @@
 samples/demo/demo.pdf
 samples/demo/demo.md
 samples/demo/demo_out/
+samples/mapdemo/mapdemo.pdf
+samples/mapdemo/mapdemo.md
 *_out/
 *.mcworld
 *.asv

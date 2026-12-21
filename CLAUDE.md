@@ -10,12 +10,12 @@
 - 確かめ: Claude は **統合版の公式サーバー（Bedrock Dedicated Server 1.26.30.5）** で中身（ブロック・NPC・ボタンの行き先）を確かめる。見た目・会話の画面・声は人が開かないと分からない（先生が統合版を別の端末で、または研究室の学生が Education で）。
 - リポジトリは非公開（msiplab/CraftedSlide）。コミットは先生の「commit push」のときだけ。
 
-## 作り（0.2.0）
+## 作り（0.3.0）
 
 ```
 crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../SlideCore → SLIDECORE_ROOT)
 +crs/defaultConfig      … slc.defaultConfig + 部屋・タイル・NPC の項目
-+crs/readScript         … @quiz/@branch/@goto/@say を抜き、残りを slc.readScript に
++crs/readScript         … @quiz/@branch/@goto/@say/@at/@hint を抜き、残りを slc.readScript に
 +crs/parseDirective     … asl.parseDirective の写し (後で SlideCore に移して共通に)
 +crs/routes             … 部屋ごとの行き先 (next・correct・wrong。0 = 終わり)
 +crs/exportWorld        … 書き出しの本体 (下)
@@ -25,9 +25,13 @@ crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../Slid
 +crs/Render             … World を描く (3D の面・向く壁の正面・上から見た図・会話の画面)
 +crs/preview            … World + Render で絵と index.html を書く。Show=true で previewWindow
 +crs/previewWindow      … 中を歩く窓 (WASD・T で話す・ボタンで World.exec)。様子は f.UserData とベースの crsPreview
++crs/+geo/makeMap       … 本物の地図 (Mapping Toolbox): OSM の建物・道・水 + 国土地理院 DEM → 地面の高さ・地表の種類・建物の高さ・名前の付いた場所
++crs/+geo/buildMap      … 地図の上に地点 (広場・板・NPC・柵) を置き、地形の fill を作る (ticking area はチャンクにそろえた z の帯)
++crs/+geo/cacheDir      … 地図のデータの置き場所 (Windows は %LOCALAPPDATA%\craftedslide\geo、他は ~/.cache/craftedslide/geo)
 resources/template/level.dat … 公式サーバー 1.26.30.5 が作った level.dat (名前・出現地点・ゲームモードなどを書き換えて使う)
 samples/demo/makeDemo   … 見本 (4:3 の 4 枚・クイズ 2 問・分岐)
-tests/tCrs.m            … 6 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける)
+samples/mapdemo/makeMapDemo … 地図の見本 (五十嵐キャンパス 200×200・地点 4 つ・@at と @hint)
+tests/tCrs.m            … 9 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで)
 ```
 
 `exportWorld` が作るワールド:
@@ -52,6 +56,16 @@ tests/tCrs.m            … 6 件 (台本と行き先・level.dat・書き出し
 - 座標: tp・summon の整数の x・z は +0.5（ブロックの真ん中）。描くときは MATLAB の (X, Y, Z) = (x, -z, y)（右手系のまま）。面の絵は外から見て上が上・左右そのまま（南の面だけ統合版で確かめた）。
 - 標準のブロックの絵は Minecraft の絵を使わず、色と簡単な模様（`World.vanillaTexture`）。
 - 見つけたこと: 着いたとき向く所 (facing) の x がスライドの真ん中より 0.5 左（`look` の x を整数で書くので +0.5 され、スライドの真ん中は x0+7.0）。人の立つ x も 0.5 右。見た目はわずかに斜め。直すなら exportWorld で小数を書く（統合版での確かめが要る）。
+
+## 地図のワールド（0.3.0、2026-12-21）
+
+- `cfg.layout = "map"`。先生の決定: 本物の場所・間違えたら遠回りの道を教える・歩きが中心（跳ぶ・泳ぐ難所は無し）。
+- 地図: `projcrs(6676)`（平面直角 VIII 系）。OSM は `api.openstreetmap.org/api/0.6/map?bbox=` を **`Accept: application/xml` の見出し付き**で（無いと JSON が返る）。Overpass は 502 が多かった。標高は `dem5a_png/15`、無ければ `dem10b_png/14`（`h = (R·65536+G·256+B)·0.01`、2^23 は無し）。取ったものは `cacheDir` に（無いタイルは `.none`）。テストは作り物の地図 (`MapData`、`synthMap`) でネットを使わない。
+- 地点: 13×13 の広場（平らにし、まわり 5 ブロックを 1 段ずつの坂に）、北の端に板、NPC、出現地点。行き先になる地点（1 番目以外）は oak_fence で囲み、ボタンで `crs/open_k` が柵を消す。ヒントは `tellraw`（名前・8 方位・距離・座標 + `@hint`）、NPC の会話はヒントの場面 `crs_hK_T` に替わる。gamerule showcoordinates true・falldamage false。
+- 地形は数千の fill になるので、関数 `crs/t1..tN`（400 行ずつ）を 1 tick に 1 つ。ticking area は 100 チャンク・10 個までなので、x の幅に合わせた z の帯（9 個を超えたらエラー）。
+- **統合版には `dirt_path` が無い（`grass_path`）**。公式サーバーで「Function crs/t6 failed to load」になって分かった。`World.WrongBlocks` で見つけ、`World.KnownBlocks` に無い標準のブロックは注意を出す。
+- プレビューの歩く確かめ (`World.walk`): 足と頭が空いていて下が固い（柵は不可）か水の所に立てる。1 段の上りは可、落ちるのは何段でも可、柵・barrier は通れない。ボタンごとに柵を開けた後、今の地点から行き先まで歩けるかを見る（行けない→エラー、柵を開けなくても行ける→注意）。
+- 出典: 「地図データ © OpenStreetMap contributors (ODbL)」「標高: 国土地理院 標高タイル」を 1 番目の NPC の会話とでき上がりの tellraw に入れる。
 
 ## これから
 

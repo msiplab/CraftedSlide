@@ -1,10 +1,10 @@
 # CraftedSlide
 
-PDF のスライドと台本から、**Minecraft Education** のワールドを作る MATLAB のアプリです（開発中、0.2.0）。1 枚のスライドが 1 つの部屋になり、部屋の壁にスライドが掲げられ、話すキャラクター（NPC）がセリフを字幕と声で伝えます。クイズに答えると、正解なら次の部屋（最後は最終問題）へ、間違えると別のルート（説明の部屋など）へ案内されます。姉妹のアプリ [AnimatedSlide](https://github.com/msiplab/AnimatedSlide) の発表を、仮想空間で歩いて回る形にしたものです。
+PDF のスライドと台本から、**Minecraft Education** のワールドを作る MATLAB のアプリです（開発中、0.3.0）。1 枚のスライドが 1 つの部屋になり、部屋の壁にスライドが掲げられ、話すキャラクター（NPC）がセリフを字幕と声で伝えます。クイズに答えると、正解なら次の部屋（最後は最終問題）へ、間違えると別のルート（説明の部屋など）へ案内されます。姉妹のアプリ [AnimatedSlide](https://github.com/msiplab/AnimatedSlide) の発表を、仮想空間で歩いて回る形にしたものです。
 
 詳しい使い方は [ユーザーマニュアル](docs/manual/craftedslide-manual.tex)（LaTeX。`latexmk craftedslide-manual.tex` で PDF に）にまとめています。
 
-## できること（0.2.0）
+## できること（0.3.0）
 
 - 台本（Markdown）の書き方は AnimatedSlide と同じ: `# slide N` の下にセリフ、`@quiz`・`@branch`・`@goto`・`@say`
 - 書き出すもの: `<題>.mcworld`（Minecraft Education・統合版で開くワールド。ビヘイビアパックとリソースパックを中に含む）
@@ -13,6 +13,7 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
   - クイズ: NPC の会話のボタン。正解・間違いで行き先の部屋へ移る
   - 部屋は、ワールドを初めて開いたときに自動で作られる
 - 受講者はアドベンチャー モード（ブロックを壊せない）で遊ぶ
+- 地図のワールド: 部屋の代わりに、本物の場所の地図（OpenStreetMap の道・建物・川と、国土地理院の標高）を Mapping Toolbox で作り、スライドごとの地点をヒントを頼りに歩いて回る。クイズの答えで行き先（正解なら近道、間違いなら遠回り）が変わり、行き先の地点の柵だけが開く（`cfg.layout = "map"`、見本は `makeMapDemo`）
 - プレビュー: 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先・統合版で分かった間違い（「?」になるブロックなど）を、Minecraft を開かずに確かめる（`crs.preview`、中を歩ける窓も）
 
 ## 使い方（MATLAB）
@@ -21,6 +22,14 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
 crsSetup                           % CraftedSlide と、隣の SlideCore をパスに
 addpath samples/demo; makeDemo     % 見本 (4 枚・クイズ 2 問) → samples/demo/demo_out/CraftedSlide見本.mcworld
 ```
+
+地図のワールドの見本（新潟大学 五十嵐キャンパス、200×200 ブロック・1 ブロック 2 m。Mapping Toolbox とインターネットが要る。地図のデータは `~/.cache/craftedslide/geo` などに取っておく）:
+
+```matlab
+addpath samples/mapdemo; makeMapDemo   % → samples/mapdemo/mapdemo_out/CraftedSlide地図見本.mcworld
+```
+
+台本では `@at place="学生会館"`（地点を置く所）と `@hint "工学部の前の道を北へ。"`（その地点へのヒント）を足します。地図のデータは © OpenStreetMap contributors（ODbL）と国土地理院の標高タイルです。ワールドを配るときは出典を示してください（ワールドの中にも出ます）。
 
 自分の資料では:
 

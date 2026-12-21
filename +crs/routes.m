@@ -8,11 +8,12 @@ function R = routes(T, n)
 %   R(k).correct : 正解のときの行き先、R(k).wrong : 間違えたときの行き先 (クイズのときだけ)
 %   R(k).says    : キャラクターがセリフの後に言う一言 (string の列)
 %   R(k).msgs    : 台本の注意 (string の列)
+%   R(k).at      : 地図の地点 (struct: place・lat・lon。無ければ [])、R(k).hint : この地点へのヒント ("" = 無し)
 %   行き先の書き方: next (次) / slide:N / end (終わり) / stay (この部屋に留まる)。
 %   規則: @goto (when なし) があればそこ、無ければ次のスライド (最後のスライドの次は終わり)。
 %   クイズの正解は @branch correct= か「次へ」の行き先、間違いは @branch wrong= → @goto when=<id>.wrong → stay (もう一度)。
 
-R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, says=strings(0, 1), msgs=strings(0, 1)), n, 1);
+R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, says=strings(0, 1), msgs=strings(0, 1), at=[], hint=""), n, 1);
 for k = 1:n
     rows = T(T.slide == k, :);
     nx = k + 1; if nx > n, nx = 0; end
@@ -26,6 +27,11 @@ for k = 1:n
                 end
             case "say"
                 if isfield(a, "text") && strlength(a.text) > 0, R(k).says(end+1) = a.text; end
+            case "at"
+                R(k).at = struct(place=string(getf(a, "place", "")), lat=str2double(string(getf(a, "lat", "NaN"))), ...
+                    lon=str2double(string(getf(a, "lon", "NaN"))));
+            case "hint"
+                R(k).hint = strjoin([p(:); string(getf(a, "text", ""))]', " "); R(k).hint = strtrim(R(k).hint);
         end
     end
     R(k).next = nx;

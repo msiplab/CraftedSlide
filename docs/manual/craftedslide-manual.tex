@@ -11,7 +11,7 @@
 \title{\textcolor{aslgreen}{CraftedSlide} ユーザーマニュアル\\[2mm]
   \large PDF のスライドと台本から、Minecraft Education のクイズ迷路のワールドを作る}
 \author{新潟大学 工学部 MSIP Lab\quad 村松 正吾}
-\date{対応するアプリのバージョン：0.2.0（2026-12-21、開発中）\\[2mm]{\small 開発には MATLAB Agentic Toolkit と Claude Code を利用しました。}}
+\date{対応するアプリのバージョン：0.3.0（2026-12-21、開発中）\\[2mm]{\small 開発には MATLAB Agentic Toolkit と Claude Code を利用しました。}}
 
 \begin{document}
 \maketitle
@@ -36,7 +36,7 @@
     \item 本文（\ref{sec:intro}〜\ref{sec:play} 章）は、\textbf{PDF と台本からワールドを書き出し、受講者に配るまで}の使い方です。初めての方は順に読んでください。
     \item 付録は、設定の一覧・ワールドの中身・自動の確かめ・困ったときの説明です。
     \item ボタンの名前は \ui{このように}、MATLAB のコードやファイル名は \code{このように} 書きます。
-    \item CraftedSlide は開発中（0.2.0）です。MATLAB のコマンドで使います（アプリの画面はまだありません）。
+    \item CraftedSlide は開発中（0.3.0）です。MATLAB のコマンドで使います（アプリの画面はまだありません）。
   \end{itemize}
 \end{note}
 
@@ -52,7 +52,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
 
 姉妹のアプリ AnimatedSlide（スライドの横でキャラクターが動き、話す発表のビューワー）の発表を、仮想空間で歩いて回る形にしたものです。台本の書き方は AnimatedSlide と同じで、共通の部品 SlideCore の上に作っています。
 
-\subsection{できること（0.2.0）}
+\subsection{できること（0.3.0）}
 
 \begin{description}
   \item[スライドを部屋の壁に] PDF の各ページを、光る独自のブロックを並べて部屋の北の壁に貼ります（既定は横 8 ブロック、縦はページの縦横比から）。
@@ -60,6 +60,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \item[クイズで行き先が変わる] 選択肢のボタン（2〜6 個）で答えると、正解・間違いに応じて別の部屋へ移ります。最後の問題に正解するとクリアです。
   \item[部屋は自動で建つ] ワールドを初めて開いたときに、部屋・スライド・NPC が自動で作られます。
   \item[受講者は壊せない] 受講者はアドベンチャーモード（ブロックを壊せない）で、平らな世界・敵なし・昼のままで遊びます。
+  \item[本物の地図を歩く] 部屋の代わりに、本物の場所（既定は新潟大学 五十嵐キャンパス）の地図の上に地点を置き、ヒントを頼りに歩いて回るワールドも作れます（\ref{sec:map} 章）。
   \item[MATLAB の中で下見] 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先を、Minecraft を開かずに確かめられます（\ref{sec:preview} 章）。
 \end{description}
 
@@ -119,7 +120,7 @@ MATLAB で CraftedSlide のフォルダに移り、\code{crsSetup} を実行し�
 
 \begin{Verbatim}
 >> crsSetup
-CraftedSlide 0.2.0 (2026-12-21) / SlideCore 1.0.0 (2026-12-06) (.../SlideCore)
+CraftedSlide 0.3.0 (2026-12-21) / SlideCore 1.0.0 (2026-12-06) (.../SlideCore)
 \end{Verbatim}
 
 SlideCore を探す順は、\code{CraftedSlide/SlideCore} → 隣の \code{../SlideCore} → 環境変数 \code{SLIDECORE_ROOT} です。見つからないときは「SlideCore が見つかりません」と出ます。
@@ -308,6 +309,69 @@ NPC に話しかける（右クリック、タッチ画面ではタップ）と�
 選択肢のボタンを押すと、画面に大きく「正解！」か「ざんねん」と出て、行き先の部屋に移ります。行き先が終わりのときは「クリア！」と出て、レベルアップの音が鳴ります。
 
 %=============================================================
+\section{地図のワールド（本物の場所を歩く）}\label{sec:map}
+%=============================================================
+
+\code{cfg.layout = "map"} にすると、部屋をボタンで移る代わりに、\textbf{本物の場所の地図}の上を歩いて地点を回るワールドになります。地図は MATLAB の Mapping Toolbox で、OpenStreetMap（道・建物・水・名前）と国土地理院の標高タイルから作ります。既定の場所は新潟大学 五十嵐キャンパスです。
+
+\begin{Verbatim}
+cfg = crs.defaultConfig();
+cfg.pdfFile = "talk.pdf"; cfg.scriptFile = "talk.md";
+cfg.layout    = "map";
+cfg.mapCenter = [37.8678 138.9393];   % 地図の真ん中の緯度・経度
+cfg.mapSize   = 200;                  % 200×200 ブロック
+cfg.mapScale  = 2;                    % 1 ブロック = 2 m (約 400 m 四方)
+mcworld = crs.exportWorld(cfg, "talk_out");
+\end{Verbatim}
+
+見本は \code{addpath samples/mapdemo; makeMapDemo} で作れます（工学部 A棟 → 学生会館の問題 → 正解なら理学部棟の最終問題、間違えたら総合研究棟の説明 → 学生会館へ戻る）。
+
+\begin{center}
+  \includegraphics[width=0.8\linewidth]{map-plan.png}\\[1mm]
+  {\small 地図の見本を上から見た図（プレビュー）。青い点が地点の NPC、矢印と［　］がボタンの行き先}
+\end{center}
+
+\subsection{台本: 地点とヒント}
+
+スライドごとに地点を \code{@at} で決めます。地点には広場（13×13 ブロック）ができ、北の端にスライドの板、NPC、まわりに柵が置かれます。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.40\linewidth}X@{}}
+  \toprule
+  書き方 & 意味 \\
+  \midrule
+  \code{@at place="学生会館"} & 地図の名前（OpenStreetMap の建物などの名前）の近くに地点を置く。名前の一部でもよい \\
+  \code{@at lat=37.868 lon=138.939} & 緯度・経度で地点を置く \\
+  \code{@hint "工学部の前の道を北へ"} & この地点へ向かう人へのヒント（自動のヒントの後に足す） \\
+  \bottomrule
+\end{tabularx}
+
+\code{@at} が無いスライドは、地図の真ん中のまわりに自動で置きます。広場は建物から離れた所に置き、まわりの地面は歩いて出入りできるよう 1 ブロックずつの坂にします。
+
+\subsection{進み方}
+
+\begin{enumerate}
+  \item 最初の地点で NPC に話しかけ、話を聞きます（声と字幕）。
+  \item ［次へ］や選択肢のボタンを押すと、\textbf{行き先の地点の柵が開き}、チャットにヒントが出ます。ヒントには行き先の名前・方角・距離・座標（画面の左上に出る座標）と、\code{@hint} の文が入ります。
+  \item 地図の上を歩いて、行き先の地点へ行きます。NPC にもう一度話しかけると、同じヒントが出ます。
+  \item 間違えたときは、説明の地点へのヒントが出ます（遠回り）。そこで説明を聞くと、問題の地点へのヒントが出ます。
+\end{enumerate}
+
+地点に着く前に柵を開けておかないと入れないので、順番どおりに回ることになります。受講者はブロックを壊せず（アドベンチャー）、落ちても痛くありません（落下のダメージなし）。地図の端には見えない壁があります。
+
+\begin{warn}{地図の出典}
+  地図のデータは OpenStreetMap（© OpenStreetMap contributors、ODbL）と国土地理院の標高タイルです。ワールドの中では、最初の地点の NPC の話の最後と、建ったときのチャットに出典を出します。配るときの資料にも出典を書いてください。地図のデータは初めて書き出すときにネットから取り、\code{cfg.mapCache} のフォルダに取っておきます。
+\end{warn}
+
+\subsection{プレビューでの確かめ}
+
+プレビュー（\ref{sec:preview} 章）は、地図のワールドでは\textbf{歩いて行けるか}を確かめます。ボタンの命令を実際に動かして、どの柵が開くかを調べ、開いた後に今の地点から行き先の地点まで歩いて行けるかを、ブロックの上の道さがしで確かめます（1 段は跳んで登れる、頭の上 2 マスの空きが要る、柵は越えられない）。柵を開けなくても行けてしまうときは注意、歩いて行けないときはエラーになります。
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{map-window.png}\\[1mm]
+  {\small 窓で学生会館の問題に正解し、理学部棟の地点に移ったところ（下にヒント）}
+\end{center}
+
+%=============================================================
 \section{プレビュー（MATLAB の中で確かめる）}\label{sec:preview}
 %=============================================================
 
@@ -408,6 +472,11 @@ crs.preview("talk_out/講義 第 1 回.mcworld", Show=true);         % 中を歩
   \code{speech} & \code{true} & セリフの声を作るか \\
   \code{npcName} & \code{"ミッピー"} & 話すキャラクターの名前 \\
   \code{ffmpeg} & \code{"ffmpeg"} & 声を \code{.ogg} にする ffmpeg のパス \\
+  \code{layout} & \code{"rooms"} & \code{"rooms"}（部屋をボタンで移る）か \code{"map"}（地図の上を歩く。\ref{sec:map} 章） \\
+  \code{mapCenter} & 五十嵐キャンパス & 地図の真ん中の緯度・経度 \code{[lat lon]} \\
+  \code{mapSize} & 200 & 地図の大きさ（ブロック、正方形） \\
+  \code{mapScale} & 2 & 1 ブロックの m（高さも同じ割合） \\
+  \code{mapCache} & （下の注） & 地図のデータを取っておくフォルダ。Linux・Mac は \code{~/.cache/craftedslide/geo}、Windows は \code{\%LOCALAPPDATA\%\textbackslash craftedslide\textbackslash geo} \\
   \multicolumn{3}{@{}l}{\textbf{SlideCore の共通の項目（よく使うもの）}} \\
   \code{pdfFile} & \code{""} & 入力の PDF \\
   \code{scriptFile} & \code{""} & 台本 \\
@@ -452,7 +521,7 @@ crs.preview("talk_out/講義 第 1 回.mcworld", Show=true);         % 中を歩
 \section{自動の確かめ（開発者向け）}\label{app:test}
 %=============================================================
 
-\code{runtests("tests")} で 6 つのテストが走ります。
+\code{runtests("tests")} で 9 つのテストが走ります。
 
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}X@{}}
   \toprule
@@ -464,6 +533,9 @@ crs.preview("talk_out/講義 第 1 回.mcworld", Show=true);         % 中を歩
   \code{worldOnServer} & 統合版の公式サーバーで実際にワールドを開き、部屋の壁・スライドのブロック・NPC ができていること、会話のボタンの移り先がどれも部屋の床の上であること \\
   \code{previewDemo} & プレビュー（\ref{sec:preview} 章）で見本に問題が無いこと、ボタンの行き先が台本どおりなこと、向く壁のタイルが書き出す前のスライドの画像と画素まで同じこと（向き・並び） \\
   \code{previewFinds}\allowbreak\code{KnownMistakes} & わざと壊したワールドで、プレビューが「?」になるブロック・まるごと動かない関数・ticking area を足した tick に置く間違いを見つけること \\
+  \code{mapWorld} & 地図のワールド（作り物の地図）で、地点・柵・ヒントの場面ができ、どのボタンの行き先にも柵を開けた後に歩いて行けること \\
+  \code{mapWorldBlocked} & 行き先を建物で囲むと、プレビューが「歩いて行けません」のエラーにすること \\
+  \code{mapWorldOnServer} & 地図のワールドを公式サーバーで開き、関数が全部読み込まれ、地形・板・NPC・柵ができ、柵が開くこと \\
   \bottomrule
 \end{tabularx}
 
@@ -502,5 +574,7 @@ crs.preview("talk_out/講義 第 1 回.mcworld", Show=true);         % 中を歩
 %=============================================================
 
 CraftedSlide のコードは MIT License です（\code{LICENSE}）。共通の部品 SlideCore も MIT です。Minecraft は Mojang Synergies AB・Microsoft の商標で、CraftedSlide は Mojang・Microsoft の公式のものではありません。書き出したワールドの利用は、Minecraft の利用規約（Minecraft Education の利用条件）に従ってください。
+
+地図のワールドは、OpenStreetMap のデータ（© OpenStreetMap contributors、Open Database License）と、国土地理院の標高タイルを使います。ワールドを配るときは出典を示してください（ワールドの中にも出します）。
 
 \end{document}
