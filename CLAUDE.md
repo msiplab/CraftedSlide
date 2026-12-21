@@ -26,6 +26,7 @@ crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../Slid
 +crs/preview            … World + Render で絵と index.html を書く。Show=true で previewWindow
 +crs/previewWindow      … 中を歩く窓 (WASD・T で話す・ボタンで World.exec)。様子は f.UserData とベースの crsPreview
 +crs/Link              … MATLAB との連携: WebSocket のサーバー (tcpserver、MATLAB だけ。SHA-1 も自前)。/connect でゲームがつなぐ
++crs/ui                … ワールドの中の言葉 (ボタン・title・ヒント) の日本語・英語 (cfg.language)
 +crs/linkDemo          … 連携の見本: チャットの !image・!filter・!noise で画像を処理して壁にコンクリートで描く
 tests/MockGame         … テスト用のゲームの役 (tcpclient の WebSocket クライアント)
 +crs/+geo/makeMap       … 本物の地図 (Mapping Toolbox): OSM の建物・道・水 + 国土地理院 DEM → 地面の高さ・地表の種類・建物の高さ・名前の付いた場所
@@ -33,8 +34,9 @@ tests/MockGame         … テスト用のゲームの役 (tcpclient の WebSock
 +crs/+geo/cacheDir      … 地図のデータの置き場所 (Windows は %LOCALAPPDATA%\craftedslide\geo、他は ~/.cache/craftedslide/geo)
 resources/template/level.dat … 公式サーバー 1.26.30.5 が作った level.dat (名前・出現地点・ゲームモードなどを書き換えて使う)
 samples/demo/makeDemo   … 見本 (4:3 の 4 枚・クイズ 2 問・分岐)
-samples/mapdemo/makeMapDemo … 地図の見本 (五十嵐キャンパスの正門 → 工学部 A棟の A516。480×160・地点 5 つ・@at と @hint・建物の中の部屋)
-tests/tCrs.m            … 11 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで・連携の握手・連携をゲームの役と)
+samples/mapdemo/makeMapDemo … 地図の見本 (五十嵐キャンパスの正門 → 工学部 A棟の MSIPLab。480×160・地点 5 つ・@at と @hint・建物の中の部屋)
+samples/atip03/makeAtip03 … 試作: 画像処理特論 (AtipSlides) 第 3 回。地図 + 建物の中の続きの部屋、24 地点、Language="ja"/"en"、cfg.pages、dict.csv
+tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで・連携の握手・連携をゲームの役と・建物の続きの部屋と英語)
 ```
 
 `exportWorld` が作るワールド:
@@ -69,7 +71,11 @@ tests/tCrs.m            … 11 件 (台本と行き先・level.dat・書き出�
 - **統合版には `dirt_path` が無い（`grass_path`）**。公式サーバーで「Function crs/t6 failed to load」になって分かった。`World.WrongBlocks` で見つけ、`World.KnownBlocks` に無い標準のブロックは注意を出す。
 - プレビューの歩く確かめ (`World.walk`): 足と頭が空いていて下が固い（柵は不可）か水の所に立てる。1 段の上りは可、落ちるのは何段でも可、柵・barrier は通れない。ボタンごとに柵を開けた後、今の地点から行き先まで歩けるかを見る（行けない→エラー、柵を開けなくても行ける→注意）。
 - 地図は長方形にできる (`cfg.mapSize = [東西 南北]`)。正門 (OSM では門の点「新大中門」、バス停の名前は「新大正門」) から A棟までは東西に約 780 m。places には面 (建物など、bid 付き) と点 (門・バス停、readgeotable の points) が入る。
-- 建物の中の部屋 (`@at ... room="A516" side=east`、先生の決定 2026-12-21): 地点を建物の side の面の外に置き、広場に門柱と入口の NPC (tag `crs_doorK`、場面 `crs_dK`、地点の NPC の後に summon)。部屋は部屋のワールドと同じ作りで地図の下 (`lo - Hr - 6`) に。部屋から次の地点へのボタンは、入口の外へ tp してからヒント。`World` は `crs_door` の NPC を地点にせず `Rooms(k).door` に (`NpcRoom` で NPC → 地点)、歩く確かめの行き先は入口の NPC、出発はボタンを押した後に人のいる所。
+- 建物の中の部屋 (`@at ... room="MSIPLab" side=east`、先生の決定 2026-12-21): 地点を建物の side の面の外に置き、広場に門柱と入口の NPC (tag `crs_doorK`、場面 `crs_dK`、地点の NPC の後に summon)。部屋は部屋のワールドと同じ作りで地図の下 (`lo - Hr - 6`) に。部屋から次の地点へのボタンは、入口の外へ tp してからヒント。`World` は `crs_door` の NPC を地点にせず `Rooms(k).door` に (`NpcRoom` で NPC → 地点)、歩く確かめの行き先は入口の NPC、出発はボタンを押した後に人のいる所。
+- 建物の続きの部屋 (`@at room="2階"`、place・lat・lon なし、2026-12-21): 前の建物の入口の地点 (base) の部屋の**真下に重ねる** (間隔 `Hr+8`。`boardPose` の探す範囲 (NPC の y-4〜+16) と `roomAt` の |dy|≤4 が隣の部屋と重ならない)。柵・入口・ヒントの場面は無く、同じ建物の中の行き先は `goMap` が tp だけ。外へ出るボタンは base の入口の外へ。外から続きの部屋への行き先は `intoBuilding` が base に直して注意。NPC に tag `crs_inK` (K = base) を付け、`World` は `Rooms.base` にする。歩く確かめの「来るときに開けた柵」は建物のどの部屋へ来たボタンのものも入れる (入れないと建物から出ると歩いて行けないになった)。
+- 言葉 (`cfg.language`): `crs.ui(key, lang)`。辞書 (`dictFile`) は `lang` の行だけ (`slc.applyDict` は言葉で分けない)。英語は npcName が既定なら Mippy、地図の出典も英語に。`World` のクリアの判定は「クリア」か `random.levelup` の音。
+- ページの選び方 (`cfg.pages`): `slc.pdfToImages` で全ページを絵にしてから `imgs(pages)`。回り道で同じスライドを使い直せる。
+- AtipSlides の試作 (先生の決定 2026-12-21): 全 14 回・地図と部屋の組み合わせ・日本語と英語・クイズは Claude がスライドから作る。まず 03 回を見せる。研究室は「MSIPLab」と呼ぶ (A516 ではなく)。PDF は `../../Overleaf/AtipSlides` (ATIPSLIDES_ROOT)。
 - `unique([])` は 0×1 (列) を返すので、`for t = unique(...)` が空のまま 1 回まわる。行にしてから回す。
 - 出典: 「地図データ © OpenStreetMap contributors (ODbL)」「標高: 国土地理院 標高タイル」を 1 番目の NPC の会話とでき上がりの tellraw に入れる。
 
@@ -85,4 +91,4 @@ tests/tCrs.m            … 11 件 (台本と行き先・level.dat・書き出�
 
 MATLAB との連携（Education の `/connect` で MATLAB の WebSocket につなぎ、ゲームの出来事を受け取り命令を送る。`crs.World` と同じ `exec` の口にして、同じスクリプトでプレビューと本物を動かす）、ミッピーの姿（NPC のスキンか独自のキャラクター）、部屋に入ったら会話を自動で開く、アプリの画面（AnimatedSlide のように uifigure）、SlideCore への `parseDirective` の移し替え。
 
-マニュアルは `docs/manual/craftedslide-manual.tex`（LuaLaTeX、`latexmk`）。機能を変えたら同じコミットでマニュアルも直す。PDF は git に入れず、MATLAB Drive の `craftedslide-review/` に置く。
+表紙の絵 (`figures/cover-view.png`) は `tools/makeManualCover` で作る (マニュアル用に作ったスライド。講義のスライドは使わない、先生の希望)。マニュアルは `docs/manual/craftedslide-manual.tex`（LuaLaTeX、`latexmk`）。機能を変えたら同じコミットでマニュアルも直す。PDF は git に入れず、MATLAB Drive の `craftedslide-review/` に置く。

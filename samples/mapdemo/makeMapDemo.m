@@ -1,12 +1,12 @@
 function [cfg, mcworld, info] = makeMapDemo(opts)
-% MAKEMAPDEMO  地図の見本: 新潟大学 五十嵐キャンパスの正門から、工学部 A棟の研究室 A516 まで、クイズの地点を回りながら歩く
+% MAKEMAPDEMO  地図の見本: 新潟大学 五十嵐キャンパスの正門から、工学部 A棟の MSIPLab まで、クイズの地点を回りながら歩く
 %
 %   [cfg, mcworld, info] = makeMapDemo                 % samples/mapdemo/mapdemo_out/CraftedSlide地図見本.mcworld
 %   makeMapDemo(Dir=tempdir, Speech=false)             % 別の場所に作る (テスト用)
 %
 %   地図: 東西 480 × 南北 160 ブロック (1 ブロック 2 m、約 960 m × 320 m)。
 %   地点: 1 正門 (はじめ) → 2 中央図書館 (問題 1) → 正解なら 3 理学部棟 (問題 2)、間違えたら 4 教育学部棟 (説明、北への遠回り)
-%   → 3 へ。3 に正解すると 5 工学部 A棟 の東の入口へ。入口の人と話すと研究室 A516 (建物の中の部屋) に入り、ゴール。
+%   → 3 へ。3 に正解すると 5 工学部 A棟 の東の入口へ。入口の人と話すと MSIPLab (建物の中の部屋) に入り、ゴール。
 %   地点の柵は、そこへ行くボタンを押すと開く。地図のデータ (OpenStreetMap・国土地理院の標高) は初めてのときに取り、cfg.mapCache に置く。
 
 arguments
@@ -23,7 +23,7 @@ if isfile(pdf), delete(pdf); end
 makePdf(pdf);                           % 毎回作り直す (古い枚数の PDF が残らないよう)
 writelines([
     "# slide 1"
-    "ようこそ、新潟大学 五十嵐キャンパスへ。ここは正門です。ミッピーの問題に答えながらキャンパスを歩いて、工学部の研究室 A516 を目指しましょう。"
+    "ようこそ、新潟大学 五十嵐キャンパスへ。ここは正門です。ミッピーの問題に答えながらキャンパスを歩いて、工学部の MSIPLab を目指しましょう。"
     "@at place=""新大中門"" name=""正門"""
     ""
     "# slide 2"
@@ -47,11 +47,13 @@ writelines([
     "@goto slide:3"
     ""
     "# slide 5"
-    "ゴールです。ここが研究室 A516 です。お疲れさまでした。"
-    "@at place=""工学部　A棟"" room=""A516"" side=east"
+    "ゴールです。ここが MSIPLab です。お疲れさまでした。"
+    "@at place=""工学部　A棟"" room=""MSIPLab"" side=east"
     "@hint ""工学部 A棟の東の入口です。"""], md, Encoding="UTF-8");
 cfg = crs.defaultConfig();
 cfg.pdfFile = pdf; cfg.scriptFile = md; cfg.title = "CraftedSlide地図見本";
+dict = fullfile(d, "mapdemo_dict.csv");                 % 読み方 (MSIPLab をエムエスアイピー ラボと読む)
+writelines(["from,to,lang", "MSIPLab,エムエスアイピー ラボ,ja"], dict, Encoding="UTF-8"); cfg.dictFile = dict;
 cfg.layout = "map";
 cfg.mapCenter = [37.8673 138.9424]; cfg.mapSize = [480 160];   % 正門と工学部 A棟が入るよう、東西に長く
 if strlength(opts.Cache) > 0, cfg.mapCache = opts.Cache; end
@@ -73,10 +75,10 @@ fprintf("ワールド: %s (%d 地点)\n", mcworld, info.n);
 end
 
 function makePdf(pdf)
-titles = ["五十嵐キャンパスへようこそ", "問題 1: PSNR の単位", "問題 2: JPEG", "説明: PSNR とは", "ゴール: 研究室 A516"];
-bodies = {["正門から工学部の研究室 A516 へ", "ミッピーの問題に答えて進もう"], ["画像の画質を表す PSNR の単位は？", "1. dB   2. %   3. 秒"], ...
+titles = ["五十嵐キャンパスへようこそ", "問題 1: PSNR の単位", "問題 2: JPEG", "説明: PSNR とは", "ゴール: MSIPLab"];
+bodies = {["正門から工学部の MSIPLab へ", "ミッピーの問題に答えて進もう"], ["画像の画質を表す PSNR の単位は？", "1. dB   2. %   3. 秒"], ...
     ["JPEG で使われる変換は？", "1. DCT   2. FFT   3. ウェーブレット"], ["PSNR = 10 log_{10}(MAX^2 / MSE)", "単位はデシベル (dB)"], ...
-    ["研究室 A516 に着きました", "お疲れさまでした"]};
+    ["MSIPLab に着きました", "お疲れさまでした"]};
 colors = [0.13 0.44 0.69; 0.75 0.31 0.06; 0.31 0.50 0.19; 0.45 0.45 0.45; 0.55 0.20 0.45];
 for k = 1:numel(titles)
     f = figure(Visible="off", Units="pixels", Position=[100 100 800 600], Color="w");

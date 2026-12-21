@@ -35,7 +35,7 @@ classdef World < handle
         Tick double = 0
         BuildTick double = NaN          % 初めてブロックが置かれた tick
         Issues table = table(strings(0, 1), strings(0, 1), strings(0, 1), VariableNames=["Level", "Where", "Message"])
-        Rooms struct = struct("npc", {}, "comp", {}, "box", {}, "arrive", {}, "scene", {}, "board", {}, "door", {})   % door: 建物の入口の NPC の番号 (0 = 無し)
+        Rooms struct = struct("npc", {}, "comp", {}, "box", {}, "arrive", {}, "scene", {}, "board", {}, "door", {}, "base", {})   % door: 建物の入口の NPC の番号 (0 = 無し)、base: 建物の最初の部屋 (続きの部屋 tag crs_inK。ほかは自分)
         NpcRoom double = []             % NPC の番号 → 地点 (部屋) の番号 (入口の NPC はその地点)
         Layout string = "rooms"         % "rooms" (閉じた部屋) か "map" (地図の上の地点)
         Chat string = strings(0, 1)     % tellraw で出した文 (ヒント)
@@ -733,7 +733,7 @@ classdef World < handle
                 box = obj.compBox(c);
                 if obj.Layout == "map", box = [floor(n.pos) - [40 6 40], floor(n.pos) + [40 16 40]]; end
                 if isDoor(i), continue; end
-                obj.Rooms(end+1) = struct(npc=i, comp=c, box=box, arrive=struct("pos", {}, "look", {}), scene=n.scene, board=NaN(1, 6), door=0);
+                obj.Rooms(end+1) = struct(npc=i, comp=c, box=box, arrive=struct("pos", {}, "look", {}), scene=n.scene, board=NaN(1, 6), door=0, base=0);
                 obj.NpcRoom(i) = numel(obj.Rooms);
             end
             % 建物の入口の NPC (tag crs_doorK) → 地点 K (tag crs_npcK の NPC の地点)
@@ -742,6 +742,15 @@ classdef World < handle
                 k = find(arrayfun(@(r) any(obj.Npcs(r.npc).tags == kk), obj.Rooms), 1);
                 if isempty(k), obj.issue("注意", sprintf("NPC %d", i), "入口の NPC の地点 (" + kk + ") がありません"); continue; end
                 obj.Rooms(k).door = i; obj.NpcRoom(i) = k;
+            end
+            % 建物の続きの部屋 (tag crs_inK) → 建物の最初の部屋 (tag crs_npcK の NPC の部屋)
+            for k = 1:numel(obj.Rooms)
+                obj.Rooms(k).base = k;
+                t = obj.Npcs(obj.Rooms(k).npc).tags; t = t(startsWith(t, "crs_in"));
+                if isempty(t), continue; end
+                kk = "crs_npc" + extractAfter(t(1), "crs_in");
+                b = find(arrayfun(@(r) any(obj.Npcs(r.npc).tags == kk), obj.Rooms), 1);
+                if isempty(b), obj.issue("注意", sprintf("地点 %d", k), "続きの部屋の建物 (" + kk + ") がありません"); else, obj.Rooms(k).base = b; end
             end
             % 最初に立つ所
             start = obj.roomAt(obj.Player.pos);
@@ -767,7 +776,7 @@ classdef World < handle
                 end
                 for k = find(~seen), obj.issue("注意", sprintf("%s %d", obj.placeWord(), k), "最初の" + obj.placeWord() + "からたどり着けません"); end
                 reach = ismember(obj.Routes.Room, find(seen));
-                if ~any(reach & contains(obj.Routes.Action, "クリア"))
+                if ~any(reach & contains(obj.Routes.Action, ["クリア", "random.levelup"]))
                     obj.issue("注意", "行き先", "クリアにたどり着く道がありません");
                 end
             end
@@ -846,8 +855,10 @@ classdef World < handle
                         if ~isequal(obj.Player.pos, p0)
                             j = obj.roomAt(obj.Player.pos);
                             obj.checkStand(obj.Player.pos, where);
+                            bk = obj.Rooms(k).base;
                             if j == k && obj.Rooms(k).door > 0 && obj.compAt(obj.Player.pos) > 0, to = j; isTp = true; parts(end+1) = "建物の中の部屋へ入る"; %#ok<AGROW>
-                            elseif j == k && obj.Rooms(k).door > 0, parts(end+1) = "建物の外へ出る"; %#ok<AGROW>
+                            elseif j == bk && obj.Rooms(bk).door > 0 && obj.compAt(obj.Player.pos) < 0, parts(end+1) = "建物の外へ出る"; %#ok<AGROW>
+                            elseif j > 0 && obj.Rooms(j).base == bk, to = j; isTp = true; parts(end+1) = sprintf("建物の中の部屋 %d へ移る", j); %#ok<AGROW>
                             elseif j > 0, to = j; isTp = true; parts(end+1) = sprintf("地点 %d へ移る", j); %#ok<AGROW>
                             else, parts(end+1) = "地点の外へ"; obj.issue("エラー", where, "移る先が地点の近くではありません"); %#ok<AGROW>
                             end
@@ -867,7 +878,9 @@ classdef World < handle
             for i = 1:numel(B)
                 b = B(i); act = strjoin(b.parts, "、");
                 if b.to > 0 && b.to ~= b.k && ~b.tp
-                    into = vertcat(B([B.to] == b.k).opened);
+                    tos = [B.to]; sel = tos > 0; bk = obj.Rooms(b.k).base;   % この地点 (建物なら建物のどの部屋でも) へ来るときに開けた柵
+                    sel(sel) = [obj.Rooms(tos(sel)).base] == bk;
+                    into = vertcat(B(sel).opened);
                     G = base; G(into) = 1; G(b.opened) = 1;
                     goal = obj.Npcs(obj.Rooms(b.to).npc).pos;                         % 行き先の NPC (建物の地点は入口の NPC)
                     if obj.Rooms(b.to).door > 0, goal = obj.Npcs(obj.Rooms(b.to).door).pos; end

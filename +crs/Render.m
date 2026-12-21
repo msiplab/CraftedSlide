@@ -233,6 +233,10 @@ classdef Render
                 [a, b] = deal(pairs(i, 1), pairs(i, 2));
                 if any(isnan(cen([a b], 1))), continue; end
                 lab = strjoin("［" + unique(R.Button(R.Room == a & R.To == b), "stable") + "］", "");
+                if W.Layout == "map"                              % 建物の中の部屋は建物 (最初の部屋) にまとめて描く
+                    if a ~= b && W.Rooms(a).base == W.Rooms(b).base, continue; end
+                    a = W.Rooms(a).base; b = W.Rooms(b).base;
+                end
                 if a == b
                     text(ax, cen(a, 1) + 2.5, cen(a, 2) - 2.5, "↺ " + lab, FontSize=12, Color=col, FontWeight="bold", FontName=crs.Render.Font, Interpreter="none");
                     continue
@@ -253,6 +257,7 @@ classdef Render
             end
             for i = 1:numel(W.Npcs)
                 p = W.Npcs(i).pos;
+                if W.Layout == "map" && any(startsWith(W.Npcs(i).tags, "crs_in")), continue; end   % 続きの部屋の NPC は建物の真下
                 plot(ax, p(1), p(3), "o", MarkerSize=9, MarkerFaceColor=[0.13 0.44 0.69], MarkerEdgeColor="w");
                 text(ax, p(1), p(3) - 1.3, string(i), FontSize=12, FontWeight="bold", HorizontalAlignment="center", Color=[0.13 0.44 0.69]);
             end

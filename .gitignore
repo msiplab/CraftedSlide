@@ -17,3 +17,4 @@ docs/manual/*.out
 docs/manual/*.toc
 docs/manual/*.synctex.gz
 docs/manual/*.pdf
+samples/mapdemo/mapdemo_dict.csv

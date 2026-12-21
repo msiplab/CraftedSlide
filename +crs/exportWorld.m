@@ -23,6 +23,9 @@ end
 msgs = strings(0, 1);
 if ~isfolder(outDir), mkdir(outDir); end
 title = string(cfg.title);
+lang = string(getf(cfg, "language", "ja"));             % ワールドの中の言葉 (ボタン・ヒント): "ja" / "en"
+L_ = @(key, varargin) crs.ui(key, lang, varargin{:});
+if lang ~= "ja" && string(cfg.npcName) == crs.ui("npc", "ja"), cfg.npcName = L_("npc"); end   % 既定の名前は言葉に合わせる
 if strlength(title) == 0, [~, title] = fileparts(cfg.scriptFile); end
 name = opts.Name; if strlength(name) == 0, name = title; end
 
@@ -35,6 +38,11 @@ px = cfg.tilePixels;
 work = fullfile(outDir, "work");
 c2 = cfg; c2.width = cols * px; c2.height = rows * px;
 imgs = slc.pdfToImages(cfg.pdfFile, fullfile(work, "slides"), c2);
+pages = getf(cfg, "pages", []);                         % 使うページ (台本のスライド k = PDF の pages(k) ページ。同じページを何度使ってもよい)
+if ~isempty(pages)
+    if any(pages < 1 | pages > n | pages ~= round(pages)), error("crs:pages", "cfg.pages は 1〜%d のページの番号にしてください", n); end
+    imgs = imgs(pages); n = numel(pages);
+end
 
 % --- 台本と行き先 ---
 [S, T] = crs.readScript(cfg.scriptFile, n, work);
@@ -50,6 +58,10 @@ if layout == "map"
     Mp = opts.MapData;
     if isempty(Mp), Mp = crs.geo.makeMap(cfg.mapCenter, Size=[1 1] .* cfg.mapSize(:)', Scale=cfg.mapScale, Cache=cfg.mapCache); end
     G = crs.geo.buildMap(Mp, R, cols, rows);
+    [R, m2] = intoBuilding(R, G); msgs = [msgs; m2];
+    if lang == "en"
+        Mp.attribution = replace(Mp.attribution, ["地図データ", "標高: 国土地理院 標高タイル", "・"], ["Map data", "Elevation: GSI Japan elevation tiles", ", "]);
+    end
     for k = 1:n
         nd = G.nodes(k);
         rooms(k) = struct(x0=NaN, z0=NaN, y0=nd.g, spawn=nd.spawn, npc=nd.npc, look=nd.look);
@@ -108,6 +120,7 @@ writelines(lang, fullfile(rp, "texts", "ja_JP.lang"), Encoding="UTF-8");
 
 % --- セリフ: 字幕の文と声 ---
 D_ = slc.readDict(string(getf(cfg, "dictFile", "")));
+D_ = D_(D_.lang == lang, :);                            % 辞書は声の言葉の行だけ
 sounds = struct(); hasVoice = false(n, 1); texts = strings(n, 1);
 for k = 1:n
     [plain, marks] = slc.parseMarkers(S.text(k));
@@ -132,7 +145,7 @@ writeJson(fullfile(rp, "sounds", "sound_definitions.json"), sd, ["""crs_s", """c
 
 % --- NPC の会話 ---
 scenes = {};
-if layout == "map", scenes = mapScenes(R, G, Mp, texts, hasVoice, cfg); end
+if layout == "map", scenes = mapScenes(R, G, Mp, texts, hasVoice, cfg, L_); end
 tp = @(t) tpCmd(rooms, t);
 for k = 1:n * (layout ~= "map")
     body = texts(k);
@@ -140,23 +153,23 @@ for k = 1:n * (layout ~= "map")
     open = {}; if hasVoice(k), open = {sprintf("/playsound crs.s%d @initiator", k)}; end
     btn = {};
     if ~isempty(R(k).quiz)
-        btn{end+1} = button("問題へ", {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)});
+        btn{end+1} = button(L_("toQuiz"), {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)});
     elseif R(k).next > 0
-        btn{end+1} = button("次へ", tp(R(k).next));
+        btn{end+1} = button(L_("next"), tp(R(k).next));
     else
-        btn{end+1} = button("ゴール！", {"/title @initiator title クリア！", "/playsound random.levelup @initiator"});
-        btn{end+1} = button("最初から", tp(1));
+        btn{end+1} = button(L_("goal"), {"/title @initiator title " + L_("clear"), "/playsound random.levelup @initiator"});
+        btn{end+1} = button(L_("restart"), tp(1));
     end
-    if hasVoice(k), btn{end+1} = button("もう一度聞く", open); end
+    if hasVoice(k), btn{end+1} = button(L_("again"), open); end
     scenes{end+1} = scene(sprintf("crs_s%d", k), cfg.npcName, body, open, btn); %#ok<AGROW>
     q = R(k).quiz;
     if isempty(q), continue; end
     qb = {};
     for i = 1:numel(q.choices)
         if i == q.answer
-            t = R(k).correct; cmds = [{"/title @initiator title 正解！"}, goTo(tp, t)];
+            t = R(k).correct; cmds = [{"/title @initiator title " + L_("correct")}, goTo(tp, t, L_)];
         else
-            t = R(k).wrong; cmds = [{"/title @initiator title ざんねん"}, goTo(tp, t)];
+            t = R(k).wrong; cmds = [{"/title @initiator title " + L_("wrong")}, goTo(tp, t, L_)];
         end
         qb{end+1} = button(q.choices(i), cmds); %#ok<AGROW>
     end
@@ -225,32 +238,33 @@ info = struct(rooms=rooms, routes=R, msgs=msgs, worldDir=wd, rows=rows, cols=col
     layout=layout, map=G);
 end
 
-function scenes = mapScenes(R, G, Mp, texts, hasVoice, cfg)
-% 地図のワールドの会話: ボタンで移らず、行き先の柵を開け、ヒント (方角・距離・座標) を出す
+function scenes = mapScenes(R, G, Mp, texts, hasVoice, cfg, L_)
+% 地図のワールドの会話: ボタンで移らず、行き先の柵を開け、ヒント (方角・距離・座標) を出す。
+% 同じ建物の中の部屋へは、ボタンでその部屋へ移る
 n = numel(R); scenes = {};
 for k = 1:n
     body = texts(k);
     if ~isempty(R(k).says), body = strjoin([body; R(k).says(:)], newline); end
-    if k == 1, body = body + newline + "（" + strjoin(Mp.attribution, "、") + "）"; end   % 地図の出典
+    if k == 1, body = body + newline + "(" + strjoin(Mp.attribution, L_("sep")) + ")"; end   % 地図の出典
     open = {}; if hasVoice(k), open = {sprintf("/playsound crs.s%d @initiator", k)}; end
     btn = {};
     if ~isempty(R(k).quiz)
-        btn{end+1} = button("問題へ", {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)}); %#ok<AGROW>
+        btn{end+1} = button(L_("toQuiz"), {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)}); %#ok<AGROW>
     elseif R(k).next > 0
-        btn{end+1} = button("次へ", goMap(R, G, Mp, k, R(k).next, "")); %#ok<AGROW>
+        btn{end+1} = button(L_("next"), goMap(R, G, Mp, k, R(k).next, "", L_)); %#ok<AGROW>
     else
-        btn{end+1} = button("ゴール！", {"/title @initiator title クリア！", "/playsound random.levelup @initiator"}); %#ok<AGROW>
-        btn{end+1} = button("最初の地点へ", {sprintf("/tp @initiator %d %d %d facing %d %d %d", G.nodes(1).spawn, G.nodes(1).look)}); %#ok<AGROW>
+        btn{end+1} = button(L_("goal"), {"/title @initiator title " + L_("clear"), "/playsound random.levelup @initiator"}); %#ok<AGROW>
+        btn{end+1} = button(L_("toFirst"), {sprintf("/tp @initiator %d %d %d facing %d %d %d", G.nodes(1).spawn, G.nodes(1).look)}); %#ok<AGROW>
     end
-    if hasVoice(k), btn{end+1} = button("もう一度聞く", open); end %#ok<AGROW>
+    if hasVoice(k), btn{end+1} = button(L_("again"), open); end %#ok<AGROW>
     scenes{end+1} = scene(sprintf("crs_s%d", k), cfg.npcName, body, open, btn); %#ok<AGROW>
     q = R(k).quiz;
     dests = [];
     if ~isempty(q)
         qb = {};
         for i = 1:numel(q.choices)
-            if i == q.answer, t = R(k).correct; ttl = "正解！"; else, t = R(k).wrong; ttl = "ざんねん"; end
-            qb{end+1} = button(q.choices(i), goMap(R, G, Mp, k, t, ttl)); %#ok<AGROW>
+            if i == q.answer, t = R(k).correct; ttl = L_("correct"); else, t = R(k).wrong; ttl = L_("wrong"); end
+            qb{end+1} = button(q.choices(i), goMap(R, G, Mp, k, t, ttl, L_)); %#ok<AGROW>
             dests(end+1) = t; %#ok<AGROW>
         end
         scenes{end+1} = scene(sprintf("crs_q%d", k), cfg.npcName, q.q, {}, qb); %#ok<AGROW>
@@ -259,53 +273,74 @@ for k = 1:n
     end
     % 建物の入口の NPC: 話すと中の部屋へ
     nd = G.nodes(k);
-    if strlength(nd.room) > 0
+    if ~isempty(nd.door)
         enter = {sprintf("/tp @initiator %d %d %d facing %d %d %d", nd.spawn, nd.look), "/title @initiator title " + nd.room};
         if hasVoice(k), enter{end+1} = sprintf("/playsound crs.s%d @initiator", k); end
-        scenes{end+1} = scene(sprintf("crs_d%d", k), nd.name + " 入口", ...
-            "「" + nd.name + "」の入口です。" + nd.room + " に入りますか？", {}, {button(nd.room + " に入る", enter)}); %#ok<AGROW>
+        scenes{end+1} = scene(sprintf("crs_d%d", k), L_("entrance", nd.name), ...
+            L_("doorText", nd.name, nd.room), {}, {button(L_("enter", nd.room), enter)}); %#ok<AGROW>
     end
-    % ヒントの場面 (ボタンを押した後に NPC に話しかけると、もう一度ヒントが出る)
-    for t = reshape(unique(dests(dests > 0 & dests ~= k)), 1, [])   % unique([]) は 0×1 (列) なので行に
+    % ヒントの場面 (ボタンを押した後に NPC に話しかけると、もう一度ヒントが出る。同じ建物の中の行き先には無い)
+    dests = dests(dests > 0 & dests ~= k);
+    dests = dests([G.nodes(dests).base] ~= nd.base);
+    for t = reshape(unique(dests), 1, [])                % unique([]) は 0×1 (列) なので行に
         hb = {};
-        if ~isempty(q), hb{end+1} = button("もう一度問題へ", {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)}); end %#ok<AGROW>
-        hb{end+1} = button("最初の話", {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_s%d", k, k)}); %#ok<AGROW>
-        scenes{end+1} = scene(sprintf("crs_h%d_%d", k, t), cfg.npcName, hintText(R, G, Mp, k, t), {}, hb); %#ok<AGROW>
+        if ~isempty(q), hb{end+1} = button(L_("quizAgain"), {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)}); end %#ok<AGROW>
+        hb{end+1} = button(L_("firstTalk"), {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_s%d", k, k)}); %#ok<AGROW>
+        scenes{end+1} = scene(sprintf("crs_h%d_%d", k, t), cfg.npcName, hintText(R, G, Mp, k, t, L_), {}, hb); %#ok<AGROW>
     end
 end
 end
 
-function c = goMap(R, G, Mp, k, t, ttl)
-% 地図のワールドで行き先 t へのボタンの命令: 柵を開け、ヒントをチャットに、NPC はヒントの場面に
+function c = goMap(R, G, Mp, k, t, ttl, L_)
+% 地図のワールドで行き先 t へのボタンの命令: 柵を開け、ヒントをチャットに、NPC はヒントの場面に。
+% 同じ建物の中の部屋へは、その部屋へ移る
 c = {};
 if strlength(ttl) > 0, c{end+1} = "/title @initiator title " + ttl; end
-if t == 0, c = [c, {"/title @initiator subtitle クリア！", "/playsound random.levelup @initiator"}]; return; end
-if t == k, c{end+1} = "/title @initiator subtitle もう一度考えよう"; return; end
-if G.nodes(t).fenced, c{end+1} = sprintf("/function crs/open_%d", t); end
-dk = G.nodes(k).door;
+if t == 0, c = [c, {"/title @initiator subtitle " + L_("clear"), "/playsound random.levelup @initiator"}]; return; end
+if t == k, c{end+1} = "/title @initiator subtitle " + L_("thinkAgain"); return; end
+nt = G.nodes(t);
+if nt.base == G.nodes(k).base                           % 同じ建物の中: 部屋から部屋へ
+    c{end+1} = sprintf("/tp @initiator %d %d %d facing %d %d %d", nt.spawn, nt.look);
+    if strlength(ttl) > 0, c{end+1} = "/title @initiator subtitle " + nt.room; else, c{end+1} = "/title @initiator title " + nt.room; end
+    return
+end
+if G.nodes(nt.base).fenced, c{end+1} = sprintf("/function crs/open_%d", nt.base); end
+dk = G.nodes(G.nodes(k).base).door;
 if ~isempty(dk)                                          % 建物の中から入口の外へ (建物に背を向けて)
     f = 2 * dk.spawn - dk.npc; f(2) = dk.spawn(2) + 1;
     c{end+1} = sprintf("/tp @initiator %d %d %d facing %d %d %d", dk.spawn, f);
 end
-h = hintText(R, G, Mp, k, t);
+h = hintText(R, G, Mp, k, t, L_);
 c{end+1} = "/tellraw @initiator " + jsonencode(struct(rawtext={{struct(text=h)}}));
-c{end+1} = "/title @initiator subtitle 次は「" + placeName(G.nodes(t)) + "」へ";
+c{end+1} = "/title @initiator subtitle " + L_("nextPlace", placeName(G.nodes(t), L_));
 c{end+1} = sprintf("/dialogue change @e[type=npc,tag=crs_npc%d] crs_h%d_%d", k, k, t);
 end
 
-function h = hintText(R, G, Mp, k, t)
+function h = hintText(R, G, Mp, k, t, L_)
 a = G.nodes(k).c; b = G.nodes(t).c; d = b - a;
-names = ["東", "南東", "南", "南西", "西", "北西", "北", "北東"];     % x 東・z 南
+names = split(L_("dirs"), "|");                         % x 東・z 南 (東から時計回り)
 ang = mod(atan2d(d(2), d(1)), 360); dir = names(mod(round(ang / 45), 8) + 1);
 dist = round(hypot(d(1), d(2)) / 5) * 5;
-h = sprintf("次は「%s」へ。ここから%sへ 約 %d ブロック (約 %d m)。広場は x %d、z %d (画面の左上の座標)。", ...
-    placeName(G.nodes(t)), dir, dist, round(dist * Mp.scale), b(1) - 1, b(2) - 1);
-if strlength(G.nodes(t).room) > 0, h = h + "建物の入口の人に話しかけると、" + G.nodes(t).room + " に入れます。"; end
-if strlength(R(t).hint) > 0, h = h + R(t).hint; end
+h = L_("hint", placeName(G.nodes(t), L_), dir, dist, round(dist * Mp.scale), b(1) - 1, b(2) - 1);
+if strlength(G.nodes(t).room) > 0, h = h + L_("hintRoom", G.nodes(t).room); end
+if strlength(R(t).hint) > 0, h = h + L_("space") + R(t).hint; end
 end
 
-function s = placeName(nd)
-s = nd.name; if strlength(nd.room) > 0, s = nd.name + " の " + nd.room; end
+function s = placeName(nd, L_)
+s = nd.name; if strlength(nd.room) > 0, s = L_("placeRoom", nd.name, nd.room); end
+end
+
+function [R, msgs] = intoBuilding(R, G)
+% 外から建物の続きの部屋へは行けない (入口は最初の部屋に通じる) ので、行き先を建物の最初の部屋にする
+msgs = strings(0, 1);
+for k = 1:numel(R)
+    for f = ["next", "correct", "wrong"]
+        t = R(k).(f);
+        if t <= 0 || G.nodes(t).base == t || G.nodes(t).base == G.nodes(k).base, continue; end
+        msgs(end+1) = sprintf("スライド %d: 建物の続きの部屋 (スライド %d) へは外から行けないので、建物の最初の部屋 (スライド %d) へ行きます", k, t, G.nodes(t).base); %#ok<AGROW>
+        R(k).(f) = G.nodes(t).base;
+    end
+end
 end
 
 function mapFunctions(bp, G, rooms, attribution)
@@ -343,6 +378,9 @@ for k = 1:numel(G.nodes)
     end
     b(end+1) = sprintf("summon npc %d %d %d", nd.npc); %#ok<AGROW>
     b(end+1) = sprintf("tag @e[type=npc,x=%d,y=%d,z=%d,r=1] add crs_npc%d", nd.npc, k); %#ok<AGROW>
+    if nd.base ~= k                                     % 建物の続きの部屋 (プレビューが建物を知るため)
+        b(end+1) = sprintf("tag @e[type=npc,tag=crs_npc%d] add crs_in%d", k, nd.base); %#ok<AGROW>
+    end
     b(end+1) = sprintf("dialogue change @e[type=npc,tag=crs_npc%d] crs_s%d", k, k); %#ok<AGROW>
     if ~isempty(G.open{k}), writelines(G.open{k}, fullfile(fd, sprintf("open_%d.mcfunction", k))); end
 end
@@ -355,7 +393,7 @@ for k = 1:numel(G.nodes)                                % 建物の入口の NPC
 end
 b(end+1) = sprintf("setworldspawn %d %d %d", rooms(1).spawn);
 b(end+1) = sprintf("tp @a %d %d %d facing %d %d %d", rooms(1).spawn, rooms(1).look);
-b(end+1) = "tellraw @a " + jsonencode(struct(rawtext={{struct(text=strjoin(attribution, "、"))}}));   % 地図の出典
+b(end+1) = "tellraw @a " + jsonencode(struct(rawtext={{struct(text=strjoin(attribution, " / "))}}));   % 地図の出典
 writelines(b, fullfile(fd, "build.mcfunction"));
 end
 
@@ -363,8 +401,8 @@ function c = tpCmd(rooms, t)
 c = {sprintf("/tp @initiator %d %d %d facing %d %d %d", rooms(t).spawn, rooms(t).look)};
 end
 
-function c = goTo(tp, t)
-if t == 0, c = {"/title @initiator subtitle クリア！", "/playsound random.levelup @initiator"};
+function c = goTo(tp, t, L_)
+if t == 0, c = {"/title @initiator subtitle " + L_("clear"), "/playsound random.levelup @initiator"};
 else, c = tp(t);
 end
 end

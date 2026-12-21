@@ -7,11 +7,13 @@ cfg = slc.defaultConfig();
 cfg.title       = "";             % ワールドの名前 (空なら台本の名前)
 cfg.slideCols   = 8;              % スライドの横のブロックの数 (縦は画像の縦横比から)
 cfg.tilePixels  = 128;            % ブロック 1 つの絵の画素
+cfg.pages       = [];             % 使う PDF のページ (空 = 全部。[1 3 5 5] のように選ぶ・同じページを何度でも。台本のスライド k = pages(k) ページ)
 cfg.roomGap     = 20;             % 部屋の間隔 (ブロック)
 cfg.roomsPerRow = 5;              % 1 列に並べる部屋の数
 cfg.baseY       = 100;            % 部屋の床の高さ
 cfg.speech      = true;           % セリフの声を作る (音声合成が使えるとき)
-cfg.npcName     = "ミッピー";     % 話すキャラクターの名前
+cfg.npcName     = "ミッピー";     % 話すキャラクターの名前 (language が "en" で既定のままなら Mippy)
+cfg.language    = "ja";           % ワールドの中の言葉 (ボタン・title・ヒント): "ja" (日本語) / "en" (英語)
 cfg.ffmpeg      = "ffmpeg";       % 声を .ogg にする ffmpeg
 cfg.layout      = "rooms";        % "rooms" (部屋をボタンで移る) か "map" (本物の地図の上を歩く)
 cfg.mapCenter   = [37.8678 138.9393];   % 地図の真ん中の緯度・経度 (既定: 新潟大学 五十嵐キャンパス)

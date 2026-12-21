@@ -28,7 +28,9 @@
   \draw[-latex, thick, aslgreen] (md.east) -- (exp);
   \draw[-latex, thick, aslgreen] (exp) -- (w);
   \draw[-latex, thick, aslgreen] (w) -- (mc);
-\end{tikzpicture}
+\end{tikzpicture}\\[4mm]
+\includegraphics[width=0.72\linewidth]{cover-view.png}\\[1mm]
+{\small 五十嵐キャンパスの正門の地点に置いたスライドとミッピー（プレビューの絵。\code{tools/makeManualCover} で作る）}
 \end{center}
 
 \begin{note}{この本の読み方}
@@ -61,7 +63,8 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \item[部屋は自動で建つ] ワールドを初めて開いたときに、部屋・スライド・NPC が自動で作られます。
   \item[受講者は壊せない] 受講者はアドベンチャーモード（ブロックを壊せない）で、平らな世界・敵なし・昼のままで遊びます。
   \item[本物の地図を歩く] 部屋の代わりに、本物の場所（既定は新潟大学 五十嵐キャンパス）の地図の上に地点を置き、ヒントを頼りに歩いて回るワールドも作れます（\ref{sec:map} 章）。
-  \item[建物の中の部屋] 地図の地点を建物の入口にして、入口の人と話すと建物の中の部屋（たとえば研究室 A516）に入れます。正門から研究室までを 1 つのワールドで歩けます（\ref{sec:map} 章）。
+  \item[建物の中の部屋] 地図の地点を建物の入口にして、入口の人と話すと建物の中の部屋（たとえば MSIPLab）に入れます。建物の中には続きの部屋をいくつも置けます。正門から研究室までを 1 つのワールドで歩けます（\ref{sec:map} 章）。
+  \item[日本語と英語] ボタン・ヒントなどワールドの中の言葉を、日本語か英語にできます（\code{cfg.language}）。PDF のページを選んだり、同じページを何度も使ったりもできます（\code{cfg.pages}）。
   \item[MATLAB の中で下見] 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先を、Minecraft を開かずに確かめられます（\ref{sec:preview} 章）。
   \item[MATLAB とつなぐ（試作）] 遊んでいるゲームを \code{/connect} で MATLAB とつなぎ、チャットの命令で MATLAB が計算した画像をワールドの壁に描けます。ワールドだけでも遊べ（簡易版）、つなぐと実験ができます（完全版、\ref{sec:link} 章）。
 \end{description}
@@ -326,11 +329,11 @@ cfg.mapScale  = 2;                    % 1 ブロック = 2 m (約 960 m × 320 m
 mcworld = crs.exportWorld(cfg, "talk_out");
 \end{Verbatim}
 
-見本は \code{addpath samples/mapdemo; makeMapDemo} で作れます。正門から工学部 A棟の研究室 A516 まで歩きます。
+見本は \code{addpath samples/mapdemo; makeMapDemo} で作れます。正門から工学部 A棟の MSIPLab まで歩きます。
 \begin{itemize}
   \item 正門 → 中央図書館の問題 1
   \item 正解なら理学部棟の問題 2。間違えたら北の教育学部棟で説明を聞いてから（遠回り）理学部棟へ
-  \item 問題 2 に正解すると、工学部 A棟の東の入口へ。入口の人と話して A516 に入るとゴール
+  \item 問題 2 に正解すると、工学部 A棟の東の入口へ。入口の人と話して MSIPLab に入るとゴール
 \end{itemize}
 正門から A棟までは東西に約 780 m 離れているので、地図は東西に長い長方形（480×160 ブロック）にしています。
 
@@ -350,7 +353,8 @@ mcworld = crs.exportWorld(cfg, "talk_out");
   \code{@at place="学生会館"} & 地図の名前（OpenStreetMap の建物などの名前）の近くに地点を置く。名前の一部でもよい \\
   \code{@at lat=37.868 lon=138.939} & 緯度・経度で地点を置く \\
   \code{@at ... name="正門"} & 地点の名前（ヒントやボタンに出る名前）を地図の名前の代わりに \\
-  \code{@at place="工学部　A棟" room="A516" side=east} & 建物の入口（side の向き、既定 east）に地点を置き、入口の人と話すと建物の中の部屋 A516 に入る（下） \\
+  \code{@at place="工学部　A棟" room="MSIPLab" side=east} & 建物の入口（side の向き、既定 east）に地点を置き、入口の人と話すと建物の中の部屋 MSIPLab に入る（下） \\
+  \code{@at room="2階"}（場所を書かない） & 前の建物の\textbf{続きの部屋}（下）。建物の中でボタンで移る \\
   \code{@hint "工学部の前の道を北へ"} & この地点へ向かう人へのヒント（自動のヒントの後に足す） \\
   \bottomrule
 \end{tabularx}
@@ -364,14 +368,16 @@ mcworld = crs.exportWorld(cfg, "talk_out");
 地図の建物は中の詰まった箱で、入れません（地図のデータに建物の中の作りはありません）。そこで \code{@at} に \code{room=} を書くと、その地点は\textbf{建物の入口}になります。
 \begin{itemize}
   \item 建物の \code{side} の向きの面の外に広場を置き、入口の門柱と、入口の人（NPC）を置きます。
-  \item 入口の人と話して［A516 に入る］を押すと、建物の中の部屋へ移ります。部屋は部屋のワールドと同じ作りで、北の壁にスライド、中にキャラクターがいます。部屋は地図の下の見えない所に作ります。
+  \item 入口の人と話して［MSIPLab に入る］を押すと、建物の中の部屋へ移ります。部屋は部屋のワールドと同じ作りで、北の壁にスライド、中にキャラクターがいます。部屋は地図の下の見えない所に作ります。
   \item 部屋のスライドに問題があって次の地点へ進むときは、ボタンを押すと入口の外へ出て、ヒントが出ます。
 \end{itemize}
 本物の建物の階（5 階など）や廊下までは作りません。
 
+\paragraph{続きの部屋} 建物の入口の地点の後のスライドに、場所を書かずに \code{@at room="2階"} とだけ書くと、同じ建物の\textbf{続きの部屋}になります。建物の中では［次へ］で部屋から部屋へ移り（歩かない）、建物の外の地点へ進むボタンを押すと、入口の外へ出てヒントが出ます。続きの部屋は最初の部屋の真下に重ねて作ります（人には見えません）。外から続きの部屋へは直接行けないので、外の地点から続きの部屋を行き先にすると、建物の最初の部屋へ行きます（書き出しの注意に出ます）。
+
 \begin{center}
   \includegraphics[width=0.6\linewidth]{map-room.png}\\[1mm]
-  {\small 見本のゴール: 入口の人と話して研究室 A516 に入ったところ（プレビュー）}
+  {\small 見本のゴール: 入口の人と話して MSIPLab に入ったところ（プレビュー）}
 \end{center}
 
 \subsection{進み方}
@@ -388,6 +394,29 @@ mcworld = crs.exportWorld(cfg, "talk_out");
 \begin{warn}{地図の出典}
   地図のデータは OpenStreetMap（© OpenStreetMap contributors、ODbL）と国土地理院の標高タイルです。ワールドの中では、最初の地点の NPC の話の最後と、建ったときのチャットに出典を出します。配るときの資料にも出典を書いてください。地図のデータは初めて書き出すときにネットから取り、\code{cfg.mapCache} のフォルダに取っておきます。
 \end{warn}
+
+\subsection{試作: 画像処理特論 第 3 回}\label{sec:atip}
+
+講義「画像処理特論」（英語のスライド、全 14 回）の第 3 回「Image Smoothing and Sharpening」を、地図と建物の中の部屋を組み合わせたワールドにしました（試作）。\code{addpath samples/atip03; makeAtip03} で日本語版、\code{makeAtip03(Language="en")} で英語版を作ります。スライドの PDF は AtipSlides の \code{atip2027-03-handout.pdf}（\code{Pdf=} か環境変数 \code{ATIPSLIDES_ROOT} で場所を指定）です。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.30\linewidth}X@{}}
+  \toprule
+  地点 & 中身 \\
+  \midrule
+  正門 & 表紙 \\
+  中央図書館（4 部屋） & 近傍処理の概要・ベクトル・内積・移動平均、問題 1（間違えると農学部棟へ回り道） \\
+  生協（4 部屋） & フィルタの例・平均値・ガウス・アンシャープマスク、問題 2（教育学部棟） \\
+  理学部棟（4 部屋） & 勾配・順序統計・ノルム・距離、問題 3（第 1 体育館） \\
+  自然科学研究棟（5 部屋） & 平均とメディアンの意味・境界処理 3 枚、問題 4（悠久会館） \\
+  工学部 A棟 MSIPLab（2 部屋） & サンプルコード・演習（ゴール） \\
+  \bottomrule
+\end{tabularx}
+
+\begin{itemize}
+  \item ハンドアウトの 24 ページから目次を除いた 20 ページを使い、回り道の地点で要点のスライドをもう一度見せます（\code{cfg.pages}、全部で 24 地点）。
+  \item セリフ・ボタン・ヒントは日本語版と英語版で別。スライドは英語のままです。声は日本語が Open JTalk（Windows は標準の音声）、英語が Kokoro です。読み方は \code{samples/atip03/dict.csv}（言葉ごと）に書きます。
+  \item 建物から建物へは 50〜150 ブロックほど歩きます。プレビューで、どの行き先にも歩いて行けることを確かめました。
+\end{itemize}
 
 \subsection{プレビューでの確かめ}
 
@@ -518,11 +547,13 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
   \code{title} & \code{""} & ワールドの名前（空なら台本のファイル名） \\
   \code{slideCols} & 8 & スライドの横のブロックの数（縦はページの縦横比から） \\
   \code{tilePixels} & 128 & ブロック 1 つの絵の画素 \\
+  \code{pages} & \code{[]} & 使う PDF のページ（空なら全部）。台本のスライド $k$ は \code{pages(k)} ページ。同じページを何度使ってもよい \\
+  \code{language} & \code{"ja"} & ワールドの中の言葉（ボタン・title・ヒント）。\code{"ja"} か \code{"en"}。辞書（\code{dictFile}）もこの言葉の行だけ使う \\
   \code{roomGap} & 20 & 部屋の間隔（ブロック） \\
   \code{roomsPerRow} & 5 & 東へ 1 列に並べる部屋の数 \\
   \code{baseY} & 100 & 部屋の床の高さ \\
   \code{speech} & \code{true} & セリフの声を作るか \\
-  \code{npcName} & \code{"ミッピー"} & 話すキャラクターの名前 \\
+  \code{npcName} & \code{"ミッピー"} & 話すキャラクターの名前（\code{language="en"} で既定のままなら Mippy） \\
   \code{ffmpeg} & \code{"ffmpeg"} & 声を \code{.ogg} にする ffmpeg のパス \\
   \code{layout} & \code{"rooms"} & \code{"rooms"}（部屋をボタンで移る）か \code{"map"}（地図の上を歩く。\ref{sec:map} 章） \\
   \code{mapCenter} & 五十嵐キャンパス & 地図の真ん中の緯度・経度 \code{[lat lon]} \\
@@ -573,7 +604,7 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
 \section{自動の確かめ（開発者向け）}\label{app:test}
 %=============================================================
 
-\code{runtests("tests")} で 11 のテストが走ります。
+\code{runtests("tests")} で 12 のテストが走ります。
 
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}X@{}}
   \toprule
@@ -588,6 +619,7 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
   \code{mapWorld} & 地図のワールド（作り物の東西に長い地図）で、地点・柵・ヒントの場面ができ、どのボタンの行き先にも柵を開けた後に歩いて行けること。建物の入口の人から中の部屋に入れること \\
   \code{linkHandshake} & MATLAB との連携: SHA-1・WebSocket の握手の鍵（RFC 6455 の例）・フレームの読み書き \\
   \code{linkWithMockGame} & \code{crs.Link} をゲームの役（\code{tests/MockGame}）とつなぎ、出来事・命令と返事・人の位置・見本（画像を描く・PSNR）が動くこと \\
+  \code{mapInnerRooms} & 建物の続きの部屋（真下に重ね、柵・入口・ヒントの場面が無い、ボタンで移り、外へ出て歩く）・英語のボタンとヒント・\code{cfg.pages} \\
   \code{mapWorldBlocked} & 行き先を建物で囲むと、プレビューが「歩いて行けません」のエラーにすること \\
   \code{mapWorldOnServer} & 地図のワールドを公式サーバーで開き、関数が全部読み込まれ、地形・板・NPC・入口の NPC・建物の中の部屋・柵ができ、柵が開くこと \\
   \bottomrule

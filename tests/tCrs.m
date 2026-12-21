@@ -184,14 +184,14 @@ classdef tCrs < matlab.unittest.TestCase
 
         function mapWorld(tc)
             % 地図のワールド (作り物の地図、東西に長い): 地点・柵・ヒント。ボタンを押すと柵が開き、歩いて次の地点へ行ける。
-            % 最後の地点は建物の入口で、入口の NPC と話すと建物の中の部屋 (A516) に入る
+            % 最後の地点は建物の入口で、入口の NPC と話すと建物の中の部屋 (MSIPLab) に入る
             tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
             [~, mcworld, info] = makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(false));
             tc.verifyEqual(info.layout, "map");
             G = info.map;
             tc.verifyEqual([G.nodes.fenced], [false true true true true], "最初の地点だけ柵が無い");
             tc.verifyEqual(G.nodes(1).name, "正門", "@at name=");
-            tc.verifyEqual([G.nodes.room], ["" "" "" "" "A516"]);
+            tc.verifyEqual([G.nodes.room], ["" "" "" "" "MSIPLab"]);
             tc.verifyGreaterThan(G.nodes(5).c(1), 22, "入口は建物の東");
             P = crs.preview(mcworld);
             W = P.world;
@@ -201,15 +201,15 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyEqual(W.roomAt(W.Player.pos), 1, "開いたら地点 1 に立つ");
             tc.verifyEqual(numel(W.Rooms), 5);
             tc.verifyGreaterThan(W.Rooms(5).door, 0, "地点 5 に入口の NPC");
-            tc.verifyGreaterThan(W.compAt(W.Npcs(W.Rooms(5).npc).pos), 0, "A516 は閉じた部屋");
+            tc.verifyGreaterThan(W.compAt(W.Npcs(W.Rooms(5).npc).pos), 0, "MSIPLab は閉じた部屋");
             R = P.routes;
             to = @(k, b) R.To(R.Room == k & R.Button == b);
             tc.verifyEqual(to(1, "次へ"), 2);
             tc.verifyEqual([to(2, "dB"), to(2, "%"), to(2, "秒")], [3 4 4]);
             tc.verifyEqual(to(4, "次へ"), 3);
             tc.verifyEqual(to(3, "DCT"), 5);
-            tc.verifyEqual(to(5, "A516 に入る"), 5);
-            tc.verifyTrue(contains(R.Action(R.Room == 5 & R.Button == "A516 に入る"), "建物の中の部屋へ入る"));
+            tc.verifyEqual(to(5, "MSIPLab に入る"), 5);
+            tc.verifyTrue(contains(R.Action(R.Room == 5 & R.Button == "MSIPLab に入る"), "建物の中の部屋へ入る"));
             tc.verifyEqual(to(5, "最初の地点へ"), 1);
             walkRows = R(R.To > 0 & R.To ~= R.Room & ~contains(R.Action, "へ移る"), :);   % 歩いて行く行き先 (［最初の地点へ］は移る)
             tc.verifyTrue(all(contains(walkRows.Action, "歩いて") & ~contains(walkRows.Action, "行けない")), "どの行き先にも歩いて行ける");
@@ -218,11 +218,56 @@ classdef tCrs < matlab.unittest.TestCase
             tags = string({d.minecraft_npc_dialogue.scenes.scene_tag});
             tc.verifyTrue(all(ismember(["crs_h1_2", "crs_h2_3", "crs_h2_4", "crs_h4_3", "crs_h3_5", "crs_d5"], tags)), "ヒントと入口の場面");
             tc.verifyTrue(contains(W.Chat(end), "OpenStreetMap"), "地図の出典をチャットに出す");
-            % 入口の NPC の［A516 に入る］で部屋に入る
+            % 入口の NPC の［MSIPLab に入る］で部屋に入る
             s5 = W.scene("crs_d5");
             for c = s5.buttons(1).cmds(:)', W.exec(c, "test"); end
             tc.verifyEqual(W.roomAt(W.Player.pos), 5);
             tc.verifyGreaterThan(W.compAt(W.Player.pos), 0, "部屋の中に立つ");
+        end
+
+        function mapInnerRooms(tc)
+            % 建物の続きの部屋 (@at room= だけ)・英語 (cfg.language="en")・ページを選ぶ (cfg.pages)。
+            % 図書館の 1F → 2F (ボタンで移る、問題) → 正解は A棟、間違いは教育学部棟 (外) → A棟。A棟は Lab → Lab 2 (ゴール)
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(false));      % 5 ページの PDF を作るため
+            md = fullfile(tc.Dir, "inner.md");
+            writelines(["# slide 1", "Welcome.", "@at place=""新大中門"" name=""Main Gate""", "", ...
+                "# slide 2", "Floor one.", "@at place=""中央図書館"" name=""Library"" room=""1F""", "", ...
+                "# slide 3", "Floor two. A quiz.", "@at room=""2F""", ...
+                "@quiz id=q1 q=""2+2?"" choices=""4|5"" answer=1", "@branch on=q1 correct=slide:5 wrong=slide:4", "", ...
+                "# slide 4", "Detour.", "@at place=""教育学部棟"" name=""Education""", "@goto slide:5", "", ...
+                "# slide 5", "The lab.", "@at place=""工学部　A棟"" name=""Bldg A"" room=""Lab""", "", ...
+                "# slide 6", "The end.", "@at room=""Lab 2"""], md, Encoding="UTF-8");
+            cfg = crs.defaultConfig();
+            cfg.pdfFile = fullfile(tc.Dir, "mapdemo.pdf"); cfg.scriptFile = md; cfg.title = "inner";
+            cfg.layout = "map"; cfg.mapSize = [200 80]; cfg.speech = false; cfg.language = "en";
+            cfg.pages = [1 2 3 4 5 5];
+            [mcworld, info] = crs.exportWorld(cfg, fullfile(tc.Dir, "inner_out"), MapData=synthMap(false));
+            tc.verifyEqual(info.n, 6, "cfg.pages の数がスライドの数");
+            G = info.map;
+            tc.verifyEqual([G.nodes.base], [1 2 2 4 5 5]);
+            tc.verifyEqual([G.nodes.fenced], [false true false true true false], "続きの部屋は柵が要らない");
+            tc.verifyEqual(G.nodes(3).npc([1 3]), G.nodes(2).npc([1 3]), "続きの部屋は最初の部屋の真下");
+            tc.verifyLessThan(G.nodes(3).npc(2), G.nodes(2).npc(2) - 12);
+            P = crs.preview(mcworld); W = P.world;
+            tc.verifyTrue(P.ok, strjoin(P.issues.Message(P.issues.Level == "エラー"), newline));
+            tc.verifyEqual([W.Rooms.base], [1 2 2 4 5 5], "プレビューも建物を知る (tag crs_inK)");
+            R = P.routes;
+            to = @(k, b) R.To(R.Room == k & R.Button == b);
+            tc.verifyEqual(to(2, "Next"), 3, "英語のボタン");
+            tc.verifyTrue(contains(R.Action(R.Room == 2 & R.Button == "Next"), "建物の中の部屋 3 へ移る"));
+            tc.verifyEqual([to(3, "4"), to(3, "5")], [5 4]);
+            tc.verifyTrue(all(contains(R.Action(R.Room == 3 & ismember(R.Button, ["4" "5"])), ["建物の外へ出る", "歩いて"])), "外へ出て歩く");
+            tc.verifyFalse(any(contains(R.Action, "行けない")));
+            tc.verifyEqual(to(5, "Enter Lab"), 5);
+            tc.verifyEqual(to(5, "Next"), 6);
+            tc.verifyTrue(any(R.Room == 6 & R.Button == "Goal!"));
+            d = jsondecode(fileread(fullfile(info.worldDir, "behavior_packs", "crs_bp", "dialogue", "crs.diag.json")));
+            sc = d.minecraft_npc_dialogue.scenes; tags = string({sc.scene_tag});
+            tc.verifyFalse(any(ismember(["crs_d3", "crs_d6", "crs_h2_3", "crs_h5_6"], tags)), "続きの部屋に入口・ヒントの場面は無い");
+            tc.verifyEqual(string(sc(tags == "crs_s1").npc_name.rawtext.text), "Mippy");
+            h = string(sc(tags == "crs_h3_5").text.rawtext.text);
+            tc.verifyTrue(startsWith(h, "Next: Bldg A, Lab. Go "), h);
         end
 
         function linkHandshake(tc)
