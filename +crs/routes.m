@@ -8,7 +8,8 @@ function R = routes(T, n)
 %   R(k).correct : 正解のときの行き先、R(k).wrong : 間違えたときの行き先 (クイズのときだけ)
 %   R(k).says    : キャラクターがセリフの後に言う一言 (string の列)
 %   R(k).msgs    : 台本の注意 (string の列)
-%   R(k).at      : 地図の地点 (struct: place・lat・lon。無ければ [])、R(k).hint : この地点へのヒント ("" = 無し)
+%   R(k).at      : 地図の地点 (struct: place・lat・lon・name・room・side。無ければ [])。room があれば、地点は建物の入口で、
+%                  入口の NPC と話すと建物の中の部屋 (room の名前) へ入る。side は入口の向き (east・west・south・north)、R(k).hint : この地点へのヒント ("" = 無し)
 %   行き先の書き方: next (次) / slide:N / end (終わり) / stay (この部屋に留まる)。
 %   規則: @goto (when なし) があればそこ、無ければ次のスライド (最後のスライドの次は終わり)。
 %   クイズの正解は @branch correct= か「次へ」の行き先、間違いは @branch wrong= → @goto when=<id>.wrong → stay (もう一度)。
@@ -29,7 +30,11 @@ for k = 1:n
                 if isfield(a, "text") && strlength(a.text) > 0, R(k).says(end+1) = a.text; end
             case "at"
                 R(k).at = struct(place=string(getf(a, "place", "")), lat=str2double(string(getf(a, "lat", "NaN"))), ...
-                    lon=str2double(string(getf(a, "lon", "NaN"))));
+                    lon=str2double(string(getf(a, "lon", "NaN"))), name=string(getf(a, "name", "")), ...
+                    room=string(getf(a, "room", "")), side=lower(string(getf(a, "side", "east"))));
+                if ~ismember(R(k).at.side, ["east", "west", "south", "north"])
+                    R(k).msgs(end+1) = sprintf("スライド %d: @at の side は east・west・south・north のどれかです", k); R(k).at.side = "east";
+                end
             case "hint"
                 R(k).hint = strjoin([p(:); string(getf(a, "text", ""))]', " "); R(k).hint = strtrim(R(k).hint);
         end

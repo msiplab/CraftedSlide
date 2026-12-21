@@ -61,7 +61,9 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \item[部屋は自動で建つ] ワールドを初めて開いたときに、部屋・スライド・NPC が自動で作られます。
   \item[受講者は壊せない] 受講者はアドベンチャーモード（ブロックを壊せない）で、平らな世界・敵なし・昼のままで遊びます。
   \item[本物の地図を歩く] 部屋の代わりに、本物の場所（既定は新潟大学 五十嵐キャンパス）の地図の上に地点を置き、ヒントを頼りに歩いて回るワールドも作れます（\ref{sec:map} 章）。
+  \item[建物の中の部屋] 地図の地点を建物の入口にして、入口の人と話すと建物の中の部屋（たとえば研究室 A516）に入れます。正門から研究室までを 1 つのワールドで歩けます（\ref{sec:map} 章）。
   \item[MATLAB の中で下見] 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先を、Minecraft を開かずに確かめられます（\ref{sec:preview} 章）。
+  \item[MATLAB とつなぐ（試作）] 遊んでいるゲームを \code{/connect} で MATLAB とつなぎ、チャットの命令で MATLAB が計算した画像をワールドの壁に描けます。ワールドだけでも遊べ（簡易版）、つなぐと実験ができます（完全版、\ref{sec:link} 章）。
 \end{description}
 
 \begin{warn}{まだできないこと・確かめていないこと}
@@ -318,16 +320,22 @@ NPC に話しかける（右クリック、タッチ画面ではタップ）と�
 cfg = crs.defaultConfig();
 cfg.pdfFile = "talk.pdf"; cfg.scriptFile = "talk.md";
 cfg.layout    = "map";
-cfg.mapCenter = [37.8678 138.9393];   % 地図の真ん中の緯度・経度
-cfg.mapSize   = 200;                  % 200×200 ブロック
-cfg.mapScale  = 2;                    % 1 ブロック = 2 m (約 400 m 四方)
+cfg.mapCenter = [37.8673 138.9424];   % 地図の真ん中の緯度・経度
+cfg.mapSize   = [480 160];            % 東西 480 × 南北 160 ブロック (数 1 つなら正方形)
+cfg.mapScale  = 2;                    % 1 ブロック = 2 m (約 960 m × 320 m)
 mcworld = crs.exportWorld(cfg, "talk_out");
 \end{Verbatim}
 
-見本は \code{addpath samples/mapdemo; makeMapDemo} で作れます（工学部 A棟 → 学生会館の問題 → 正解なら理学部棟の最終問題、間違えたら総合研究棟の説明 → 学生会館へ戻る）。
+見本は \code{addpath samples/mapdemo; makeMapDemo} で作れます。正門から工学部 A棟の研究室 A516 まで歩きます。
+\begin{itemize}
+  \item 正門 → 中央図書館の問題 1
+  \item 正解なら理学部棟の問題 2。間違えたら北の教育学部棟で説明を聞いてから（遠回り）理学部棟へ
+  \item 問題 2 に正解すると、工学部 A棟の東の入口へ。入口の人と話して A516 に入るとゴール
+\end{itemize}
+正門から A棟までは東西に約 780 m 離れているので、地図は東西に長い長方形（480×160 ブロック）にしています。
 
 \begin{center}
-  \includegraphics[width=0.8\linewidth]{map-plan.png}\\[1mm]
+  \includegraphics[width=\linewidth]{map-plan.png}\\[1mm]
   {\small 地図の見本を上から見た図（プレビュー）。青い点が地点の NPC、矢印と［　］がボタンの行き先}
 \end{center}
 
@@ -341,11 +349,30 @@ mcworld = crs.exportWorld(cfg, "talk_out");
   \midrule
   \code{@at place="学生会館"} & 地図の名前（OpenStreetMap の建物などの名前）の近くに地点を置く。名前の一部でもよい \\
   \code{@at lat=37.868 lon=138.939} & 緯度・経度で地点を置く \\
+  \code{@at ... name="正門"} & 地点の名前（ヒントやボタンに出る名前）を地図の名前の代わりに \\
+  \code{@at place="工学部　A棟" room="A516" side=east} & 建物の入口（side の向き、既定 east）に地点を置き、入口の人と話すと建物の中の部屋 A516 に入る（下） \\
   \code{@hint "工学部の前の道を北へ"} & この地点へ向かう人へのヒント（自動のヒントの後に足す） \\
   \bottomrule
 \end{tabularx}
 
 \code{@at} が無いスライドは、地図の真ん中のまわりに自動で置きます。広場は建物から離れた所に置き、まわりの地面は歩いて出入りできるよう 1 ブロックずつの坂にします。
+
+地図の名前には、建物・水・広場などの面のほかに、門やバス停などの点の名前も使えます（見本の正門は、地図の「新大中門」の門の点）。
+
+\subsection{建物の中の部屋（研究室をゴールに）}
+
+地図の建物は中の詰まった箱で、入れません（地図のデータに建物の中の作りはありません）。そこで \code{@at} に \code{room=} を書くと、その地点は\textbf{建物の入口}になります。
+\begin{itemize}
+  \item 建物の \code{side} の向きの面の外に広場を置き、入口の門柱と、入口の人（NPC）を置きます。
+  \item 入口の人と話して［A516 に入る］を押すと、建物の中の部屋へ移ります。部屋は部屋のワールドと同じ作りで、北の壁にスライド、中にキャラクターがいます。部屋は地図の下の見えない所に作ります。
+  \item 部屋のスライドに問題があって次の地点へ進むときは、ボタンを押すと入口の外へ出て、ヒントが出ます。
+\end{itemize}
+本物の建物の階（5 階など）や廊下までは作りません。
+
+\begin{center}
+  \includegraphics[width=0.6\linewidth]{map-room.png}\\[1mm]
+  {\small 見本のゴール: 入口の人と話して研究室 A516 に入ったところ（プレビュー）}
+\end{center}
 
 \subsection{進み方}
 
@@ -366,10 +393,6 @@ mcworld = crs.exportWorld(cfg, "talk_out");
 
 プレビュー（\ref{sec:preview} 章）は、地図のワールドでは\textbf{歩いて行けるか}を確かめます。ボタンの命令を実際に動かして、どの柵が開くかを調べ、開いた後に今の地点から行き先の地点まで歩いて行けるかを、ブロックの上の道さがしで確かめます（1 段は跳んで登れる、頭の上 2 マスの空きが要る、柵は越えられない）。柵を開けなくても行けてしまうときは注意、歩いて行けないときはエラーになります。
 
-\begin{center}
-  \includegraphics[width=0.75\linewidth]{map-window.png}\\[1mm]
-  {\small 窓で学生会館の問題に正解し、理学部棟の地点に移ったところ（下にヒント）}
-\end{center}
 
 %=============================================================
 \section{プレビュー（MATLAB の中で確かめる）}\label{sec:preview}
@@ -433,6 +456,35 @@ crs.preview("talk_out/講義 第 1 回.mcworld", Show=true);         % 中を歩
 \end{warn}
 
 %=============================================================
+\section{MATLAB との連携（試作）}\label{sec:link}
+%=============================================================
+
+書き出したワールドは MATLAB 無しで遊べます（簡易版）。そのうえで、遊んでいるゲームを MATLAB とつなぐと、MATLAB で計算した結果をその場でワールドに出せます（完全版）。つなぎ方は、統合版の \code{/connect} の命令（WebSocket）です。MATLAB の側は \code{crs.Link} が WebSocket のサーバーになります（MATLAB だけで書いてあり、ほかのソフトは要りません）。
+
+\begin{Verbatim}
+L = crs.linkDemo();      % 待ち受けを始める。表示される /connect の命令をゲームのチャットで打つ
+\end{Verbatim}
+
+見本 \code{crs.linkDemo} では、ゲームのチャットに次の命令を打つと、MATLAB が画像を処理して、人の前の壁にコンクリートのブロック（16 色）で描きます。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth}X@{}}
+  \toprule
+  チャットの命令 & すること \\
+  \midrule
+  \code{!image cameraman} & 画像（peppers・cameraman・coins・moon）を描く \\
+  \code{!filter gauss} & フィルタ（gauss・box・median・laplacian・unsharp）をかけて右に並べて描く \\
+  \code{!noise 0.1} & ガウス雑音を足して描き、PSNR をチャットに出す \\
+  \code{!clear}・\code{!stop} & 描いた壁を消す・MATLAB の待ち受けを終える \\
+  \bottomrule
+\end{tabularx}
+
+自分の処理を書くときは、\code{L.on("PlayerMessage", @(L, ev) ...)} で出来事を受け取り、\code{L.cmd("...")} で命令を送り、\code{L.run()} で待ち受けます（出来事の処理は \code{run} の中で順に呼ばれます）。
+
+\begin{warn}{まだ確かめていないこと}
+  Minecraft Education 26.34 で \code{/connect} が使えるか、暗号化された WebSocket が要るか（統合版の設定「暗号化された WebSocket を必須にする」）は、まだ確かめていません。この PC（Linux）では、ゲームの役をするテスト用のクライアントで確かめただけです。
+\end{warn}
+
+%=============================================================
 \section{配る・遊ぶ}\label{sec:play}
 %=============================================================
 
@@ -474,7 +526,7 @@ crs.preview("talk_out/講義 第 1 回.mcworld", Show=true);         % 中を歩
   \code{ffmpeg} & \code{"ffmpeg"} & 声を \code{.ogg} にする ffmpeg のパス \\
   \code{layout} & \code{"rooms"} & \code{"rooms"}（部屋をボタンで移る）か \code{"map"}（地図の上を歩く。\ref{sec:map} 章） \\
   \code{mapCenter} & 五十嵐キャンパス & 地図の真ん中の緯度・経度 \code{[lat lon]} \\
-  \code{mapSize} & 200 & 地図の大きさ（ブロック、正方形） \\
+  \code{mapSize} & 200 & 地図の大きさ（ブロック）。数 1 つなら正方形、\code{[東西 南北]} で長方形 \\
   \code{mapScale} & 2 & 1 ブロックの m（高さも同じ割合） \\
   \code{mapCache} & （下の注） & 地図のデータを取っておくフォルダ。Linux・Mac は \code{~/.cache/craftedslide/geo}、Windows は \code{\%LOCALAPPDATA\%\textbackslash craftedslide\textbackslash geo} \\
   \multicolumn{3}{@{}l}{\textbf{SlideCore の共通の項目（よく使うもの）}} \\
@@ -521,7 +573,7 @@ crs.preview("talk_out/講義 第 1 回.mcworld", Show=true);         % 中を歩
 \section{自動の確かめ（開発者向け）}\label{app:test}
 %=============================================================
 
-\code{runtests("tests")} で 9 つのテストが走ります。
+\code{runtests("tests")} で 11 のテストが走ります。
 
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}X@{}}
   \toprule
@@ -533,9 +585,11 @@ crs.preview("talk_out/講義 第 1 回.mcworld", Show=true);         % 中を歩
   \code{worldOnServer} & 統合版の公式サーバーで実際にワールドを開き、部屋の壁・スライドのブロック・NPC ができていること、会話のボタンの移り先がどれも部屋の床の上であること \\
   \code{previewDemo} & プレビュー（\ref{sec:preview} 章）で見本に問題が無いこと、ボタンの行き先が台本どおりなこと、向く壁のタイルが書き出す前のスライドの画像と画素まで同じこと（向き・並び） \\
   \code{previewFinds}\allowbreak\code{KnownMistakes} & わざと壊したワールドで、プレビューが「?」になるブロック・まるごと動かない関数・ticking area を足した tick に置く間違いを見つけること \\
-  \code{mapWorld} & 地図のワールド（作り物の地図）で、地点・柵・ヒントの場面ができ、どのボタンの行き先にも柵を開けた後に歩いて行けること \\
+  \code{mapWorld} & 地図のワールド（作り物の東西に長い地図）で、地点・柵・ヒントの場面ができ、どのボタンの行き先にも柵を開けた後に歩いて行けること。建物の入口の人から中の部屋に入れること \\
+  \code{linkHandshake} & MATLAB との連携: SHA-1・WebSocket の握手の鍵（RFC 6455 の例）・フレームの読み書き \\
+  \code{linkWithMockGame} & \code{crs.Link} をゲームの役（\code{tests/MockGame}）とつなぎ、出来事・命令と返事・人の位置・見本（画像を描く・PSNR）が動くこと \\
   \code{mapWorldBlocked} & 行き先を建物で囲むと、プレビューが「歩いて行けません」のエラーにすること \\
-  \code{mapWorldOnServer} & 地図のワールドを公式サーバーで開き、関数が全部読み込まれ、地形・板・NPC・柵ができ、柵が開くこと \\
+  \code{mapWorldOnServer} & 地図のワールドを公式サーバーで開き、関数が全部読み込まれ、地形・板・NPC・入口の NPC・建物の中の部屋・柵ができ、柵が開くこと \\
   \bottomrule
 \end{tabularx}
 

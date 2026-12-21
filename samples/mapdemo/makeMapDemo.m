@@ -1,12 +1,13 @@
 function [cfg, mcworld, info] = makeMapDemo(opts)
-% MAKEMAPDEMO  地図の見本: 新潟大学 五十嵐キャンパスの地図の上を歩いて、クイズの地点を回るワールドを作る
+% MAKEMAPDEMO  地図の見本: 新潟大学 五十嵐キャンパスの正門から、工学部 A棟の研究室 A516 まで、クイズの地点を回りながら歩く
 %
 %   [cfg, mcworld, info] = makeMapDemo                 % samples/mapdemo/mapdemo_out/CraftedSlide地図見本.mcworld
 %   makeMapDemo(Dir=tempdir, Speech=false)             % 別の場所に作る (テスト用)
 %
-%   地点: 1 工学部 A棟 (はじめ) → 2 学生会館 (問題 1) → 正解なら 3 理学部棟 (最終問題)、
-%   間違えたら 4 総合研究棟 (情報理工系) (説明) → 2 へ戻る。地点の柵は、そこへ行くボタンを押すと開く。
-%   地図のデータ (OpenStreetMap・国土地理院の標高) は初めてのときに取り、cfg.mapCache に置く。
+%   地図: 東西 480 × 南北 160 ブロック (1 ブロック 2 m、約 960 m × 320 m)。
+%   地点: 1 正門 (はじめ) → 2 中央図書館 (問題 1) → 正解なら 3 理学部棟 (問題 2)、間違えたら 4 教育学部棟 (説明、北への遠回り)
+%   → 3 へ。3 に正解すると 5 工学部 A棟 の東の入口へ。入口の人と話すと研究室 A516 (建物の中の部屋) に入り、ゴール。
+%   地点の柵は、そこへ行くボタンを押すと開く。地図のデータ (OpenStreetMap・国土地理院の標高) は初めてのときに取り、cfg.mapCache に置く。
 
 arguments
     opts.Dir (1, 1) string = ""
@@ -18,33 +19,41 @@ here = string(fileparts(mfilename("fullpath")));
 d = opts.Dir; if strlength(d) == 0, d = here; end
 if ~isfolder(d), mkdir(d); end
 pdf = fullfile(d, "mapdemo.pdf"); md = fullfile(d, "mapdemo.md");
-if ~isfile(pdf), makePdf(pdf); end
+if isfile(pdf), delete(pdf); end
+makePdf(pdf);                           % 毎回作り直す (古い枚数の PDF が残らないよう)
 writelines([
     "# slide 1"
-    "ようこそ。ここは工学部の前です。ミッピーの問題に答えながら、キャンパスを歩いて最終問題の場所を目指しましょう。"
-    "@at place=""工学部　A棟"""
+    "ようこそ、新潟大学 五十嵐キャンパスへ。ここは正門です。ミッピーの問題に答えながらキャンパスを歩いて、工学部の研究室 A516 を目指しましょう。"
+    "@at place=""新大中門"" name=""正門"""
     ""
     "# slide 2"
     "問題です。画像の画質を表す PSNR の単位は、何でしょう。"
-    "@at place=""学生会館"""
-    "@hint ""工学部の前の道を北へ。"""
+    "@at place=""中央図書館"""
+    "@hint ""正門から西へ。大きな図書館の前の広場です。"""
     "@quiz id=q1 q=""PSNR の単位は？"" choices=""dB|%|秒"" answer=1"
     "@branch on=q1 correct=slide:3 wrong=slide:4"
     ""
     "# slide 3"
-    "正解です。ここが最終問題の場所です。最後の問題に答えましょう。"
+    "正解の道に来ましたね。もう 1 問。JPEG で使われている変換は、何でしょう。"
     "@at place=""理学部棟"""
-    "@hint ""大きな道を東へ。理学部棟の前の広場です。"""
-    "@quiz id=q2 q=""1 + 1 は？"" choices=""1|2|3"" answer=2"
-    "@branch on=q2 correct=end wrong=stay"
+    "@hint ""さらに西へ。理学部棟のそばの広場です。"""
+    "@quiz id=q2 q=""JPEG で使われる変換は？"" choices=""DCT|FFT|ウェーブレット"" answer=1"
+    "@branch on=q2 correct=slide:5 wrong=stay"
     ""
     "# slide 4"
-    "ざんねん。PSNR の単位はデシベル、つまり dB です。もう一度、学生会館の問題に戻りましょう。"
-    "@at place=""総合研究棟（情報理工系）"""
-    "@goto slide:2"], md, Encoding="UTF-8");
+    "ざんねん。PSNR の単位はデシベル、つまり dB です。少し遠回りになりましたが、ここから理学部棟へ向かいましょう。"
+    "@at place=""教育学部棟"""
+    "@hint ""少し遠回り。北の教育学部棟のそばの広場です。"""
+    "@goto slide:3"
+    ""
+    "# slide 5"
+    "ゴールです。ここが研究室 A516 です。お疲れさまでした。"
+    "@at place=""工学部　A棟"" room=""A516"" side=east"
+    "@hint ""工学部 A棟の東の入口です。"""], md, Encoding="UTF-8");
 cfg = crs.defaultConfig();
 cfg.pdfFile = pdf; cfg.scriptFile = md; cfg.title = "CraftedSlide地図見本";
 cfg.layout = "map";
+cfg.mapCenter = [37.8673 138.9424]; cfg.mapSize = [480 160];   % 正門と工学部 A棟が入るよう、東西に長く
 if strlength(opts.Cache) > 0, cfg.mapCache = opts.Cache; end
 cfg.speech = opts.Speech;
 if cfg.speech
@@ -64,10 +73,11 @@ fprintf("ワールド: %s (%d 地点)\n", mcworld, info.n);
 end
 
 function makePdf(pdf)
-titles = ["キャンパスへようこそ", "問題 1: PSNR の単位", "最終問題", "説明: PSNR とは"];
-bodies = {["ミッピーの問題に答えて", "最終問題の場所を目指そう"], ["画像の画質を表す PSNR の単位は？", "1. dB   2. %   3. 秒"], ...
-    ["1 + 1 は？", "1. 1   2. 2   3. 3"], ["PSNR = 10 log_{10}(MAX^2 / MSE)", "単位はデシベル (dB)"]};
-colors = [0.13 0.44 0.69; 0.75 0.31 0.06; 0.31 0.50 0.19; 0.45 0.45 0.45];
+titles = ["五十嵐キャンパスへようこそ", "問題 1: PSNR の単位", "問題 2: JPEG", "説明: PSNR とは", "ゴール: 研究室 A516"];
+bodies = {["正門から工学部の研究室 A516 へ", "ミッピーの問題に答えて進もう"], ["画像の画質を表す PSNR の単位は？", "1. dB   2. %   3. 秒"], ...
+    ["JPEG で使われる変換は？", "1. DCT   2. FFT   3. ウェーブレット"], ["PSNR = 10 log_{10}(MAX^2 / MSE)", "単位はデシベル (dB)"], ...
+    ["研究室 A516 に着きました", "お疲れさまでした"]};
+colors = [0.13 0.44 0.69; 0.75 0.31 0.06; 0.31 0.50 0.19; 0.45 0.45 0.45; 0.55 0.20 0.45];
 for k = 1:numel(titles)
     f = figure(Visible="off", Units="pixels", Position=[100 100 800 600], Color="w");
     ax = axes(f, Position=[0 0 1 1], Visible="off"); xlim(ax, [0 1]); ylim(ax, [0 1]);

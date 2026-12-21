@@ -183,29 +183,82 @@ classdef tCrs < matlab.unittest.TestCase
         end
 
         function mapWorld(tc)
-            % 地図のワールド (作り物の地図): 地点・柵・ヒント。ボタンを押すと柵が開き、歩いて次の地点へ行ける
+            % 地図のワールド (作り物の地図、東西に長い): 地点・柵・ヒント。ボタンを押すと柵が開き、歩いて次の地点へ行ける。
+            % 最後の地点は建物の入口で、入口の NPC と話すと建物の中の部屋 (A516) に入る
             tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
             [~, mcworld, info] = makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(false));
             tc.verifyEqual(info.layout, "map");
-            tc.verifyEqual([info.map.nodes.fenced], [false true true true], "最初の地点だけ柵が無い");
+            G = info.map;
+            tc.verifyEqual([G.nodes.fenced], [false true true true true], "最初の地点だけ柵が無い");
+            tc.verifyEqual(G.nodes(1).name, "正門", "@at name=");
+            tc.verifyEqual([G.nodes.room], ["" "" "" "" "A516"]);
+            tc.verifyGreaterThan(G.nodes(5).c(1), 22, "入口は建物の東");
             P = crs.preview(mcworld);
             W = P.world;
             tc.verifyEqual(W.Layout, "map");
             tc.verifyTrue(P.ok, strjoin(P.issues.Message(P.issues.Level == "エラー"), newline));
             tc.verifyEmpty(P.issues(P.issues.Level == "注意", :), strjoin(P.issues.Message(P.issues.Level == "注意"), newline));
             tc.verifyEqual(W.roomAt(W.Player.pos), 1, "開いたら地点 1 に立つ");
+            tc.verifyEqual(numel(W.Rooms), 5);
+            tc.verifyGreaterThan(W.Rooms(5).door, 0, "地点 5 に入口の NPC");
+            tc.verifyGreaterThan(W.compAt(W.Npcs(W.Rooms(5).npc).pos), 0, "A516 は閉じた部屋");
             R = P.routes;
             to = @(k, b) R.To(R.Room == k & R.Button == b);
             tc.verifyEqual(to(1, "次へ"), 2);
             tc.verifyEqual([to(2, "dB"), to(2, "%"), to(2, "秒")], [3 4 4]);
-            tc.verifyEqual(to(4, "次へ"), 2);
-            walkRows = R(R.To > 0, :);
+            tc.verifyEqual(to(4, "次へ"), 3);
+            tc.verifyEqual(to(3, "DCT"), 5);
+            tc.verifyEqual(to(5, "A516 に入る"), 5);
+            tc.verifyTrue(contains(R.Action(R.Room == 5 & R.Button == "A516 に入る"), "建物の中の部屋へ入る"));
+            tc.verifyEqual(to(5, "最初の地点へ"), 1);
+            walkRows = R(R.To > 0 & R.To ~= R.Room & ~contains(R.Action, "へ移る"), :);   % 歩いて行く行き先 (［最初の地点へ］は移る)
             tc.verifyTrue(all(contains(walkRows.Action, "歩いて") & ~contains(walkRows.Action, "行けない")), "どの行き先にも歩いて行ける");
             tc.verifyTrue(all(contains(walkRows.Action, "柵を開ける")));
             d = jsondecode(fileread(fullfile(info.worldDir, "behavior_packs", "crs_bp", "dialogue", "crs.diag.json")));
             tags = string({d.minecraft_npc_dialogue.scenes.scene_tag});
-            tc.verifyTrue(all(ismember(["crs_h1_2", "crs_h2_3", "crs_h2_4", "crs_h4_2"], tags)), "ヒントの場面");
+            tc.verifyTrue(all(ismember(["crs_h1_2", "crs_h2_3", "crs_h2_4", "crs_h4_3", "crs_h3_5", "crs_d5"], tags)), "ヒントと入口の場面");
             tc.verifyTrue(contains(W.Chat(end), "OpenStreetMap"), "地図の出典をチャットに出す");
+            % 入口の NPC の［A516 に入る］で部屋に入る
+            s5 = W.scene("crs_d5");
+            for c = s5.buttons(1).cmds(:)', W.exec(c, "test"); end
+            tc.verifyEqual(W.roomAt(W.Player.pos), 5);
+            tc.verifyGreaterThan(W.compAt(W.Player.pos), 0, "部屋の中に立つ");
+        end
+
+        function linkHandshake(tc)
+            % MATLAB との連携 (crs.Link): SHA-1・WebSocket の握手の鍵 (RFC 6455 の例)・フレームの読み書き
+            hex = @(d) lower(strjoin(string(dec2hex(d, 2))', ""));
+            tc.verifyEqual(hex(crs.Link.sha1(uint8('abc'))), "a9993e364706816aba3e25717850c26c9cd0d89d");
+            tc.verifyEqual(hex(crs.Link.sha1(uint8(repmat('a', 1, 1000)))), "291e9a6c66994949b57ba5e650361e98fc36b1ba");
+            tc.verifyEqual(crs.Link.acceptKey("dGhlIHNhbXBsZSBub25jZQ=="), "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
+            for n = [5 300 70000]
+                f = crs.Link.frame(uint8(mod(1:n, 251)), 1, true);
+                [fr, rest] = crs.Link.parseFrames([f f(1:3)]);
+                tc.verifyEqual(numel(fr), 1); tc.verifyEqual(fr(1).payload, uint8(mod(1:n, 251))); tc.verifyEqual(numel(rest), 3);
+            end
+        end
+
+        function linkWithMockGame(tc)
+            % crs.Link をゲームの役 (MockGame) とつなぐ: 出来事の受け取り・命令と返事・人の位置・見本 (画像を描く・PSNR)
+            port = 19200 + randi(500);
+            L = crs.Link(Port=port); g = MockGame(port);
+            tc.addTeardown(@() delete(g)); tc.addTeardown(@() delete(L));
+            L.PollHook = @() g.pump();
+            tc.verifyTrue(L.waitConnected(5));
+            t0 = tic; while ~g.Shaken && toc(t0) < 5, g.pump(); pause(0.02); end
+            tc.verifyTrue(g.Shaken && g.expectedAccept(), "握手");
+            b = L.cmd("time set noon");
+            tc.verifyEqual(b.statusCode, 0);
+            tc.verifyEqual(L.playerPos(), [10 70 -5]);
+            crs.linkDemo(L, Width=16, Run=false); L.flush(5);
+            tc.verifyEqual(g.Subs, "PlayerMessage");
+            g.say("!image coins"); g.say("!noise 0.1"); g.say("!stop");
+            L.run(30);
+            C = g.Commands;
+            tc.verifyGreaterThan(sum(startsWith(C, "fill")), 20, "画像をブロックで描く");
+            tc.verifyTrue(any(contains(C, "PSNR")), "PSNR をチャットに");
+            tc.verifyTrue(any(contains(C, "処理を終えます")), "!stop で run が終わる");
+            tc.verifyEmpty(L.Pending, "返事を待つ命令が残らない");
         end
 
         function mapWorldBlocked(tc)
@@ -226,15 +279,16 @@ classdef tCrs < matlab.unittest.TestCase
             tc.addTeardown(@() s.stop());
             s.start(info.worldDir);
             t0 = tic;
-            while toc(t0) < 30 && ~crs.Bds.found(s.cmd("testfor @e[type=npc,tag=crs_npc4]", 0.5)), end
+            while toc(t0) < 30 && ~crs.Bds.found(s.cmd("testfor @e[type=npc,tag=crs_door5]", 0.5)), end
             G = info.map;
-            for k = 1:4
+            tc.verifyTrue(crs.Bds.found(s.cmd("testfor @e[type=npc,tag=crs_door5]")), "入口の NPC");
+            for k = 1:5
                 nd = G.nodes(k); b = nd.board;
                 tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d crs:s%d_1_1", b(1), b(5), b(3), k))), sprintf("地点 %d の板", k));
                 tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testfor @e[type=npc,tag=crs_npc%d]", k))), sprintf("地点 %d の NPC", k));
             end
             names = ["grass_block", "gray_concrete", "grass_path", "stone", "water", "smooth_stone"];
-            for p = [5 5; 60 60; 30 90; 110 110]'
+            for p = [5 5; 60 60; 30 70; 150 70; 195 75]'
                 c = G.surf(p(1), p(2)); if c == 4, continue; end
                 tc.verifyTrue(crs.Bds.found(s.cmd(sprintf("testforblock %d %d %d %s", p(1) - 1, G.ground(p(1), p(2)), p(2) - 1, names(c)))), "地面");
             end
@@ -250,28 +304,29 @@ classdef tCrs < matlab.unittest.TestCase
 end
 
 function M = synthMap(blocked)
-% テスト用の作り物の地図 (120×120、ネットを使わない)。地点の名前は地図の見本と同じ。
-% blocked: 理学部棟のまわりを建物の輪で囲む (歩いて行けない)
-n = 120;
-[I, J] = ndgrid(1:n, 1:n);
+% テスト用の作り物の地図 (東西 200 × 南北 80、ネットを使わない)。地点の名前は地図の見本と同じ。
+% blocked: 理学部棟の地点のまわりを建物の輪で囲む (歩いて行けない)
+nx = 200; nz = 80;
+[I, J] = ndgrid(1:nx, 1:nz);
 ground = 64 + floor(I / 30);                         % 東へゆるい坂 (30 ブロックで 1 段)
-surf = ones(n); surf(:, 58:62) = 2; surf(48:50, :) = 3;   % 東西の車道・南北の歩道
-bid = zeros(n); bTop = zeros(1, 0);
-rects = [15 85 30 92; 30 20 48 26; 92 45 108 52; 62 106 78 112];   % 建物 [x1 z1 x2 z2]
+surf = ones(nx, nz); surf(:, 38:42) = 2; surf(100:102, :) = 3;   % 東西の車道・南北の歩道
+bid = zeros(nx, nz); bTop = zeros(1, 0);
+rects = [8 28 22 52; 140 8 156 24; 112 2 126 12];    % 建物 [x1 z1 x2 z2]: 工学部 A棟・中央図書館・教育学部棟
 for b = 1:size(rects, 1)
     r = rects(b, :); m = I >= r(1) & I <= r(3) & J >= r(2) & J <= r(4);
     bid(m) = b; surf(m) = 4; ground(m) = min(ground(m)); bTop(b) = min(ground(m), [], "all") + 4;
 end
 if blocked
-    d = max(abs(I - 100), abs(J - 75));
+    d = max(abs(I - 70), abs(J - 62));
     m = d >= 14 & d <= 15; b = numel(bTop) + 1;
     bid(m) = b; surf(m) = 4; bTop(b) = max(ground(m)) + 5;
 end
-names = ["工学部　A棟"; "学生会館"; "理学部棟"; "総合研究棟（情報理工系）"];
+names = ["新大中門"; "新潟大学附属図書館中央図書館"; "理学部棟"; "教育学部棟"; "工学部　A棟"];
 M = struct(ground=ground, surf=surf, bid=bid, bTop=bTop, ...
-    places=table(names, repmat("building", 4, 1), [22; 39; 100; 70], [100; 32; 75; 100], VariableNames=["name", "kind", "x", "z"]), ...
+    places=table(names, ["gate"; "building"; "building"; "building"; "building"], [188; 148; 70; 119; 15], [40; 16; 62; 7; 40], [0; 2; 0; 3; 1], ...
+    VariableNames=["name", "kind", "x", "z", "bid"]), ...
     attribution=["地図データ © OpenStreetMap contributors (ODbL)", "標高: 国土地理院 標高タイル (DEM5A・DEM10B)"], ...
-    center=[37.8678 138.9393], scale=2, vscale=2, proj=projcrs(6676), baseY=64, size=[n n]);
+    center=[37.8673 138.9424], scale=2, vscale=2, proj=projcrs(6676), baseY=64, size=[nx nz]);
 end
 
 function b = readBytes(f)

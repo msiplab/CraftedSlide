@@ -224,6 +224,7 @@ classdef Render
             for k = 1:numel(W.Rooms)
                 b = W.Rooms(k).box; if ~any(isnan(b)), cen(k, :) = [(b(1) + b(4)) / 2 + 0.5, (b(3) + b(6)) / 2 + 0.5]; end
                 if W.Layout == "map", cen(k, :) = W.Npcs(W.Rooms(k).npc).pos([1 3]); end
+                if W.Layout == "map" && W.Rooms(k).door > 0, cen(k, :) = W.Npcs(W.Rooms(k).door).pos([1 3]); end   % 建物の地点は入口に
             end
             R = W.Routes;
             pairs = unique([R.Room(R.To > 0), R.To(R.To > 0)], "rows");

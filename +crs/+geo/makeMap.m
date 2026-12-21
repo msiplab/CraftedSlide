@@ -13,7 +13,8 @@ function M = makeMap(center, opts)
 %     ground (nx×nz)  … 地面の一番上のブロックの高さ (y)
 %     surf (nx×nz)    … 地面の種類: 1 草・2 車道・3 歩道・4 建物の下・5 水・6 駐車場・広場
 %     bid (nx×nz)     … 建物の番号 (0 = 無し)、bTop (1×nb) … 建物の屋上の高さ (y)
-%     places          … 名前のある所 (table: name・kind・x・z。x・z はブロック)
+%     places          … 名前のある所 (table: name・kind・x・z・bid。x・z はブロック、bid は建物の番号 (建物でなければ 0))。
+%                       建物・水・広場などの面と、門・バス停などの点 (kind は gate・bus_stop など)
 %     attribution     … 出典 (地図に必ず添える)
 %     center・scale・proj・baseY
 
@@ -53,7 +54,7 @@ end
 toXZ = @(la, lo) xzOf(proj, la, lo, E0, N0, nx, nz, s);
 surf = ones(nx, nz);
 bid = zeros(nx, nz); bTop = zeros(1, 0);
-names = strings(0, 1); kinds = strings(0, 1); px = zeros(0, 1); pz = zeros(0, 1);
+names = strings(0, 1); kinds = strings(0, 1); px = zeros(0, 1); pz = zeros(0, 1); pb = zeros(0, 1);
 
 P = readgeotable(osm, Layer="multipolygons");
 T = geotable2table(P, ["Lat", "Lon"]);
@@ -81,7 +82,22 @@ for i = 1:height(T)
     if strlength(T.name(i)) > 0 && kind ~= ""
         names(end+1) = T.name(i); kinds(end+1) = kind; %#ok<AGROW>
         [cx, cz] = find(in); px(end+1) = round(mean(cx)); pz(end+1) = round(mean(cz)); %#ok<AGROW>
+        pb(end+1) = (kind == "building") * numel(bTop); %#ok<AGROW>
     end
+end
+% 名前のある点 (門・バス停など)
+try
+    PT = geotable2table(readgeotable(osm, Layer="points"), ["Lat", "Lon"]);
+catch
+    PT = table();
+end
+for i = 1:height(PT)
+    if strlength(PT.name(i)) == 0, continue; end
+    [x, z] = toXZ(PT.Lat(i), PT.Lon(i)); x = round(x); z = round(z);
+    if x < 1 || x > nx || z < 1 || z > nz, continue; end
+    kind = "point";
+    if strlength(PT.barrier(i)) > 0, kind = PT.barrier(i); elseif strlength(PT.highway(i)) > 0, kind = PT.highway(i); end
+    names(end+1) = PT.name(i); kinds(end+1) = kind; px(end+1) = x; pz(end+1) = z; pb(end+1) = 0; %#ok<AGROW>
 end
 L = readgeotable(osm, Layer="lines");
 LT = geotable2table(L, ["Lat", "Lon"]);
@@ -99,7 +115,7 @@ for i = 1:height(LT)
     surf(m & surf ~= 4) = code;
 end
 M = struct(ground=ground, surf=surf, bid=bid, bTop=bTop, ...
-    places=table(names(:), kinds(:), px(:), pz(:), VariableNames=["name", "kind", "x", "z"]), ...
+    places=table(names(:), kinds(:), px(:), pz(:), pb(:), VariableNames=["name", "kind", "x", "z", "bid"]), ...
     attribution=["地図データ © OpenStreetMap contributors (ODbL)", "標高: 国土地理院 標高タイル (DEM5A・DEM10B)"], ...
     center=center, scale=s, vscale=vs, proj=proj, baseY=opts.BaseY, size=[nx nz]);
 end

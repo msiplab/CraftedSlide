@@ -8,7 +8,12 @@ function G = buildMap(M, R, cols, rows)
 %   柵は、その地点へ行くボタン (正解・間違い・次へ) を押すと消える (crs/open_k)。最初の地点には柵が無い。
 %   広場のまわりの地面は、歩いて出入りできるよう 1 ブロックずつの坂にする。
 %
-%   G.nodes(k): name・c (中心の [x z])・g (床の y)・spawn・look・npc・fenced・ring ([x y z] の列)
+%   @at に room= があるスライドは、地点を建物 (place) の入口 (side の向き、既定 east) に置き、広場の真ん中に入口の NPC を置く。
+%   入口の NPC と話すと、建物の中の部屋 (地図の下に作る、閉じた部屋。北の壁にスライドの板) へ入る。
+%
+%   G.nodes(k): name・c (中心の [x z])・g (床の y)・spawn・look・npc・board・fenced・ring ([x y z] の列)・
+%               room (部屋の名前、"" = 外の地点)・door (入口の npc・spawn・look。外の地点は [])
+%               (部屋のある地点の spawn・look・npc・board は、部屋の中のもの)
 %   G.terrain : 地形の命令 (string の列)、G.plaza : 広場・板・NPC の命令、G.open{k} : 柵を消す命令
 %   G.areas   : ticking area ([x1 y1 z1 x2 y2 z2] の行。1 つ 100 チャンクまで)
 %   G.top     : いちばん高いブロックの y
@@ -17,19 +22,23 @@ n = numel(R);
 nx = M.size(1); nz = M.size(2);
 ground = M.ground; surf = M.surf; bid = M.bid;
 half = 6; margin = 10;
+Wr = cols + 4; Dr = 11; Hr = rows + 4;                  % 建物の中の部屋の内側の大きさ (部屋のワールドと同じ)
 % --- 地点の場所 ---
 free = bid == 0;
 [I, J] = ndgrid(1:nx, 1:nz);
-nodes = struct("name", {}, "c", {}, "g", {}, "spawn", {}, "look", {}, "npc", {}, "fenced", {}, "ring", {}, "board", {});
+nodes = struct("name", {}, "c", {}, "g", {}, "spawn", {}, "look", {}, "npc", {}, "fenced", {}, "ring", {}, "board", {}, "room", {}, "door", {});
 taken = zeros(0, 2);
 for k = 1:n
-    want = []; name = "";
+    want = []; name = ""; bmask = [];
     a = R(k).at;
     if ~isempty(a) && strlength(a.place) > 0
         hit = find(M.places.name == a.place, 1);
         if isempty(hit), hit = find(contains(M.places.name, a.place), 1); end
         if isempty(hit), error("crs:map", "スライド %d: 地図に「%s」がありません", k, a.place); end
         want = [M.places.x(hit), M.places.z(hit)]; name = M.places.name(hit);
+        if strlength(getf(a, "room", "")) > 0 && ismember("bid", string(M.places.Properties.VariableNames)) && M.places.bid(hit) > 0
+            bmask = M.bid == M.places.bid(hit);
+        end
     elseif ~isempty(a) && ~isnan(a.lat)
         [e, nn] = projfwd(M.proj, a.lat, a.lon); [e0, n0] = projfwd(M.proj, M.center(1), M.center(2));
         want = [(e - e0) / M.scale + (nx + 1) / 2, -(nn - n0) / M.scale + (nz + 1) / 2]; name = sprintf("地点 %d", k);
@@ -37,12 +46,27 @@ for k = 1:n
         t = 2 * pi * (k - 1) / max(n, 1);                  % 自動: 真ん中のまわりに散らす
         want = [nx / 2 + 0.3 * nx * cos(t), nz / 2 + 0.3 * nz * sin(t)]; name = sprintf("地点 %d", k);
     end
+    if strlength(getf(a, "name", "")) > 0, name = a.name; end
+    if ~isempty(bmask)                                    % 建物の入口: 建物のその向きの面の外
+        [bx, bz] = find(bmask); off = half + 3;
+        switch getf(a, "side", "east")
+            case "west", want = [min(bx) - off, round(median(bz(bx <= min(bx) + 2)))];
+            case "south", want = [round(median(bx(bz >= max(bz) - 2))), max(bz) + off];
+            case "north", want = [round(median(bx(bz <= min(bz) + 2))), min(bz) - off];
+            otherwise, want = [max(bx) + off, round(median(bz(bx >= max(bx) - 2)))];
+        end
+    end
     c = nearestFree(free, want, half + 1, margin, taken, nx, nz);
     if isempty(c), error("crs:map", "スライド %d: 「%s」の近くに広場を置ける場所がありません", k, name); end
     taken(end+1, :) = c; %#ok<AGROW>
     sq = abs(I - c(1)) <= half & abs(J - c(2)) <= half;
     g = round(median(ground(sq)));
     nodes(k).name = name; nodes(k).c = c; nodes(k).g = g;
+    nodes(k).room = string(getf(a, "room", "")); nodes(k).door = [];
+    if ~isempty(bmask)
+        [bx, bz] = find(bmask); [~, i] = min((bx - c(1)) .^ 2 + (bz - c(2)) .^ 2);
+        nodes(k).door = struct(toward=[bx(i), bz(i)]);  % 建物のいちばん近いブロック (後で入口の向きに)
+    end
     % 広場を平らに、まわり 1〜5 ブロックは坂 (高さの差を距離まで)
     d = max(abs(I - c(1)) - half, abs(J - c(2)) - half);
     ground(d <= 0) = g; surf(d <= 0) = 6;
@@ -57,16 +81,38 @@ for k = 1:n
     if isempty(R(k).quiz), t = R(k).next; t = t(t > 0 & t ~= k); end
     target(t) = true;
 end
+lo = min(ground(:)) - 3;                               % 地形のいちばん下
+roomY = lo - Hr - 6;                                    % 建物の中の部屋は地図の下に (見えない所)
 for k = 1:n
     c = nodes(k).c; g = nodes(k).g; x = c(1) - 1; z = c(2) - 1;      % 格子の番号 → ワールドの座標 (0 から)
-    bz = z - half + 1;                                               % 板の z (北の端の 1 つ内側)
-    bx1 = x - floor(cols / 2); bx2 = bx1 + cols - 1;
     plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d air", x - half, g + 1, z - half, x + half, g + rows + 4, z + half); %#ok<AGROW>
-    plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", bx1 - 1, g + 1, bz, bx2 + 1, g + rows + 2, bz); %#ok<AGROW>
-    nodes(k).board = [bx1, g + 2, bz, bx2, g + rows + 1, bz];
-    nodes(k).npc = [x - 3, g + 1, z];
-    nodes(k).spawn = [x, g + 1, z + 3];
-    nodes(k).look = [x, g + 2 + floor(rows / 2), bz];
+    if strlength(nodes(k).room) == 0
+        bz = z - half + 1;                                           % 板の z (北の端の 1 つ内側)
+        bx1 = x - floor(cols / 2); bx2 = bx1 + cols - 1;
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", bx1 - 1, g + 1, bz, bx2 + 1, g + rows + 2, bz); %#ok<AGROW>
+        nodes(k).board = [bx1, g + 2, bz, bx2, g + rows + 1, bz];
+        nodes(k).npc = [x - 3, g + 1, z];
+        nodes(k).spawn = [x, g + 1, z + 3];
+        nodes(k).look = [x, g + 2 + floor(rows / 2), bz];
+    else
+        % 入口: 広場の真ん中に入口の NPC、建物の側に門柱 2 本。人は建物と反対の側から NPC を向いて立つ
+        if isempty(nodes(k).door), v = [0 -1]; else, v = nodes(k).door.toward - c; end
+        if abs(v(1)) >= abs(v(2)), v = [sign(v(1)) 0]; else, v = [0 sign(v(2))]; end
+        p1 = [x z] + v * (half - 1) + fliplr(v) * 2; p2 = [x z] + v * (half - 1) - fliplr(v) * 2;
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", p1(1), g + 1, p1(2), p1(1), g + 4, p1(2)); %#ok<AGROW>
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", p2(1), g + 1, p2(2), p2(1), g + 4, p2(2)); %#ok<AGROW>
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d sea_lantern", min(p1(1), p2(1)), g + 5, min(p1(2), p2(2)), max(p1(1), p2(1)), g + 5, max(p1(2), p2(2))); %#ok<AGROW>
+        nodes(k).door = struct(npc=[x + v(1), g + 1, z + v(2)], spawn=[x - 3 * v(1), g + 1, z - 3 * v(2)], look=[x + v(1), g + 2, z + v(2)]);
+        % 部屋 (部屋のワールドと同じ作り): 外側 (Wr+2)×(Hr+2)×(Dr+2)、北の壁にスライド
+        x0 = x - floor((Wr + 2) / 2); z0 = z - floor((Dr + 2) / 2); y0 = roomY;
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks hollow", x0, y0, z0, x0 + Wr + 1, y0 + Hr + 1, z0 + Dr + 1); %#ok<AGROW>
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d smooth_stone", x0 + 1, y0, z0 + 1, x0 + Wr, y0, z0 + Dr); %#ok<AGROW>
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d sea_lantern", x0 + 2, y0 + Hr + 1, z0 + 2, x0 + Wr - 1, y0 + Hr + 1, z0 + 2); %#ok<AGROW>
+        nodes(k).board = [x0 + 3, y0 + 2, z0, x0 + 2 + cols, y0 + rows + 1, z0];
+        nodes(k).npc = [x0 + 2, y0 + 1, z0 + 5];
+        nodes(k).spawn = [x0 + 1 + floor(Wr / 2), y0 + 1, z0 + Dr - 1];
+        nodes(k).look = [x0 + 2 + ceil(cols / 2), y0 + 2 + floor(rows / 2), z0];
+    end
     nodes(k).fenced = k ~= 1 && target(k);
     [rx, rz] = find(max(abs(I - c(1)), abs(J - c(2))) == half);
     nodes(k).ring = [rx - 1, repmat(g + 1, numel(rx), 1), rz - 1];
@@ -79,7 +125,6 @@ for k = 1:n
 end
 % --- 地形 ---
 blk = ["grass_block", "gray_concrete", "grass_path", "stone", "water", "smooth_stone"];   % 統合版の名前 (dirt_path は Java 版の名前で、統合版 1.26.30 には無い)
-lo = min(ground(:)) - 3;
 T = strings(0, 1);
 T = [T; boxes(0, lo, 0, nx - 1, min(ground(:)) - 1, nz - 1, "dirt")];
 for y = min(ground(:)):max(ground(:)) - 1
@@ -106,10 +151,14 @@ T = [T; boxes(-1, lo, -1, -1, top + 4, nz, "barrier"); boxes(nx, lo, -1, nx, top
 cx = floor(nx / 16) - floor(-1 / 16) + 1; per = max(1, floor(100 / cx));   % x のチャンクの数 (-1〜nx)
 areas = zeros(0, 6);
 for z0 = -16:per * 16:nz                                % チャンクの境目にそろえる
-    areas(end+1, :) = [-1, lo, max(z0, -1), nx, top + 4, min(nz, z0 + per * 16 - 1)]; %#ok<AGROW>
+    areas(end+1, :) = [-1, min(lo, roomY), max(z0, -1), nx, top + 4, min(nz, z0 + per * 16 - 1)]; %#ok<AGROW>
 end
 if size(areas, 1) > 9, error("crs:map", "地図が広すぎます (ticking area が %d 個。10 個まで)", size(areas, 1)); end
 G = struct(nodes=nodes, terrain=T, plaza=plaza, open={open}, areas=areas, top=top, ground=ground, surf=surf);
+end
+
+function v = getf(s, name, def)
+if isstruct(s) && isfield(s, name), v = s.(name); else, v = def; end
 end
 
 function c = nearestFree(free, want, r, margin, taken, nx, nz)

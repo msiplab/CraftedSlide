@@ -48,7 +48,7 @@ rooms = struct("x0", {}, "z0", {}, "y0", {}, "spawn", {}, "npc", {}, "look", {})
 G = []; Mp = [];
 if layout == "map"
     Mp = opts.MapData;
-    if isempty(Mp), Mp = crs.geo.makeMap(cfg.mapCenter, Size=[1 1] * cfg.mapSize, Scale=cfg.mapScale, Cache=cfg.mapCache); end
+    if isempty(Mp), Mp = crs.geo.makeMap(cfg.mapCenter, Size=[1 1] .* cfg.mapSize(:)', Scale=cfg.mapScale, Cache=cfg.mapCache); end
     G = crs.geo.buildMap(Mp, R, cols, rows);
     for k = 1:n
         nd = G.nodes(k);
@@ -257,8 +257,16 @@ for k = 1:n
     elseif R(k).next > 0
         dests = R(k).next;
     end
+    % 建物の入口の NPC: 話すと中の部屋へ
+    nd = G.nodes(k);
+    if strlength(nd.room) > 0
+        enter = {sprintf("/tp @initiator %d %d %d facing %d %d %d", nd.spawn, nd.look), "/title @initiator title " + nd.room};
+        if hasVoice(k), enter{end+1} = sprintf("/playsound crs.s%d @initiator", k); end
+        scenes{end+1} = scene(sprintf("crs_d%d", k), nd.name + " 入口", ...
+            "「" + nd.name + "」の入口です。" + nd.room + " に入りますか？", {}, {button(nd.room + " に入る", enter)}); %#ok<AGROW>
+    end
     % ヒントの場面 (ボタンを押した後に NPC に話しかけると、もう一度ヒントが出る)
-    for t = unique(dests(dests > 0 & dests ~= k))
+    for t = reshape(unique(dests(dests > 0 & dests ~= k)), 1, [])   % unique([]) は 0×1 (列) なので行に
         hb = {};
         if ~isempty(q), hb{end+1} = button("もう一度問題へ", {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_q%d", k, k)}); end %#ok<AGROW>
         hb{end+1} = button("最初の話", {sprintf("/dialogue open @e[type=npc,tag=crs_npc%d] @initiator crs_s%d", k, k)}); %#ok<AGROW>
@@ -274,9 +282,14 @@ if strlength(ttl) > 0, c{end+1} = "/title @initiator title " + ttl; end
 if t == 0, c = [c, {"/title @initiator subtitle クリア！", "/playsound random.levelup @initiator"}]; return; end
 if t == k, c{end+1} = "/title @initiator subtitle もう一度考えよう"; return; end
 if G.nodes(t).fenced, c{end+1} = sprintf("/function crs/open_%d", t); end
+dk = G.nodes(k).door;
+if ~isempty(dk)                                          % 建物の中から入口の外へ (建物に背を向けて)
+    f = 2 * dk.spawn - dk.npc; f(2) = dk.spawn(2) + 1;
+    c{end+1} = sprintf("/tp @initiator %d %d %d facing %d %d %d", dk.spawn, f);
+end
 h = hintText(R, G, Mp, k, t);
 c{end+1} = "/tellraw @initiator " + jsonencode(struct(rawtext={{struct(text=h)}}));
-c{end+1} = "/title @initiator subtitle 次は「" + G.nodes(t).name + "」へ";
+c{end+1} = "/title @initiator subtitle 次は「" + placeName(G.nodes(t)) + "」へ";
 c{end+1} = sprintf("/dialogue change @e[type=npc,tag=crs_npc%d] crs_h%d_%d", k, k, t);
 end
 
@@ -286,8 +299,13 @@ names = ["東", "南東", "南", "南西", "西", "北西", "北", "北東"];   
 ang = mod(atan2d(d(2), d(1)), 360); dir = names(mod(round(ang / 45), 8) + 1);
 dist = round(hypot(d(1), d(2)) / 5) * 5;
 h = sprintf("次は「%s」へ。ここから%sへ 約 %d ブロック (約 %d m)。広場は x %d、z %d (画面の左上の座標)。", ...
-    G.nodes(t).name, dir, dist, round(dist * Mp.scale), b(1) - 1, b(2) - 1);
+    placeName(G.nodes(t)), dir, dist, round(dist * Mp.scale), b(1) - 1, b(2) - 1);
+if strlength(G.nodes(t).room) > 0, h = h + "建物の入口の人に話しかけると、" + G.nodes(t).room + " に入れます。"; end
 if strlength(R(t).hint) > 0, h = h + R(t).hint; end
+end
+
+function s = placeName(nd)
+s = nd.name; if strlength(nd.room) > 0, s = nd.name + " の " + nd.room; end
 end
 
 function mapFunctions(bp, G, rooms, attribution)
@@ -327,6 +345,13 @@ for k = 1:numel(G.nodes)
     b(end+1) = sprintf("tag @e[type=npc,x=%d,y=%d,z=%d,r=1] add crs_npc%d", nd.npc, k); %#ok<AGROW>
     b(end+1) = sprintf("dialogue change @e[type=npc,tag=crs_npc%d] crs_s%d", k, k); %#ok<AGROW>
     if ~isempty(G.open{k}), writelines(G.open{k}, fullfile(fd, sprintf("open_%d.mcfunction", k))); end
+end
+for k = 1:numel(G.nodes)                                % 建物の入口の NPC (地点の NPC の後に。番号がずれないよう)
+    d = G.nodes(k).door;
+    if isempty(d), continue; end
+    b(end+1) = sprintf("summon npc %d %d %d", d.npc); %#ok<AGROW>
+    b(end+1) = sprintf("tag @e[type=npc,x=%d,y=%d,z=%d,r=1] add crs_door%d", d.npc, k); %#ok<AGROW>
+    b(end+1) = sprintf("dialogue change @e[type=npc,tag=crs_door%d] crs_d%d", k, k); %#ok<AGROW>
 end
 b(end+1) = sprintf("setworldspawn %d %d %d", rooms(1).spawn);
 b(end+1) = sprintf("tp @a %d %d %d facing %d %d %d", rooms(1).spawn, rooms(1).look);

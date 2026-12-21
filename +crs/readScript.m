@@ -11,6 +11,7 @@ function [S, T] = readScript(file, nSlides, workDir)
 %     @goto slide:2 [when=q1.wrong]          … 行き先: next / slide:N / end
 %     @say …                                 … キャラクターがセリフの後に言う一言
 %     @at place="中央図書館" | lat=37.86 lon=138.94   … 地図のワールドで、このスライドの地点 (cfg.layout = "map")
+%       (name="正門" で地点の名前、room="A516" side=east で建物の東の入口から中の部屋へ入る地点に)
 %     @hint "工学部の前の道を北へ"            … 地図のワールドで、この地点へ向かう人へのヒント
 %   @ 行を抜いた残りを workDir/script_filtered.md に書いて slc.readScript に渡す
 %   (slc.readScript は知らない @ 行をセリフの本文に入れるため)。

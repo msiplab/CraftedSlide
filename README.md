@@ -14,6 +14,7 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
   - 部屋は、ワールドを初めて開いたときに自動で作られる
 - 受講者はアドベンチャー モード（ブロックを壊せない）で遊ぶ
 - 地図のワールド: 部屋の代わりに、本物の場所の地図（OpenStreetMap の道・建物・川と、国土地理院の標高）を Mapping Toolbox で作り、スライドごとの地点をヒントを頼りに歩いて回る。クイズの答えで行き先（正解なら近道、間違いなら遠回り）が変わり、行き先の地点の柵だけが開く（`cfg.layout = "map"`、見本は `makeMapDemo`）
+- MATLAB との連携（試作）: ゲームの `/connect` で MATLAB (`crs.Link`、MATLAB だけで書いた WebSocket のサーバー) とつなぎ、チャットの命令で MATLAB が画像を処理して壁にブロックで描く（`crs.linkDemo`）。ワールドは MATLAB 無しでも遊べる（簡易版）。Education で `/connect` が使えるかは未確認
 - プレビュー: 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先・統合版で分かった間違い（「?」になるブロックなど）を、Minecraft を開かずに確かめる（`crs.preview`、中を歩ける窓も）
 
 ## 使い方（MATLAB）
@@ -23,13 +24,13 @@ crsSetup                           % CraftedSlide と、隣の SlideCore をパ�
 addpath samples/demo; makeDemo     % 見本 (4 枚・クイズ 2 問) → samples/demo/demo_out/CraftedSlide見本.mcworld
 ```
 
-地図のワールドの見本（新潟大学 五十嵐キャンパス、200×200 ブロック・1 ブロック 2 m。Mapping Toolbox とインターネットが要る。地図のデータは `~/.cache/craftedslide/geo` などに取っておく）:
+地図のワールドの見本（新潟大学 五十嵐キャンパスの正門から、工学部 A棟の研究室 A516 まで。東西 480 × 南北 160 ブロック・1 ブロック 2 m。Mapping Toolbox とインターネットが要る。地図のデータは `~/.cache/craftedslide/geo` などに取っておく）:
 
 ```matlab
 addpath samples/mapdemo; makeMapDemo   % → samples/mapdemo/mapdemo_out/CraftedSlide地図見本.mcworld
 ```
 
-台本では `@at place="学生会館"`（地点を置く所）と `@hint "工学部の前の道を北へ。"`（その地点へのヒント）を足します。地図のデータは © OpenStreetMap contributors（ODbL）と国土地理院の標高タイルです。ワールドを配るときは出典を示してください（ワールドの中にも出ます）。
+台本では `@at place="中央図書館"`（地点を置く所）と `@hint "正門から西へ。"`（その地点へのヒント）を足します。`@at place="工学部　A棟" room="A516" side=east` と書くと、地点は建物の東の入口になり、入口の人と話すと建物の中の部屋 A516 に入ります（研究室をゴールに）。地図のデータは © OpenStreetMap contributors（ODbL）と国土地理院の標高タイルです。ワールドを配るときは出典を示してください（ワールドの中にも出ます）。
 
 自分の資料では:
 

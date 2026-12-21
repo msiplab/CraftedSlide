@@ -25,13 +25,16 @@ crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../Slid
 +crs/Render             … World を描く (3D の面・向く壁の正面・上から見た図・会話の画面)
 +crs/preview            … World + Render で絵と index.html を書く。Show=true で previewWindow
 +crs/previewWindow      … 中を歩く窓 (WASD・T で話す・ボタンで World.exec)。様子は f.UserData とベースの crsPreview
++crs/Link              … MATLAB との連携: WebSocket のサーバー (tcpserver、MATLAB だけ。SHA-1 も自前)。/connect でゲームがつなぐ
++crs/linkDemo          … 連携の見本: チャットの !image・!filter・!noise で画像を処理して壁にコンクリートで描く
+tests/MockGame         … テスト用のゲームの役 (tcpclient の WebSocket クライアント)
 +crs/+geo/makeMap       … 本物の地図 (Mapping Toolbox): OSM の建物・道・水 + 国土地理院 DEM → 地面の高さ・地表の種類・建物の高さ・名前の付いた場所
 +crs/+geo/buildMap      … 地図の上に地点 (広場・板・NPC・柵) を置き、地形の fill を作る (ticking area はチャンクにそろえた z の帯)
 +crs/+geo/cacheDir      … 地図のデータの置き場所 (Windows は %LOCALAPPDATA%\craftedslide\geo、他は ~/.cache/craftedslide/geo)
 resources/template/level.dat … 公式サーバー 1.26.30.5 が作った level.dat (名前・出現地点・ゲームモードなどを書き換えて使う)
 samples/demo/makeDemo   … 見本 (4:3 の 4 枚・クイズ 2 問・分岐)
-samples/mapdemo/makeMapDemo … 地図の見本 (五十嵐キャンパス 200×200・地点 4 つ・@at と @hint)
-tests/tCrs.m            … 9 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで)
+samples/mapdemo/makeMapDemo … 地図の見本 (五十嵐キャンパスの正門 → 工学部 A棟の A516。480×160・地点 5 つ・@at と @hint・建物の中の部屋)
+tests/tCrs.m            … 11 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで・連携の握手・連携をゲームの役と)
 ```
 
 `exportWorld` が作るワールド:
@@ -65,7 +68,18 @@ tests/tCrs.m            … 9 件 (台本と行き先・level.dat・書き出し
 - 地形は数千の fill になるので、関数 `crs/t1..tN`（400 行ずつ）を 1 tick に 1 つ。ticking area は 100 チャンク・10 個までなので、x の幅に合わせた z の帯（9 個を超えたらエラー）。
 - **統合版には `dirt_path` が無い（`grass_path`）**。公式サーバーで「Function crs/t6 failed to load」になって分かった。`World.WrongBlocks` で見つけ、`World.KnownBlocks` に無い標準のブロックは注意を出す。
 - プレビューの歩く確かめ (`World.walk`): 足と頭が空いていて下が固い（柵は不可）か水の所に立てる。1 段の上りは可、落ちるのは何段でも可、柵・barrier は通れない。ボタンごとに柵を開けた後、今の地点から行き先まで歩けるかを見る（行けない→エラー、柵を開けなくても行ける→注意）。
+- 地図は長方形にできる (`cfg.mapSize = [東西 南北]`)。正門 (OSM では門の点「新大中門」、バス停の名前は「新大正門」) から A棟までは東西に約 780 m。places には面 (建物など、bid 付き) と点 (門・バス停、readgeotable の points) が入る。
+- 建物の中の部屋 (`@at ... room="A516" side=east`、先生の決定 2026-12-21): 地点を建物の side の面の外に置き、広場に門柱と入口の NPC (tag `crs_doorK`、場面 `crs_dK`、地点の NPC の後に summon)。部屋は部屋のワールドと同じ作りで地図の下 (`lo - Hr - 6`) に。部屋から次の地点へのボタンは、入口の外へ tp してからヒント。`World` は `crs_door` の NPC を地点にせず `Rooms(k).door` に (`NpcRoom` で NPC → 地点)、歩く確かめの行き先は入口の NPC、出発はボタンを押した後に人のいる所。
+- `unique([])` は 0×1 (列) を返すので、`for t = unique(...)` が空のまま 1 回まわる。行にしてから回す。
 - 出典: 「地図データ © OpenStreetMap contributors (ODbL)」「標高: 国土地理院 標高タイル」を 1 番目の NPC の会話とでき上がりの tellraw に入れる。
+
+## MATLAB との連携（試作、2026-12-21）
+
+- 先生の決定: 単独で遊べるワールド (簡易版) は保ち、MATLAB とつないだ完全版を足す。ワールドは 1 つ、完全版は MATLAB 側の `crs.Link` と実験室 (これから)。
+- `crs.Link`: `tcpserver` (この PC の R2026b では使えた。JVM は無い) で WebSocket を自前 (握手・フレーム・SHA-1)。**受け取りはコールバックにしない**: tcpserver のコールバックの中では、pause しても新しいバイトが届かず、命令の返事を待てずに固まる (1 度 30 分止まった)。読むのは `poll` (waitConnected・cmd・flush・run の中)、出来事は `Queue` にためて `run` の中で `on` の関数を呼ぶ。
+- 統合版の作法: 命令は `commandRequest` (body.commandLine・origin.type=player)、返事は `commandResponse` (header.requestId)。出来事は `subscribe` → `event` (header.eventName)。返事待ちは 100 まで (MaxPending=50)。人の位置は `querytarget @s` の details (JSON、y は目の高さ +1.62)。
+- 未確認: Education 26.34 で `/connect` が使えるか、暗号化 (`enableencryption`、ECDH P-384 + AES-CFB8) が要るか。要るなら自前で書くのは重い。Windows で確かめる。
+- テストは `tests/MockGame` (同じ MATLAB の中なので、Link が待つ間は `PollHook` で MockGame も読ませる)。
 
 ## これから
 
