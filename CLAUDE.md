@@ -48,6 +48,7 @@ samples/mapdemo/makeMapDemo … 地図の見本 (五十嵐キャンパスの正�
 samples/atip03/        … 第 3 回の試作。2026-12-23 先生の決定で不要・git の管理から外した (.gitignore。手元に残す)
 samples/atipquiz … 第 3 回のクイズ集。先生の決定 (2026-12-23) で git の管理から外した (手元のフォルダは .gitignore)。MSIP Quest のクイズは MSIP Quest のスライドにある
 samples/msipquest/makeMsipQuest … 特別な教材「MSIP Quest」: 画像処理特論の第 1〜13 回を 1 つの地図に (日本語、93 地点)。正門 → 13 の建物 (入口「この建物で学ぶこと」・要点 3 枚・クイズ 1 問・不正解の解説 2 枚、@theme) → 工学部 A棟の前の金の博士の帽子 (@trophy)。スライドは作り直し (lectures/lNN.tex・lNN-wrong.tex、questslides.sty、基調は緑 008855・図はロゴの三色、MATLAB 依存なし、図は TikZ)。makeMsipQuestSlides → 93 ページの PDF (ページ = スライドの番号。PDF も git)、makeMsipQuestScript → lectures/lNN-script.md から台本 msipquest-ja.md にセリフ・@quiz・@branch・@correct。先生の確認用は lectures/lNN-notes.md。msipquest_dict.csv (値 → あたい)
+samples/msipquest/guide … MSIP Quest の受講案内のパンフレット (msipquest-pamphlet-ja.tex、A4 両面。latexmk で組む。PDF は Drive で配り git に置かない)。図は makeQuestFigures (答えと答えごとの行き先は書かない)
 tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで・連携の握手・連携をゲームの役と・建物の続きの部屋と英語)
 ```
 

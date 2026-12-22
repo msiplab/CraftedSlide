@@ -27,6 +27,13 @@ samples/atip03/guide/*.out
 samples/atip03/guide/*.toc
 samples/atip03/guide/*.synctex.gz
 samples/atip03/guide/*.pdf
+samples/msipquest/guide/*.aux
+samples/msipquest/guide/*.fdb_latexmk
+samples/msipquest/guide/*.fls
+samples/msipquest/guide/*.log
+samples/msipquest/guide/*.out
+samples/msipquest/guide/*.synctex.gz
+samples/msipquest/guide/*.pdf
 dist/
 # 第 03 回の単独のワールド (2026-12-23 先生の決定で管理から外した。手元の見本として残す)
 samples/atip03/

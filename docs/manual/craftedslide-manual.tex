@@ -578,11 +578,12 @@ mcworld = crs.exportWorld(cfg, "talk_out");
   \item \textbf{エンディング}: 第 13 回に正解すると、MSIPLab の前の広場で、MSIP Lab のロゴの入った\textbf{金の博士の帽子}（\code{@trophy}）が板の上に浮かんで待っています。最後のスライド（クリアの画面）に研究室のホームページの QR コード、会話に［研究室のホームページへ］のボタン（\code{@qr}）。
   \item \textbf{作り}: 回ごとに \code{lectures/lNN.tex}（入口と要点 3 枚）・\code{lNN-wrong.tex}（不正解の解説 2 枚）・\code{lNN-script.md}（セリフ・クイズ・正解の知らせ）・\code{lNN-notes.md}。体裁は \code{questslides.sty}。\code{makeMsipQuestSlides} が 93 ページの PDF に（lualatex。ページの番号 = スライドの番号）、\code{makeMsipQuestScript} が台本 \code{msipquest-ja.md} にセリフ・\code{@quiz}・\code{@branch}・\code{@correct} を差し込みます（場所の行はそのまま）。読み方は \code{msipquest_dict.csv}（「値」は「あたい」、絶対値・中央値などの熟語は「ち」）。
   \item 選択肢は全角 8 文字までにしてあります（統合版のボタンの幅）。
+  \item \textbf{受講案内のパンフレット}（A4 両面 2 ページ）: \code{samples/msipquest/guide/msipquest-pamphlet-ja.tex}（\code{latexmk msipquest-pamphlet-ja.tex}。体裁はこのマニュアルの \code{craftedslidemanual.sty}）。表は題と 13 の建物と回の題、裏は遊び方（開く・話しかける・光の柱へ歩く・答える）・入口と広間とクイズの部屋の絵・道順の地図・ゴール・研究室の QR コード。答えと答えごとの行き先は書きません。図は \code{makeQuestFigures}（声なしのワールドを作ってプレビューで描く。入口の光の柱は絵の上に描き足したイメージ。下のゴールの図も作り直す）。PDF は git に置かず、MATLAB Drive で配ります。
 \end{itemize}
 
 \begin{center}
   \includegraphics[width=0.75\linewidth]{msipquest-goal.png}\\[1mm]
-  {\small MSIP Quest のゴール（ブラウザ版）: 板の上に浮かぶ金の博士の帽子と、クリアのスライド（QR コードつき）}
+  {\small MSIP Quest のゴール（プレビュー）: 板の上に浮かぶ金の博士の帽子と、クリアのスライド（QR コードつき）}
 \end{center}
 
 \paragraph{研究室のホームページへ（QR コード）} 地図の見本のゴールの MSIPLab の壁に、研究室のホームページ（\url{https://www.eng.niigata-u.ac.jp/~msiplab/}）の QR コード（\code{@qr}）を貼り、会話に［研究室のホームページへ］（英語版は ``Visit the lab website''）のボタンを足しました（先生の頼み、2026-12-22）。
