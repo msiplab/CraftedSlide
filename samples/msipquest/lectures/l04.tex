@@ -1,0 +1,79 @@
+%% 第 4 回「線形シフト不変システム」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
+%% 元: AtipSlides atip2027-04.tex (Linear Shift-Invariant Systems)。言い換え・省いた所は l04-notes.md
+\questentrance{4}{線形シフト不変システム}{Linear Shift-Invariant Systems}{教育学部棟}
+  {\key{線形性}と\key{シフト不変性}}
+  {\key{インパルス応答}と畳み込み}
+  {画像を\key{列ベクトル}にして行列で表す}
+
+%-------------------------------------------------------------
+\begin{frame}{線形性とシフト不変性}
+  \vspace{1mm}
+  \begin{center}
+  \begin{tikzpicture}[font=\Large, box/.style={draw=msipblue, line width=1.6pt, minimum width=12mm, minimum height=10mm, font=\Large\bfseries}]
+    \node[anchor=west, font=\large\bfseries, msipgreen] at (-0.6,1.05) {線形性: 足して入れると、同じく足して出る};
+    \node (i1) at (1.2,0) {$a_1 x_1 + a_2 x_2$};
+    \node[box] (t1) at (4.6,0) {T};
+    \node (o1) at (8.0,0) {$a_1 y_1 + a_2 y_2$};
+    \draw[-{Stealth[length=3mm]}, very thick] (i1) -- (t1);
+    \draw[-{Stealth[length=3mm]}, very thick] (t1) -- (o1);
+    \node[anchor=west, font=\large\bfseries, msiporange] at (-0.6,-1.45) {シフト不変性: ずらすと、出力も同じだけずれる};
+    \node (i2) at (1.2,-2.5) {$x[n-m]$};
+    \node[box] (t2) at (4.6,-2.5) {T};
+    \node (o2) at (8.0,-2.5) {$y[n-m]$};
+    \draw[-{Stealth[length=3mm]}, very thick] (i2) -- (t2);
+    \draw[-{Stealth[length=3mm]}, very thick] (t2) -- (o2);
+  \end{tikzpicture}
+  \end{center}
+  {\large システム T: 配列を受け取って配列を返す写像}
+  \takeaway{2 つをそなえたものが\key{線形シフト不変システム}}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{インパルス応答と畳み込み}
+  \begin{center}
+  \begin{tikzpicture}[x=6mm, y=6mm]
+    \draw[thick, black!50] (-0.5,0) -- (3.5,0);
+    \draw[line width=2pt, msipblue] (1,0) -- (1,2); \fill[msipblue] (1,2) circle (0.16);
+    \node[font=\large, below] at (1.5,-0.1) {インパルス $\delta$};
+    \node[draw=msipblue, line width=1.6pt, minimum width=12mm, minimum height=10mm, font=\Large\bfseries] (t) at (6.5,1) {T};
+    \draw[-{Stealth[length=3mm]}, very thick] (3.7,1) -- (t);
+    \draw[-{Stealth[length=3mm]}, very thick] (t) -- (9.3,1);
+    \begin{scope}[xshift=60mm]
+      \draw[thick, black!50] (-0.5,0) -- (4.5,0);
+      \foreach \k/\v in {0/0.8,1/2,2/1.5,3/0.7} {\draw[line width=2pt, msipgreen] (\k+0.5,0) -- (\k+0.5,\v); \fill[msipgreen] (\k+0.5,\v) circle (0.16);}
+      \node[font=\large, below] at (2,-0.1) {インパルス応答 $h$};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \keyeq{y[n] = \sum_{m} h[m]\, x[n-m] \qquad (y = h * x)}
+  {\large 例: $x = 1, 2, 3$ と $h = 1/3, 1/3, 1/3$ の畳み込みは\\\hspace*{2em}$y = 1/3,\ 1,\ 2,\ 5/3,\ 1$}
+  \takeaway{働きは\key{インパルス応答}ひとつで決まり、出力は畳み込み}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{行列で表す}
+  \begin{columns}[c]
+    \begin{column}{0.50\textwidth}
+      \centering
+      \begin{tikzpicture}[x=7mm, y=7mm]
+        \foreach \v [count=\k from 0] in {1,2,3,4,5,6} {
+          \pgfmathtruncatemacro{\c}{int(\k/2)}\pgfmathtruncatemacro{\r}{mod(\k,2)}
+          \ifnum\c=0 \def\fc{msipblue!15}\else\ifnum\c=1 \def\fc{msipgreen!20}\else\def\fc{msiporange!20}\fi\fi
+          \draw[thick, fill=\fc] (\c,-\r) rectangle ++(1,-1); \node[font=\large] at (\c+0.5,-\r-0.5) {\v};
+          \draw[thick, fill=\fc] (5,1.5-\k) rectangle ++(1,-1); \node[font=\large] at (5.5,1-\k) {\v};
+        }
+        \draw[-{Stealth[length=3mm]}, line width=1.8pt, msiporange] (3.2,-1) -- (4.8,-1);
+        \node[font=\large, align=center] at (1.5,-2.9) {画像\\（2×3）};
+        \node[font=\large, below] at (5.5,-4.5) {列ベクトル};
+      \end{tikzpicture}
+      \par\vspace{1mm}{\large 列ごとに上から並べる}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \keyeq{\mathbf{y} = \mathbf{T}\,\mathbf{x}}
+      \large
+      線形なら\\（シフト不変でなくても）\\\key{必ず}行列で表せる\\[3mm]
+      $\mathbf{T}$ の各列 =\\1 か所だけ 1 の画像\\への\key{応答}
+    \end{column}
+  \end{columns}
+  \takeaway{画像を\key{列ベクトル}にすると、出力は\key{行列 × ベクトル}}
+\end{frame}

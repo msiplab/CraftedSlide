@@ -1,0 +1,107 @@
+%% 第 7 回「幾何学的画像処理」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
+%% 元: AtipSlides atip2027-07.tex (Geometric Image Processing)。言い換え・省いた所は l07-notes.md
+\questentrance{7}{幾何学的画像処理}{Geometric Image Processing}{総合研究棟 (生命・環境系)}
+  {小さくする前に\key{帯域を絞る}（デシメータ）}
+  {0 を入れた後に\key{イメージングを取る}（補間）}
+  {画像は\key{縦と横に順に}補間する（双線形）}
+
+%-------------------------------------------------------------
+\begin{frame}{デシメータ：絞ってから間引く}
+  \begin{center}
+  \begin{tikzpicture}[>={Stealth[length=3mm]}, font=\large,
+      blk/.style={draw, very thick, msipblue, fill=msipblue!12, text=black, minimum height=10mm, inner sep=2mm}]
+    \node (x) {$x$};
+    \node[blk, right=7mm of x, align=center] (h) {帯域を絞る\\フィルタ};
+    \node[blk, circle, right=8mm of h] (d) {$\downarrow M$};
+    \node[right=7mm of d] (y) {$y$};
+    \draw[->, very thick] (x) -- (h); \draw[->, very thick] (h) -- (d); \draw[->, very thick] (d) -- (y);
+  \end{tikzpicture}
+  \par\vspace{2mm}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \draw[-{Stealth[length=3mm]}, thick] (-44,0) -- (46,0) node[right, font=\large] {$\omega$};
+    \draw[very thick, black!35, dashed] (-36,0) -- (0,12) -- (36,0);
+    \fill[msipgreen!25] (-12,0) rectangle (12,14);
+    \draw[line width=2pt, msipgreen] (-38,0) -- (-12,0) -- (-12,14) -- (12,14) -- (12,0) -- (38,0);
+    \foreach \x/\l in {-36/{$-\pi$}, -12/{$-\pi/M$}, 12/{$\pi/M$}, 36/{$\pi$}} \node[font=\large, below] at (\x,-0.5) {\l};
+    \node[font=\large\bfseries, msipgreen, anchor=west] at (14,16) {通す};
+  \end{tikzpicture}
+  \end{center}
+  {\Large 帯域を $1/M$ に絞れば、間引いても\key{重ならない}}
+  \takeaway{間引く前のフィルタは\key{エイリアシングを防ぐ}}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{補間：0 を入れてから絞る}
+  \begin{center}
+  \begin{tikzpicture}[>={Stealth[length=3mm]}, font=\large,
+      blk/.style={draw, very thick, msipblue, fill=msipblue!12, text=black, minimum height=10mm, inner sep=2mm}]
+    \node (x) {$x$};
+    \node[blk, circle, right=7mm of x] (u) {$\uparrow M$};
+    \node[blk, right=8mm of u, align=center] (f) {イメージングを\\取るフィルタ};
+    \node[right=7mm of f] (y) {$y$};
+    \draw[->, very thick] (x) -- (u); \draw[->, very thick] (u) -- (f); \draw[->, very thick] (f) -- (y);
+  \end{tikzpicture}
+  \par\vspace{1mm}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \foreach \row/\vals/\lab in {0/{2,0,4,0,6}/{0 を入れる}, -16/{2,3,4,5,6}/{線形補間}} {
+      \begin{scope}[yshift=\row mm]
+        \draw[thick] (0,0) -- (62,0);
+        \node[font=\large, anchor=east] at (-3,5) {\lab};
+        \foreach \v [count=\k from 0] in \vals {
+          \pgfmathtruncatemacro{\e}{mod(\k,2)}
+          \ifnum\e=0 \def\cc{msipblue}\else \def\cc{msiporange}\fi
+          \ifnum\v=0 \fill[\cc] (6+12*\k,0) circle (1.6);
+          \else \draw[line width=2.5pt, \cc] (6+12*\k,0) -- (6+12*\k,1.6*\v); \fill[\cc] (6+12*\k,1.6*\v) circle (1.3); \fi
+          \node[font=\large\bfseries, \cc, anchor=west] at (7.5+12*\k,1.6*\v+1.5) {\v};
+        }
+      \end{scope}
+    }
+  \end{tikzpicture}
+  \end{center}
+  {\Large 入れた 0 の分を補うため、\key{直流の利得は $M$}}
+  \takeaway{0 を入れた後のフィルタは\key{イメージングを取り除く}}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{画像は縦と横に順に補間}
+  \begin{center}
+  \begin{tikzpicture}[>={Stealth[length=3mm]}, scale=0.8]
+    % 縦方向の補間 → 横方向の補間
+    \foreach \sx/\nv/\nh in {0/3/3, 3.2/5/3, 6.4/5/5} {
+      \begin{scope}[xshift=\sx cm]
+        \foreach \i in {1,...,\nv} \foreach \j in {1,...,\nh} {
+          \pgfmathtruncatemacro{\oi}{(\nv==5) ? mod(\i,2) : 1}
+          \pgfmathtruncatemacro{\oj}{(\nh==5) ? mod(\j,2) : 1}
+          \pgfmathsetmacro{\yy}{-(\i-1)*(2/(\nv-1))}
+          \pgfmathsetmacro{\xx}{(\j-1)*(2/(\nh-1))}
+          \ifnum\oi\oj=11 \fill[msipblue] (\xx,\yy) circle (0.12);
+          \else \draw[very thick, msiporange, fill=white] (\xx,\yy) circle (0.11); \fi
+        }
+      \end{scope}
+    }
+    \draw[->, very thick] (2.25,-1) -- (3.0,-1);
+    \draw[->, very thick] (5.45,-1) -- (6.2,-1);
+    \node[font=\large] at (1,-2.55) {もと};
+    \node[font=\large] at (4.2,-2.55) {縦に補間};
+    \node[font=\large] at (7.4,-2.55) {横に補間};
+  \end{tikzpicture}
+  \par\vspace{1mm}
+  \begin{tikzpicture}
+    \foreach \sx/\vals/\lab in {
+      0/{100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,0,0,100,100,100,100,100,100,100,100,0,0,100,100,100,100,100,100,100,100,0,0,0,0,100,100,100,100,100,100,0,0,0,0,100,100,100,100,100,100,0,0,0,0,0,0,100,100,100,100,0,0,0,0,0,0,100,100,100,100,0,0,0,0,0,0,0,0,100,100,0,0,0,0,0,0,0,0,100,100}/{最近傍：ギザギザ},
+      5/{100,100,100,100,100,100,100,100,100,100,75,81,94,100,100,100,100,100,100,100,25,44,81,100,100,100,100,100,100,100,0,19,56,81,94,100,100,100,100,100,0,6,19,44,81,100,100,100,100,100,0,0,0,19,56,81,94,100,100,100,0,0,0,6,19,44,81,100,100,100,0,0,0,0,0,19,56,81,94,100,0,0,0,0,0,6,19,44,81,100,0,0,0,0,0,0,0,25,75,100}/{双線形：なめらか}} {
+      \begin{scope}[xshift=\sx cm]
+        \foreach \v [count=\k from 0] in \vals {
+          \pgfmathtruncatemacro{\r}{div(\k,10)}
+          \pgfmathtruncatemacro{\c}{mod(\k,10)}
+          \pgfmathtruncatemacro{\g}{100-\v}
+          \fill[msipblue!\g!white] (\c*0.2,-\r*0.2) rectangle ++(0.2,-0.2);
+        }
+        \draw[thick] (0,0) rectangle (2,-2);
+        \node[font=\large, below] at (1,-2.05) {\lab};
+      \end{scope}
+    }
+  \end{tikzpicture}
+  \end{center}
+  \takeaway{縦と横に線形補間 → \key{双線形補間}。ジャギーが減る}
+\end{frame}

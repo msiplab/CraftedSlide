@@ -1,0 +1,34 @@
+%% 第 11 回 不正解の行き先の解説 (選択肢 1・3 の順)。makeMsipQuestSlides がクイズのページの後に \input する
+\questwrong{11}{ハード閾値処理}{%
+  \begin{center}
+  \begin{tikzpicture}[x=5mm, y=5mm, >=Stealth]
+    \begin{scope}
+      \draw[->, thick, gray] (-2.6,0) -- (2.7,0);
+      \draw[->, thick, gray] (0,-2.2) -- (0,2.3);
+      \draw[line width=2.2pt, msiporange] (-2.4,-2.4) -- (-1,-1); \draw[line width=2.2pt, msiporange] (-1,0) -- (1,0); \draw[line width=2.2pt, msiporange] (1,1) -- (2.4,2.4);
+      \node[font=\large\bfseries, msiporange] at (0,-2.9) {ハード: そのまま残す};
+    \end{scope}
+    \begin{scope}[xshift=58mm]
+      \draw[->, thick, gray] (-2.6,0) -- (2.7,0);
+      \draw[->, thick, gray] (0,-2.2) -- (0,2.3);
+      \draw[dashed, thick, gray] (-2.2,-2.2) -- (2.2,2.2);
+      \draw[line width=2.2pt, msipblue] (-2.4,-1.4) -- (-1,0) -- (1,0) -- (2.4,1.4);
+      \node[font=\large\bfseries, msipblue] at (0,-2.9) {ソフト: $\lambda$ だけ縮める};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large ハード閾値処理は大きい係数を\key{そのまま}残す。$\ell_1$ ノルムの近接写像は、大きい係数も縮める\key{ソフト閾値処理}}}
+
+\questwrong{11}{移動平均}{%
+  \begin{center}
+  \begin{tikzpicture}[x=10mm, >=Stealth]
+    \foreach \v/\x in {3/0, 8/1, 2/2, 7/3, 5/4} \draw[thick, fill=msipblue!15] (\x,0) rectangle ++(0.9,0.9) node[midway, font=\large] {\v};
+    \draw[very thick, msiporange] (0.95,-0.08) rectangle (3.9,0.98);
+    \draw[->, very thick, msiporange] (2.45,-0.15) -- (2.45,-0.9);
+    \draw[thick, fill=msiporange!20] (2,-1.85) rectangle ++(0.9,0.9) node[midway, font=\large] {\textbf{5.7}};
+    \node[font=\large, msiporange, anchor=west] at (3.1,-1.4) {3 つの平均};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large 移動平均は近くの値の平均をとる\key{線形}のフィルタ。$\ell_1$ ノルムの近接写像は、係数を\key{1 つずつ}縮める\key{ソフト閾値処理}}}

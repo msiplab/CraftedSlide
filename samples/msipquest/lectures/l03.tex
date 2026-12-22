@@ -1,0 +1,89 @@
+%% 第 3 回「画像の平滑化と鮮鋭化」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
+%% 元: AtipSlides atip2027-03.tex (Image Smoothing and Sharpening)。言い換え・省いた所は l03-notes.md
+\questentrance{3}{画像の平滑化と鮮鋭化}{Image Smoothing and Sharpening}{生協}
+  {\key{移動平均}でなめらかにする}
+  {\key{アンシャープマスク}でくっきりさせる}
+  {並べ替えて選ぶ\key{順序統計フィルタ}}
+
+%-------------------------------------------------------------
+\begin{frame}{移動平均 = まわりとの内積}
+  \begin{center}
+  \begin{tikzpicture}[x=8.5mm, y=8.5mm]
+    % まわりの値 (3×3)
+    \foreach \v [count=\k from 0] in {18,9,9,27,9,9,36,9,9} {
+      \pgfmathtruncatemacro{\r}{int(\k/3)}\pgfmathtruncatemacro{\c}{mod(\k,3)}
+      \draw[thick, fill=msipblue!12] (\c,-\r) rectangle ++(1,-1);
+      \node[font=\large] at (\c+0.5,-\r-0.5) {\v};
+    }
+    \draw[very thick, msiporange] (1,-1) rectangle (2,-2);
+    \node[font=\large] at (1.5,0.45) {まわりの値};
+    \node[font=\Huge] at (3.6,-1.5) {$\cdot$};
+    % カーネル
+    \begin{scope}[xshift=42.5mm]
+      \foreach \r in {0,1,2} \foreach \c in {0,1,2} {
+        \draw[thick, fill=msipgreen!15] (\c,-\r) rectangle ++(1,-1);
+        \node[font=\large] at (\c+0.5,-\r-0.5) {1};
+      }
+      \node[font=\Large, anchor=east] at (0,-1.5) {$\frac{1}{9}$};
+      \node[font=\large] at (1.5,0.45) {カーネル};
+      \node[font=\Large] at (3.7,-1.5) {$=$};
+      \node[font=\Huge\bfseries, msiporange] at (5,-1.5) {15};
+      \node[font=\large] at (5,-0.6) {出力};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large 同じ計算を\key{すべての画素}でくり返す。\\平均のカーネルは\key{平滑化}（雑音をへらし、ぼかす）}
+  \takeaway{出力 = まわりの値と\key{カーネル}の内積}
+\end{frame}
+
+%% 3×3 のカーネルの図 (アンシャープマスクのスライドで使う)
+\newcommand{\lIIIkernel}[4]{%% #1 = x のずれ, #2 = 中央, #3 = 上下左右, #4 = 色
+  \foreach \r in {0,1,2} \foreach \c in {0,1,2} \draw[thick, fill=#4] (#1+\c,-\r) rectangle ++(1,-1);
+  \node[font=\large] at (#1+1.5,-1.5) {#2};
+  \foreach \p in {(#1+1.5,-0.5),(#1+0.5,-1.5),(#1+2.5,-1.5),(#1+1.5,-2.5)} \node[font=\large] at \p {#3};
+  \foreach \p in {(#1+0.5,-0.5),(#1+2.5,-0.5),(#1+0.5,-2.5),(#1+2.5,-2.5)} \node[font=\large, black!45] at \p {0};}
+
+%-------------------------------------------------------------
+\begin{frame}{アンシャープマスク}
+  \begin{center}
+  \begin{tikzpicture}[x=6.5mm, y=6.5mm]
+    \lIIIkernel{0}{1}{\textcolor{black!45}{0}}{white}
+    \node[font=\Large] at (3.6,-1.5) {$-$};
+    \lIIIkernel{4.2}{$-4$}{1}{msipblue!12}
+    \node[font=\Large] at (7.8,-1.5) {$=$};
+    \lIIIkernel{8.4}{\textbf{5}}{$-1$}{msiporange!15}
+    \node[font=\large, below] at (1.5,-3) {原画像};
+    \node[font=\large, below] at (5.7,-3) {ラプラシアン};
+    \node[font=\large, below, msiporange] at (9.9,-3) {\textbf{くっきり}};
+    % 1 次元の断面: 段差と強調
+    \begin{scope}[xshift=86mm, yshift=-3mm]
+      \draw[ultra thick, msiporange] (0,-2.4) -- (1.1,-2.4) -- (1.4,-2.9) -- (1.4,-0.3) -- (1.7,-0.8) -- (2.6,-0.8);
+      \draw[thick, black, dash pattern=on 3pt off 2pt] (0,-2.4) -- (1.4,-2.4) -- (1.4,-0.8) -- (2.6,-0.8);
+      \node[font=\large, below] at (1.3,-3.0) {エッジ};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large ラプラシアン（2 階の差分）は\key{エッジ}などの変化を取り出す。\\原画像からそれを引くと、エッジが\key{強調}される}
+  \takeaway{アンシャープマスク = 原画像 $-$ ラプラシアン}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{順序統計フィルタ}
+  \begin{center}
+  \begin{tikzpicture}[x=9.6mm, y=8mm]
+    \foreach \v [count=\k from 1] in {19,35,44,56,77,90,115,158,181} {
+      \ifnum\k=5 \def\fc{msiporange!25}\def\dc{msiporange}\else \def\fc{msipblue!12}\def\dc{black}\fi
+      \draw[very thick, draw=\dc, fill=\fc] (\k,0) rectangle ++(0.9,1);
+      \node[font=\large] at (\k+0.45,0.5) {\v};
+      \node[font=\normalsize, black!60] at (\k+0.45,1.35) {\k};
+    }
+    \node[font=\large, below, align=center] at (1.45,-0.1) {最小値\\暗い所が\\広がる};
+    \node[font=\large\bfseries, below, align=center, msiporange] at (5.45,-0.1) {中央値\\（5 番目）};
+    \node[font=\large, below, align=center] at (9.45,-0.1) {最大値\\明るい所が\\広がる};
+  \end{tikzpicture}
+  \end{center}
+  {\large 3×3 のまわりの 9 個の値を\key{小さい順}に並べ、\\K 番目の値を出力する。和を保たないので\key{非線形}}
+  \takeaway{3×3 の中央値フィルタは、9 個のまん中の\key{5 番目}}
+\end{frame}

@@ -1,0 +1,68 @@
+%% 第 1 回「デジタル画像の表現」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
+%% 元: AtipSlides atip2027-01.tex (Digital Image Representation)。言い換え・省いた所は l01-notes.md
+\questentrance{1}{デジタル画像の表現}{Digital Image Representation}{中央図書館}
+  {画像は数を並べた\key{配列}}
+  {画像の\key{データ量}の求め方}
+  {画素の値の\key{範囲}（ビット数）}
+
+%-------------------------------------------------------------
+\begin{frame}{画像は配列}
+  \begin{columns}[c]
+    \begin{column}{0.42\textwidth}
+      \begin{tikzpicture}[scale=0.42]
+        \foreach \i in {0,...,5} \foreach \j in {0,...,5} {
+          \pgfmathsetmacro{\g}{mod(7*\i+11*\j,9)*10+10}
+          \fill[black!\g] (\j,-\i) rectangle ++(1,-1);
+        }
+        \draw[step=1, gray!60] (0,0) grid (6,-6);
+        \draw[very thick, msiporange] (2,-1) rectangle (3,-2);
+        \draw[-{Stealth[length=3mm]}, very thick] (0,0.6) -- (6.6,0.6) node[right] {\large $n_\mathrm{h}$};
+        \draw[-{Stealth[length=3mm]}, very thick] (-0.6,0) -- (-0.6,-6.6) node[below] {\large $n_\mathrm{v}$};
+        \node[msiporange, font=\large\bfseries] at (3,-7.6) {画素 1 つ};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \Large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item 白黒: \key{2 次元}
+        \item カラー: \key{3 次元}（色の軸）
+        \item 動画: \key{4 次元}（時間の軸）
+      \end{itemize}
+      \vspace{2mm}
+      \large 要素は\key{画素}（立体では\key{ボクセル}）
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{データ量 = ビット数 × 要素の数}
+  \keyeq{\text{データ量} = (\text{1 要素のビット数}) \times (\text{要素の数})}
+  \vspace{2mm}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[xbar, width=0.82\textwidth, height=40mm, xmin=0, xmax=230,
+        symbolic y coords={カラー 64 ビット, 白黒 8 ビット}, ytick=data,
+        y tick label style={font=\large}, xlabel={\large メガバイト}, bar width=6mm,
+        nodes near coords, every node near coord/.append style={font=\large\bfseries},
+        enlarge y limits=0.6, axis x line*=bottom, axis y line*=left]
+      \addplot[fill=msipblue, draw=none] coordinates {(8,白黒 8 ビット) (191,カラー 64 ビット)};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \takeaway{2304×3456 の画像: 白黒 8 ビットで約 8 MB、カラー倍精度で約 191 MB（24 倍）}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{8 ビットは 256 段階}
+  \begin{center}
+  \begin{tikzpicture}
+    \shade[left color=black, right color=white, draw=black, thick] (0,0) rectangle (9,1.2);
+    \foreach \v/\x in {0/0, 128/4.5, 255/9} \draw[thick] (\x,0) -- (\x,-0.25) node[below, font=\large] {\v};
+    \node[font=\large\bfseries, msipblue] at (4.5,1.8) {明るさを 0〜255 の整数で表す};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  \keyeq{\text{段階の数} = 2^{\text{ビット数}} \qquad 2^8 = 256}
+  \takeaway{いちばん大きい値は 255、取れる値は 0 を含めて \key{256 通り}}
+\end{frame}

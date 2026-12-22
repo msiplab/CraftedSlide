@@ -45,10 +45,9 @@ tests/MockGame         … テスト用のゲームの役 (tcpclient の WebSock
 resources/template/level.dat … 公式サーバー 1.26.30.5 が作った level.dat (名前・出現地点・ゲームモードなどを書き換えて使う)
 samples/demo/makeDemo   … 見本 (4:3 の 4 枚・クイズ 2 問・分岐)
 samples/mapdemo/makeMapDemo … 地図の見本 (五十嵐キャンパスの正門 → 工学部 A棟の MSIPLab。480×160・地点 5 つ・@at と @hint・建物の中の部屋)
-samples/atip03/makeAtip03 … 試作: 画像処理特論 (AtipSlides) 第 3 回。地図 + 建物の中の解説の広間・クイズの部屋、答えごとの行き先、32 地点、@art 23 枚、Language="ja"/"en"、PDF 2 つ (ハンドアウト + クイズ集) と cfg.pages、dict.csv
-samples/atip03/guide/  … 受講者の手引き (atip03-guide-ja.tex、latexmk。図は makeGuideFigures、gate.png は Windows の写真)。答え・答えごとの行き先は書かない。PDF は Drive
+samples/atip03/        … 第 3 回の試作。2026-12-23 先生の決定で不要・git の管理から外した (.gitignore。手元に残す)
 samples/atipquiz/makeAtipQuiz … クイズ集 (全部の回のクイズだけ、atip-quiz-ja/en.pdf と .csv)。各回の台本の @quiz から lualatex で作る (台本が元。PDF・CSV も git に置く、Windows は lualatex が無い)
-samples/msipquest/makeMsipQuest … 特別な教材「MSIP Quest」: 画像処理特論の第 1〜13 回を 1 つの地図に (日本語、93 地点、声つき約 14 分)。正門 → 13 の建物 (要点 3 枚 + クイズ 1 問、@theme で回ごとの雰囲気、不正解は外の地点 26) → 工学部 A棟の前の金の博士の帽子 (@trophy)。台本 msipquest-ja.md、特別なスライドは makeMsipQuestSlides (台本の @quiz から lualatex。PDF も git)、ページは makeMsipQuest の keyPages、msipquest_dict.csv
+samples/msipquest/makeMsipQuest … 特別な教材「MSIP Quest」: 画像処理特論の第 1〜13 回を 1 つの地図に (日本語、93 地点)。正門 → 13 の建物 (入口「この建物で学ぶこと」・要点 3 枚・クイズ 1 問・不正解の解説 2 枚、@theme) → 工学部 A棟の前の金の博士の帽子 (@trophy)。スライドは作り直し (lectures/lNN.tex・lNN-wrong.tex、questslides.sty、基調は緑 008855・図はロゴの三色、MATLAB 依存なし、図は TikZ)。makeMsipQuestSlides → 93 ページの PDF (ページ = スライドの番号。PDF も git)、makeMsipQuestScript → lectures/lNN-script.md から台本 msipquest-ja.md にセリフ・@quiz・@branch・@correct。先生の確認用は lectures/lNN-notes.md。msipquest_dict.csv (値 → あたい)
 tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで・連携の握手・連携をゲームの役と・建物の続きの部屋と英語)
 ```
 
@@ -107,6 +106,9 @@ tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出�
 - `@theme <名前>`: 部屋の壁・床・明かり (`crs.themes`、16 種。ブロックは公式サーバーで確かめ、`World.KnownBlocks` と `vanillaTexture` にも足す)。地図は建物ごと (建物のどのスライドでも)。
 - `@trophy`: 金の博士の帽子 (地図の外の地点だけ)。板の上に浮かべ (`buildMap` の `trophyAt`、胴の下 = g+rows+4)、胴の南の面に `resources/logomsiplab.png` を 5×3 (`crs:t<k>_<r>_<c>`)。板の上の `@art` は出さない。
 - `@qr <名前> url=… label=…`: `resources/qr/<名前>.png` (tools/makeQr、qrencode。Windows には無いので PNG を git に) を飾りの絵の場所 (`nodes(k).slot`) の真ん中に 4×4 (`crs:q…`)。会話に url のボタン (`/tellraw` で url。player.html の `linkOf` が新しいタブで開く)。帽子の地点はボタンだけ。
+- `@correct "正解です！…"` (2026-12-23): `R(k).correctText`。地図では建物の入口の人の会話 (crs_d) の頭に付け、声は `crs.c<k>`。部屋のワールドではセリフの前に。
+- 行き先の光の柱 (2026-12-23): 柵のある地点 (`nodes(k).beam`) の広場の真ん中の床の下にビーコン + 鉄 3×3。`crs/beam_<k>` で床を水色のガラスに (光る)、`crs/beam_off` で石 (polished_andesite) に。答えのボタンで beam_k、着いた地点の会話の on_open で beam_off。入口の外へ出すときの tp は行き先を向く。
+- 名前の板 (2026-12-23): `nodes(k).plate` (外の地点は板の枠の上の段 横 cols+2、入口は門の上の横木 横 5)。`crs:n<k>_<c>`、青の地に白い字 (nameImage)。World の板の判定から外す。
 - 選択肢の長さ: 全角を含むなら幅 16 (全角 8 文字)、英数字だけなら 20 を越えると `routes` が注意 (統合版のボタンからはみ出す。先生の確かめ 2026-12-22)。
 - exportWorld の `lang` (言葉) を .lang の行に使い回していて、辞書を言葉で選ぶ所 (`D_.lang == lang`) が効いていなかったのを直した (`names_`)。
 

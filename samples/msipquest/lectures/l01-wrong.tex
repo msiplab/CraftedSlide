@@ -1,0 +1,24 @@
+%% 第 1 回 不正解の行き先の解説 (選択肢 2・3 の順)。makeMsipQuestSlides がクイズのページの後に \input する
+\questwrong{1}{255 通り}{%
+  \begin{center}
+  \begin{tikzpicture}[x=9mm]
+    \foreach \v/\x in {0/0, 1/1, 2/2} {\draw[thick, fill=msipblue!15] (\x,0) rectangle ++(0.9,0.9); \node[font=\large] at (\x+0.45,0.45) {\v};}
+    \node[font=\Large] at (3.45,0.45) {$\cdots$};
+    \foreach \v/\x in {254/4.4, 255/5.6} {\draw[thick, fill=msipblue!15] (\x,0) rectangle ++(1.1,0.9); \node[font=\large] at (\x+0.55,0.45) {\v};}
+    \draw[thick, msiporange, fill=msiporange!25] (0,0) rectangle ++(0.9,0.9); \node[font=\large\bfseries] at (0.45,0.45) {0};
+    \node[msiporange, font=\large\bfseries, below] at (0.45,-0.1) {0 も 1 通り};
+    \draw[decorate, decoration={brace, amplitude=6pt}, thick] (0,1.1) -- (6.7,1.1) node[midway, above=8pt, font=\large\bfseries, msipblue] {0〜255 で 256 通り};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\Large 255 は\key{いちばん大きい値}。0 も数えると \key{256 通り}}}
+
+\questwrong{1}{8 通り}{%
+  \begin{center}
+  \begin{tikzpicture}[x=8mm]
+    \foreach \i in {0,...,7} \draw[thick, fill=msipgreen!20] (\i,0) rectangle ++(0.9,0.9) node[midway, font=\large] {0/1};
+    \draw[decorate, decoration={brace, amplitude=6pt, mirror}, thick] (0,-0.15) -- (7.9,-0.15) node[midway, below=8pt, font=\large\bfseries, msipgreen] {8 ビット（8 けたの 0 と 1）};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\Large 8 は\key{ビットの数}。組み合わせは $2^8 =$ \key{256 通り}}}

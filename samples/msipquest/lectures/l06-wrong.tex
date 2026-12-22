@@ -1,0 +1,31 @@
+%% 第 6 回 不正解の行き先の解説 (選択肢 1・2 の順)。makeMsipQuestSlides がクイズのページの後に \input する
+\questwrong{6}{イメージング}{%
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \node[font=\large, anchor=west] at (0,16) {\key{0 を入れた}ときの余分なコピー};
+    \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (96,0);
+    \draw[very thick, msipblue, fill=msipblue!20] (40,0) -- (48,12) -- (56,0);
+    \foreach \c in {18,78} \draw[very thick, msiporange, fill=msiporange!25] (\c-8,0) -- (\c,12) -- (\c+8,0);
+    \node[font=\large\bfseries, msiporange] at (18,-5) {イメージング};
+    \node[font=\large\bfseries, msiporange] at (78,-5) {イメージング};
+    \node[font=\large, msipblue] at (48,-5) {もと};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{3mm}
+  {\Large 間隔が大きすぎて\key{コピーが重なる}のは、エイリアシング}}
+
+\questwrong{6}{量子化}{%
+  \begin{center}
+  \begin{tikzpicture}[x=0.82mm, y=0.9mm]
+    \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (0,30) node[above, font=\large] {値};
+    \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (90,0) node[right, font=\large] {位置};
+    \foreach \y in {6,12,18,24} \draw[thin, black!30] (0,\y) -- (86,\y);
+    \draw[very thick, msipblue, domain=0:84, samples=60] plot (\x, {14+9*sin(\x*4.3)});
+    \foreach \t in {4,12,...,84} {
+      \pgfmathsetmacro{\v}{6*round((14+9*sin(\t*4.3))/6)}
+      \fill[msiporange] (\t,\v) circle (1.4);
+    }
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\Large 量子化は、値を\key{段階に丸める}こと。スペクトルの重なりとは別}}

@@ -1,0 +1,108 @@
+%% 第 8 回「離散コサイン変換」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
+%% 元: AtipSlides atip2027-08.tex (Discrete Cosine Transforms)。言い換え・省いた所は l08-notes.md
+\questentrance{8}{離散コサイン変換}{Discrete Cosine Transforms}{災害・復興科学研究所}
+  {変換で、となりの画素の\key{相関}を減らす}
+  {画像は\key{基底画像}の重ね合わせ}
+  {ブロック DCT の係数は\key{左上}に集まる}
+
+%-------------------------------------------------------------
+\begin{frame}{変換で相関を減らす}
+  \begin{center}
+  \begin{tikzpicture}[x=19.5mm, y=19.5mm, >={Stealth[length=3mm]}]
+    % 変換の前: となりの画素の組 (x0, x1) は対角線に沿って並ぶ
+    \begin{scope}
+      \draw[->, very thick] (-0.1,0) -- (1.25,0) node[below, font=\large] {$x_0$};
+      \draw[->, very thick] (0,-0.1) -- (0,1.25) node[left, font=\large] {$x_1$};
+      \pgfmathsetseed{8}
+      \foreach \k in {1,...,70} {
+        \pgfmathsetmacro{\t}{0.42*rand}\pgfmathsetmacro{\u}{0.07*rand}
+        \fill[msipblue] (0.55+\t+\u, 0.55+\t-\u) circle (1.3pt);
+      }
+      \node[font=\large\bfseries, msipblue] at (0.6,-0.42) {変換の前　相関 0.85};
+    \end{scope}
+    \draw[->, line width=2.5pt, msiporange] (1.45,0.55) -- (2.15,0.55) node[midway, above=2pt, font=\large\bfseries] {$\mathbf{H}_2$};
+    % 変換の後: 軸を 45 度回すと、横の軸に沿って並ぶ
+    \begin{scope}[xshift=46mm, yshift=10mm]
+      \draw[->, very thick] (-0.1,0) -- (1.75,0) node[below, font=\large] {$y_0$};
+      \draw[->, very thick] (0,-0.5) -- (0,0.55) node[left, font=\large] {$y_1$};
+      \pgfmathsetseed{8}
+      \foreach \k in {1,...,70} {
+        \pgfmathsetmacro{\t}{0.42*rand}\pgfmathsetmacro{\u}{0.07*rand}
+        \fill[msipgreen] (1.414*0.55+1.414*\t, 1.414*\u) circle (1.3pt);
+      }
+      \node[font=\large\bfseries, msipgreen] at (0.85,-0.95) {変換の後　相関 0.01};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-1mm}
+  \keyeq{\mathbf{y} = \mathbf{H}_2\,\mathbf{x}, \qquad \mathbf{H}_2 = \tfrac{1}{\sqrt{2}}\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix}}
+  \takeaway{となりの画素は似た値。軸を 45 度回すと\key{相関}がほぼ 0 に}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{画像は基底画像の重ね合わせ}
+  \begin{center}
+  \begin{tikzpicture}[x=4.6mm, y=4.6mm]
+    % 2×2 の画像 X (値 0〜6 を明るさで)
+    \foreach \v/\c/\r/\tc in {0/0/0/white, 2/1/0/white, 4/0/1/black, 6/1/1/black} {
+      \pgfmathsetmacro{\g}{100-\v*14}
+      \fill[black!\g] (\c,-\r) rectangle ++(1,-1);
+      \node[\tc, font=\large\bfseries] at (\c+0.5,-\r-0.5) {\v};
+    }
+    \draw[very thick] (0,0) rectangle (2,-2);
+    \node[font=\large] at (1,-2.7) {画像};
+    \node[font=\Large] at (2.8,-1) {$=$};
+    % 係数 × 基底画像 (白 = +、黒 = -)
+    \foreach \x/\cf/\a/\b/\cc/\d/\nm in {
+        4.9/{6}/white/white/white/white/{b_{0,0}},
+        10.2/{-\,2}/white/black/white/black/{b_{0,1}},
+        15.5/{-\,4}/white/white/black/black/{b_{1,0}},
+        20.8/{+\,0}/white/black/black/white/{b_{1,1}}} {
+      \node[font=\Large, anchor=east] at (\x+0.1,-1) {$\cf$};
+      \begin{scope}[xshift=(\x+0.3)*4.6mm]
+        \fill[\a] (0,0) rectangle (1,-1);
+        \fill[\b] (1,0) rectangle (2,-1);
+        \fill[\cc] (0,-1) rectangle (1,-2);
+        \fill[\d] (1,-1) rectangle (2,-2);
+        \draw[very thick, msipblue] (0,0) rectangle (2,-2);
+        \node[font=\large, msipblue] at (1,-2.7) {$\nm$};
+      \end{scope}
+    }
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large 基底画像: 白は $+\frac12$、黒は $-\frac12$。縦と横の基底ベクトルの\key{外積}}
+  \keyeq{\text{画像} = \sum (\text{係数}) \times (\text{基底画像})}
+  \takeaway{係数を並べた配列が\key{展開係数}（変換の結果）}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{ブロック DCT: 大きな係数は左上に}
+  \begin{columns}[c]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}[x=5.2mm, y=5.2mm]
+        \foreach \i in {0,...,7} \foreach \j in {0,...,7} {
+          \pgfmathtruncatemacro{\v}{max(4, 100*exp(-0.55*(\i+\j)))}
+          \fill[msipblue!\v] (\j,-\i) rectangle ++(1,-1);
+        }
+        \draw[step=1, gray!50] (0,0) grid (8,-8);
+        \draw[very thick] (0,0) rectangle (8,-8);
+        \draw[line width=2pt, msiporange] (0,0) rectangle (1,-1);
+        \node[font=\large\bfseries, msiporange, anchor=south west] at (-0.2,0.1) {直流};
+        \node[font=\large\bfseries, anchor=north east] at (8.2,-8.1) {高い周波数};
+        \draw[->, very thick, msipgreen] (1.4,-1.4) -- (6.6,-6.6);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item 画像を \key{8×8} のブロックに分けて DCT
+        \item JPEG で使う変換
+        \item 大きい方から \key{5\%} だけ残しても、PSNR 27.33 dB
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \takeaway{大きな係数は、各ブロックの\key{左上（直流の近く）}に集まる}
+\end{frame}

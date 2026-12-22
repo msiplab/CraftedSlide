@@ -460,6 +460,44 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyTrue(any(contains(R(2).msgs, "@theme の「nosuch」はありません")));
         end
 
+        function mapBeamPlateCorrect(tc)
+            % 行き先の光の柱・場所の名前の板・入口の人の正解の知らせ (@correct)・入口の外へ出るとき行き先を向く (2026-12-23)
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(false));      % 5 ページの PDF を作るため
+            md = fullfile(tc.Dir, "beam.md");
+            writelines(["# slide 1", "ようこそ。", "@at place=""新大中門"" name=""正門""", "", ...
+                "# slide 2", "図書館。", "@at place=""中央図書館"" name=""図書館"" room=""広間""", ...
+                "@quiz id=q1 q=""どれ？"" choices=""はい|いいえ"" answer=1", "@branch on=q1 c1=slide:3 c2=slide:4", "", ...
+                "# slide 3", "研究室。", "@at place=""工学部　A棟"" name=""A棟"" room=""Lab""", "@correct ""正解です！ はいでした。""", "", ...
+                "# slide 4", "ざんねん。", "@at place=""教育学部棟"" name=""回り道""", "@goto slide:2"], md, Encoding="UTF-8");
+            cfg = crs.defaultConfig();
+            cfg.pdfFile = fullfile(tc.Dir, "mapdemo.pdf"); cfg.scriptFile = md; cfg.title = "beam";
+            cfg.layout = "map"; cfg.mapSize = [200 80]; cfg.speech = false; cfg.pages = [1 2 3 4];
+            [mcworld, info] = crs.exportWorld(cfg, fullfile(tc.Dir, "beam_out"), MapData=synthMap(false));
+            G = info.map; fd = fullfile(info.worldDir, "behavior_packs", "crs_bp", "functions", "crs");
+            tc.verifyNotEmpty(G.nodes(3).beam, "行き先 (柵のある地点) に光の柱"); tc.verifyNotEmpty(G.nodes(4).beam);
+            tc.verifyTrue(any(contains(G.plaza, "beacon")) && any(contains(G.plaza, "iron_block")), "床の下にビーコンと鉄の台");
+            tc.verifyTrue(any(contains(readlines(fullfile(fd, "beam_3.mcfunction")), "light_blue_stained_glass")), "光らせる: 床をガラスに");
+            tc.verifyEqual(nnz(contains(readlines(fullfile(fd, "beam_off.mcfunction")), "polished_andesite")), nnz(~cellfun(@isempty, {G.nodes.beam})), "消す: どの柱も床を石に戻す (戻り先の建物 2 も行き先)");
+            build = readlines(fullfile(fd, "build.mcfunction"));
+            tc.verifyEqual(nnz(contains(build, "crs:n3_")), 5, "建物の入口の門の上に名前の板 (横 5)");
+            tc.verifyGreaterThan(nnz(contains(build, "crs:n4_")), 5, "外の地点は板の枠の上に名前の板");
+            p = imread(fullfile(info.worldDir, "resource_packs", "crs_rp", "textures", "blocks", "crs_n4_1.png"));
+            tc.verifyGreaterThan(double(p(5, 5, 3)), double(p(5, 5, 1)) + 60, "名前の板は MSIP Lab の青の地");
+            d = jsondecode(fileread(fullfile(info.worldDir, "behavior_packs", "crs_bp", "dialogue", "crs.diag.json")));
+            sc = d.minecraft_npc_dialogue.scenes; tags = string({sc.scene_tag});
+            c1 = string(sc(tags == "crs_q2").buttons(1).commands);
+            tc.verifyTrue(any(c1 == "/function crs/beam_3"), "答えると行き先に光の柱");
+            tp = c1(startsWith(c1, "/tp @initiator")); f = str2double(split(extractAfter(tp, "facing "))); cc = G.nodes(3).c;
+            tc.verifyEqual(f([1 3])', cc - 1, "入口の外へ出るとき、行き先の方を向く");
+            d3 = sc(tags == "crs_d3");
+            tc.verifyTrue(startsWith(string(d3.text.rawtext.text), "正解です！ はいでした。"), "正解の知らせは入口の人が");
+            tc.verifyTrue(any(string(d3.on_open_commands) == "/function crs/beam_off"), "着いたら光の柱を消す");
+            tc.verifyFalse(contains(string(sc(tags == "crs_s3").text.rawtext.text), "正解です"), "中のセリフには入れない");
+            P = crs.preview(mcworld);
+            tc.verifyTrue(P.ok, strjoin(P.issues.Message(P.issues.Level == "エラー"), newline));
+        end
+
         function linkHandshake(tc)
             % MATLAB との連携 (crs.Link): SHA-1・WebSocket の握手の鍵 (RFC 6455 の例)・フレームの読み書き
             hex = @(d) lower(strjoin(string(dec2hex(d, 2))', ""));

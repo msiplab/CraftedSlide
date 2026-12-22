@@ -82,7 +82,7 @@ classdef World < handle
             "polished_blackstone_bricks", "polished_blackstone", "mossy_stone_bricks", "moss_block", "brick_block", ...
             "end_bricks", "purpur_block", "copper_block", "cut_copper", "amethyst_block", "calcite", "nether_brick", ...
             "red_nether_brick", "glowstone", "shroomlight", "ochre_froglight", "verdant_froglight", "pearlescent_froglight", ...
-            "yellow_wool"]   % 部屋の雰囲気 (crs.themes) と金の帽子 (@trophy) のブロックも (2026-12-22 に公式サーバーで確かめた)
+            "yellow_wool", "beacon", "iron_block", "polished_andesite", "light_blue_stained_glass"]   % 光の柱 (2026-12-23)。部屋の雰囲気 (crs.themes) と金の帽子 (@trophy) のブロックも (2026-12-22 に公式サーバーで確かめた)
         % 統合版に無いと分かったブロック (Java 版の名前など) → 正しい名前
         WrongBlocks = dictionary("dirt_path", "grass_path")
         % 真似ずに飛ばしてよい命令 (見た目・行き先に関わらない)
@@ -977,7 +977,7 @@ classdef World < handle
         function [pose, board] = boardPose(obj, k)
             % 地点 k のスライドの板 (NPC の近くの独自のブロック) と、板を正面から見る立つ所
             n = obj.Npcs(obj.Rooms(k).npc); pose = struct(pos=n.pos + [0 0 2], look=[NaN NaN NaN]); board = NaN(1, 6);
-            cust = find(contains(obj.Palette, ":") & ~startsWith(obj.Palette, ["minecraft:", "crs:a", "crs:t", "crs:q"]));   % 飾りの絵 (crs:a…)・金の帽子のロゴ (crs:t…)・QR コード (crs:q…) は板でない
+            cust = find(contains(obj.Palette, ":") & ~startsWith(obj.Palette, ["minecraft:", "crs:a", "crs:t", "crs:q", "crs:n"]));   % 飾りの絵 (crs:a…)・金の帽子のロゴ (crs:t…)・QR コード (crs:q…)・名前の板 (crs:n…) は板でない
             lo = max(floor(n.pos) - [12 4 12] - obj.Origin + 1, 1); hi = min(floor(n.pos) + [12 16 12] - obj.Origin + 1, size(obj.Grid, 1:3));
             sub = obj.Grid(lo(1):hi(1), lo(2):hi(2), lo(3):hi(3));
             [x, y, z] = ind2sub(size(sub), find(ismember(sub, cust)));
@@ -1211,6 +1211,10 @@ classdef World < handle
                 case "grass_block", base = [95 159 53];
                 case "dirt", base = [134 96 67];
                 case "glass", base = [200 225 235]; pat([1 n], :) = 30; pat(:, [1 n]) = 30;
+                case "light_blue_stained_glass", base = [110 170 220]; pat([1 n], :) = 30; pat(:, [1 n]) = 30;   % 光の柱
+                case "polished_andesite", base = [132 135 134]; pat([1 n], :) = -15; pat(:, [1 n]) = -15;
+                case "iron_block", base = [220 220 220]; pat([1 n], :) = -20; pat(:, [1 n]) = -20;
+                case "beacon", base = [120 220 215]; pat([1 n], :) = 40; pat(:, [1 n]) = 40;
                 case "white_concrete", base = [207 213 214];
                 case "quartz_block", base = [235 229 222];
                 case "bookshelf", base = [117 94 59]; pat(2:7, :) = -20; pat(10:15, :) = -20;

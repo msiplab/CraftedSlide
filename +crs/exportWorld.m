@@ -228,6 +228,26 @@ for k = 1:n
         end
     end
 end
+% --- 名前の板 (地図のワールド): 外の地点は板の枠の上、建物の入口は門の上に、場所の名前 (先生の頼み 2026-12-22) ---
+if layout == "map"
+    for k = 1:n
+        pl = G.nodes(k).plate;
+        if isempty(pl) || G.nodes(k).base ~= k, continue; end
+        img = nameImage(G.nodes(k).name, pl.width, px);
+        for c = 1:pl.width
+            bid = sprintf("n%d_%d", k, c); tn = "crs_" + bid;
+            imwrite(img(:, (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
+            tex.(tn) = struct(textures="textures/blocks/" + tn);
+            comp = struct(mc_geom="minecraft:geometry.full_block", ...
+                mc_material=struct(x_=struct(texture=tn, render_method="opaque")), mc_light=15, mc_destruct=false);
+            writeJson(fullfile(bp, "blocks", bid + ".json"), struct(format_version="1.21.40", mc_block=struct( ...
+                description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
+            names_(end+1) = sprintf("tile.crs:%s.name=%s", bid, G.nodes(k).name); %#ok<AGROW>
+            q = pl.topLeft + [pl.right(1), 0, pl.right(2)] * (c - 1);
+            artCmds(end+1) = sprintf("setblock %d %d %d crs:%s", q, bid); %#ok<AGROW>
+        end
+    end
+end
 writeJson(fullfile(rp, "textures", "terrain_texture.json"), struct(resource_pack_name="crs", texture_name="atlas.terrain", ...
     padding=8, num_mip_levels=4, texture_data=tex));
 if any(ents == ent), names_(end+1) = "entity." + ent + ".name=" + string(cfg.npcName); end   % 名前 (名札が無いときの既定)
@@ -237,7 +257,10 @@ writelines(names_, fullfile(rp, "texts", "ja_JP.lang"), Encoding="UTF-8");
 % --- セリフ: 字幕の文と声 ---
 D_ = slc.readDict(string(getf(cfg, "dictFile", "")));
 D_ = D_(D_.lang == lang, :);                            % 辞書は声の言葉の行だけ
-sounds = struct(); hasVoice = false(n, 1); texts = strings(n, 1);
+sounds = struct(); hasVoice = false(n, 1); texts = strings(n, 1); hasCorrect = false(n, 1);
+if layout ~= "map"                                      % 部屋のワールド: 正解の知らせ (@correct) はセリフの前に
+    for k = find(strlength([R.correctText]) > 0), S.text(k) = R(k).correctText + " " + S.text(k); end
+end
 for k = 1:n
     [plain, marks] = slc.parseMarkers(S.text(k));
     texts(k) = plain;
@@ -256,12 +279,26 @@ for k = 1:n
         msgs(end+1) = sprintf("スライド %d の声を作れません: %s", k, e.message); %#ok<AGROW>
     end
 end
+for k = find(strlength([R.correctText]) > 0 & cfg.speech & layout == "map")   % 地図のワールド: 正解の知らせの声 (入口の人)
+    try
+        [p_, m_] = slc.parseMarkers(R(k).correctText); y = slc.synthesize(slc.ttsText(p_, m_, D_), cfg);
+        if isempty(y), continue; end
+        wav = fullfile(work, sprintf("c%d.wav", k)); ogg = fullfile(rp, "sounds", "crs", sprintf("c%d.ogg", k));
+        audiowrite(wav, y, cfg.sampleRate);
+        [st, out] = system(sprintf('"%s" -v error -y -i "%s" -ac 1 -ar 44100 -c:a libvorbis -q:a 4 "%s"', cfg.ffmpeg, wav, ogg));
+        if st ~= 0, msgs(end+1) = "声を .ogg にできません: " + strtrim(string(out)); continue; end %#ok<AGROW>
+        sounds.(sprintf("crs_c%d", k)) = struct(category="neutral", sounds={{struct(name=sprintf("sounds/crs/c%d", k), stream=true)}});
+        hasCorrect(k) = true;
+    catch e
+        msgs(end+1) = sprintf("スライド %d の正解の知らせの声を作れません: %s", k, e.message); %#ok<AGROW>
+    end
+end
 sd = struct(format_version="1.20.20", sound_definitions=sounds);
-writeJson(fullfile(rp, "sounds", "sound_definitions.json"), sd, ["""crs_s", """crs.s"]);
+writeJson(fullfile(rp, "sounds", "sound_definitions.json"), sd, ["""crs_s", """crs.s"; """crs_c", """crs.c"]);
 
 % --- NPC の会話 ---
 scenes = {};
-if layout == "map", scenes = mapScenes(R, G, Mp, texts, hasVoice, names, L_, wave); end
+if layout == "map", scenes = mapScenes(R, G, Mp, texts, hasVoice, names, L_, wave, hasCorrect); end
 tp = @(t) tpCmd(rooms, t);
 for k = 1:n * (layout ~= "map")
     body = texts(k);
@@ -355,7 +392,7 @@ info = struct(rooms=rooms, routes=R, msgs=msgs, worldDir=wd, rows=rows, cols=col
     layout=layout, map=G);
 end
 
-function scenes = mapScenes(R, G, Mp, texts, hasVoice, names, L_, wave)
+function scenes = mapScenes(R, G, Mp, texts, hasVoice, names, L_, wave, hasCorrect)
 % 地図のワールドの会話: ボタンで移らず、行き先の柵を開け、ヒント (方角・距離・座標) を出す。
 % 同じ建物の中の部屋へは、ボタンでその部屋へ移る
 n = numel(R); scenes = {};
@@ -364,6 +401,7 @@ for k = 1:n
     if ~isempty(R(k).says), body = strjoin([body; R(k).says(:)], newline); end
     if k == 1, body = body + newline + L_("controls"); end   % 操作の説明 (地図の出典は別の画面。長いと枠の下で切れるため)
     open = {}; if hasVoice(k), open = {sprintf("/playsound crs.s%d @initiator", k)}; end
+    off = {}; if ~isempty(G.nodes(k).beam), off = {"/function crs/beam_off"}; end   % 着いたら光の柱を消す
     btn = {};
     if ~isempty(R(k).quiz)
         btn{end+1} = button(L_("toQuiz"), {sprintf("/dialogue open @e[tag=crs_npc%d] @initiator crs_q%d", k, k)}); %#ok<AGROW>
@@ -380,7 +418,7 @@ for k = 1:n
         scenes{end+1} = scene("crs_src", names(1), strjoin(Mp.attribution, newline), {}, ...
             {button(L_("firstTalk"), {"/dialogue open @e[tag=crs_npc1] @initiator crs_s1"})}); %#ok<AGROW>
     end
-    scenes{end+1} = scene(sprintf("crs_s%d", k), names(k), body, [open, wave{k}], btn); %#ok<AGROW>
+    scenes{end+1} = scene(sprintf("crs_s%d", k), names(k), body, [open, wave{k}, off], btn); %#ok<AGROW>
     q = R(k).quiz;
     dests = [];
     if ~isempty(q)
@@ -399,8 +437,15 @@ for k = 1:n
     if ~isempty(nd.door)
         enter = {sprintf("/tp @initiator %d %d %d facing %d %d %d", nd.spawn, nd.look), "/title @initiator title " + nd.room};
         if hasVoice(k), enter{end+1} = sprintf("/playsound crs.s%d @initiator", k); end
-        scenes{end+1} = scene(sprintf("crs_d%d", k), L_("entrance", nd.name), ...
-            L_("doorText", nd.name, nd.room), {}, {button(L_("enter", nd.room), enter)}); %#ok<AGROW>
+        dtext = L_("doorText", nd.name, nd.room); dopen = {};
+        if ~isempty(nd.beam), dopen = {"/function crs/beam_off"}; end   % 着いたら光の柱を消す
+        if strlength(R(k).correctText) > 0                 % 正解の知らせは入口の人が (先生の頼み 2026-12-22)
+            dtext = R(k).correctText + newline + dtext;
+            if hasCorrect(k), dopen = [{sprintf("/playsound crs.c%d @initiator", k)}, dopen]; end
+        end
+        dbtn = {button(L_("enter", nd.room), enter)};
+        if hasCorrect(k), dbtn{end+1} = button(L_("again"), {sprintf("/playsound crs.c%d @initiator", k)}); end
+        scenes{end+1} = scene(sprintf("crs_d%d", k), L_("entrance", nd.name), dtext, dopen, dbtn); %#ok<AGROW>
     end
     % ヒントの場面 (ボタンを押した後に NPC に話しかけると、もう一度ヒントが出る。同じ建物の中の行き先には無い)
     dests = dests(dests > 0 & dests ~= k);
@@ -444,9 +489,10 @@ if nt.base == G.nodes(k).base                           % 同じ建物の中: �
     return
 end
 if G.nodes(nt.base).fenced, c{end+1} = sprintf("/function crs/open_%d", nt.base); end
+if ~isempty(G.nodes(nt.base).beam), c{end+1} = sprintf("/function crs/beam_%d", nt.base); end   % 行き先に光の柱
 dk = G.nodes(G.nodes(k).base).door;
-if ~isempty(dk)                                          % 建物の中から入口の外へ (建物に背を向けて)
-    f = 2 * dk.spawn - dk.npc; f(2) = dk.spawn(2) + 1;
+if ~isempty(dk)                                          % 建物の中から入口の外へ (行き先の方を向いて。先生の決定 2026-12-23)
+    f = [G.nodes(nt.base).c(1) - 1, dk.spawn(2) + 1, G.nodes(nt.base).c(2) - 1];
     c{end+1} = sprintf("/tp @initiator %d %d %d facing %d %d %d", dk.spawn, f);
 end
 h = hintText(R, G, Mp, k, t, L_);
@@ -534,6 +580,13 @@ for k = 1:numel(G.nodes)                                % 建物の入口の NPC
     b(end+1) = sprintf("tag @e[type=npc,x=%d,y=%d,z=%d,r=1] add crs_door%d", d.npc, k); %#ok<AGROW>
     b(end+1) = sprintf("dialogue change @e[tag=crs_door%d] crs_d%d", k, k); %#ok<AGROW>
 end
+bm = {G.nodes.beam}; has = find(~cellfun(@isempty, bm));   % 光の柱: beam_k で k の床をガラスに (ほかは石に戻す)
+off = "# 光の柱を消す";
+for k = has, off(end+1, 1) = sprintf("setblock %d %d %d polished_andesite", bm{k}); end %#ok<AGROW>
+writelines(off, fullfile(fd, "beam_off.mcfunction"));
+for k = has
+    writelines(["function crs/beam_off"; sprintf("setblock %d %d %d light_blue_stained_glass", bm{k})], fullfile(fd, sprintf("beam_%d.mcfunction", k)));
+end
 b(end+1) = sprintf("setworldspawn %d %d %d", rooms(1).spawn);
 b(end+1) = sprintf("tp @a %d %d %d facing %d %d %d", rooms(1).spawn, rooms(1).look);
 b(end+1) = "tellraw @a " + jsonencode(struct(rawtext={{struct(text=strjoin(attribution, " / "))}}));   % 地図の出典
@@ -545,6 +598,18 @@ function c = summonCmd(ent, p, nameArg)
 % 統合版 1.26.30 は、出来事の前に向き (yRot xRot) が無いと読めない (関数がまるごと動かない。公式サーバーで判明)。yRot 0 = 南向き
 if ent == "npc", c = sprintf("summon npc %d %d %d", p); return; end
 c = sprintf("summon %s %d %d %d 0 0 minecraft:entity_spawned", ent, p) + nameArg;
+end
+
+function img = nameImage(name, w, px)
+% 名前の板の絵 (縦 1 ブロック × 横 w ブロック): MSIP Lab の青の地に白い太字。長い名前は縮める
+f = figure(Visible="off", Units="pixels", Position=[0 0 w * 160 160], Color=[0.18 0.46 0.71]);
+cl = onCleanup(@() close(f));
+ax = axes(f, Units="normalized", Position=[0 0 1 1], Visible="off", XLim=[0 1], YLim=[0 1]);
+t = text(ax, 0.5, 0.5, name, Color="w", FontWeight="bold", HorizontalAlignment="center", VerticalAlignment="middle", ...
+    FontName=crs.Render.Font, FontUnits="pixels", FontSize=96);
+e = t.Extent; if e(3) > 0.92, t.FontSize = floor(96 * 0.92 / e(3)); end
+img = print(f, "-RGBImage", "-r0");
+img = imresize(img, [px, w * px]);
 end
 
 function img = trophyImage(f, w, h)
@@ -668,7 +733,7 @@ keys = ["""mc_block""", """minecraft:block"""; """mc_geom""", """minecraft:geome
     """mc_pushable""", """minecraft:pushable"""; """mc_damage""", """minecraft:damage_sensor"""; """mc_nameable""", """minecraft:nameable"""; ...
     """mc_persistent""", """minecraft:persistent"""; """mc_fireimmune""", """minecraft:fire_immune"""; """mc_geometry""", """minecraft:geometry"""; ...
     """mc_client""", """minecraft:client_entity"""];
-if nargin >= 3 && ~isempty(extra), keys = [keys; reshape(extra, 1, 2)]; end
+if nargin >= 3 && ~isempty(extra), keys = [keys; reshape(extra, [], 2)]; end
 for i = 1:size(keys, 1), t = replace(t, keys(i, 1), keys(i, 2)); end
 fid = fopen(file, "w", "n", "UTF-8"); fprintf(fid, "%s", t); fclose(fid);
 end

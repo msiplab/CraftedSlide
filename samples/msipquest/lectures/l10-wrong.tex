@@ -1,0 +1,37 @@
+%% 第 10 回 不正解の行き先の解説 (選択肢 2・3 の順)。makeMsipQuestSlides がクイズのページの後に \input する
+%% \lxsolplane は l10.tex で定める
+\questwrong{10}{擬似逆行列の解}{%
+  \begin{columns}[c]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \lxsolplane[17mm]{
+        \lxcircle{msipblue}
+        \addplot[only marks, mark=*, mark size=3pt, msipblue] coordinates {(0.6,0.3)};
+        \lxdiamond{msiporange}
+        \addplot[only marks, mark=*, mark size=3pt, msiporange] coordinates {(0.75,0)};
+      }
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \Large
+      \textcolor{msipblue}{\textbf{青の円}}: 2 乗の和\par
+      → 擬似逆行列\par\vspace{3mm}
+      \textcolor{msiporange}{\textbf{橙のひし形}}: 絶対値の和\par
+      → \key{基底追跡}
+    \end{column}
+  \end{columns}
+  \vspace{2mm}
+  {\Large 擬似逆行列は\key{2 乗の和}が最小の解}}
+
+\questwrong{10}{マッチング追跡}{%
+  \begin{center}
+  \begin{tikzpicture}[>={Stealth[length=2.5mm]}, font=\large,
+      st/.style={draw=msipblue, fill=msipblue!12, very thick, rounded corners=2pt, minimum height=9mm, align=center}]
+    \node[st] (a) at (0,0) {誤差が最小の\\アトムを 1 つ};
+    \node[st] (b) at (4.2,0) {残りの誤差で\\また 1 つ};
+    \node[st] (c) at (8.0,0) {…\\くり返す};
+    \draw[->, very thick] (a) -- (b); \draw[->, very thick] (b) -- (c);
+    \node[font=\large\bfseries, msiporange] at (4.2,-1.3) {1 つずつ選ぶ「貪欲な」方法};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\Large マッチング追跡は\key{0 でない数}を減らす方法。絶対値の和なら\key{基底追跡}}}

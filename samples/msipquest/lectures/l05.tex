@@ -1,0 +1,88 @@
+%% 第 5 回「フーリエ解析」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
+%% 元: AtipSlides atip2027-05.tex (Fourier Analysis)。言い換え・省いた所は l05-notes.md
+\questentrance{5}{フーリエ解析}{Fourier Analysis}{理学部棟}
+  {信号を\key{正弦波}に分ける（スペクトル）}
+  {\key{畳み込み}は周波数ごとの\key{掛け算}}
+  {画像の波は\key{向き}と\key{細かさ}を持つ}
+
+%-------------------------------------------------------------
+\begin{frame}{信号を正弦波に分ける}
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    % ゆっくりの波 + 速い波 = 信号
+    \begin{scope}
+      \draw[thick, gray] (0,0) -- (24,0);
+      \draw[very thick, msipblue, domain=0:24, samples=60] plot (\x, {5*sin(\x*15)});
+      \node[font=\large, msipblue] at (12,10) {ゆっくり};
+    \end{scope}
+    \node[font=\Large] at (29,0) {$+$};
+    \begin{scope}[xshift=34mm]
+      \draw[thick, gray] (0,0) -- (24,0);
+      \draw[very thick, msipgreen, domain=0:24, samples=90] plot (\x, {2.5*sin(\x*60)});
+      \node[font=\large, msipgreen] at (12,10) {速い};
+    \end{scope}
+    \node[font=\Large] at (63,0) {$=$};
+    \begin{scope}[xshift=68mm]
+      \draw[thick, gray] (0,0) -- (24,0);
+      \draw[very thick, black!80, domain=0:24, samples=120] plot (\x, {5*sin(\x*15)+2.5*sin(\x*60)});
+      \node[font=\large] at (12,10) {信号};
+    \end{scope}
+    % スペクトル
+    \begin{scope}[yshift=-27mm, xshift=22mm]
+      \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (52,0) node[right, font=\large] {周波数};
+      \draw[line width=2.5pt, msipblue] (10,0) -- (10,13);
+      \draw[line width=2.5pt, msipgreen] (40,0) -- (40,6.5);
+      \fill[msipblue] (10,13) circle (1.2); \fill[msipgreen] (40,6.5) circle (1.2);
+      \node[font=\large\bfseries, msiporange, anchor=west] at (14,12) {スペクトル};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large どの周波数の波が、どれだけ含まれるか}
+  \takeaway{その分布が\key{スペクトル}（振幅と位相を持つ）}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{畳み込みは周波数ごとの掛け算}
+  \keyeq{y = h * x \quad\Longleftrightarrow\quad Y(\omega) = H(\omega)\,X(\omega)}
+  \vspace{1mm}
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \foreach \sx/\lab in {0/{入力 $X$}, 37/{周波数応答 $H$}, 74/{出力 $Y$}} {
+      \draw[thick] (\sx,0) -- (\sx+28,0);
+      \node[font=\large] at (\sx+14,-5) {\lab};
+    }
+    \draw[very thick, msipblue, fill=msipblue!20] (0,0) -- (0,14) -- (28,14) -- (28,0);
+    \draw[very thick, msipgreen, domain=0:28, samples=40] plot (37+\x, {16*exp(-(\x/11)^2)});
+    \draw[very thick, msiporange, fill=msiporange!20, domain=0:28, samples=40] plot (74+\x, {14*exp(-(\x/11)^2)}) -- (102,0) -- (74,0) -- cycle;
+    \node[font=\Large] at (32.5,7) {$\times$};
+    \node[font=\Large] at (69.5,7) {$=$};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large $H$ は\key{インパルス応答}のフーリエ変換（\key{周波数応答}）}
+  \takeaway{フィルタは周波数ごとに\key{強めたり弱めたり}する}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{画像の波は向きを持つ}
+  \begin{center}
+  \begin{tikzpicture}
+    \foreach \a/\b/\sx/\lab in {1/0/0/{縦に振動}, 0/2/3.6/{横に振動}, 1/2/7.2/{ななめに振動}} {
+      \begin{scope}[xshift=\sx cm]
+        \foreach \i in {0,...,15} \foreach \j in {0,...,15} {
+          \pgfmathsetmacro{\g}{50+45*cos(360*(\a*\i+\b*\j)/16)}
+          \fill[black!\g] (\j*0.18,-\i*0.18) rectangle ++(0.18,-0.18);
+        }
+        \draw[thick] (0,0) rectangle (2.88,-2.88);
+        \pgfmathsetmacro{\nn}{sqrt(\a*\a+\b*\b)}
+        \draw[-{Stealth[length=3.5mm]}, line width=2.5pt, msiporange] (1.44,-1.44) -- ++({0.95*\b/\nn},{-0.95*\a/\nn});
+        \node[font=\large, below] at (1.44,-3.0) {\lab};
+      \end{scope}
+    }
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large 周波数ベクトル $\bm{\nu}$（\textcolor{msiporange}{\textbf{矢印}}）の向きに振動し、しまは\key{直角}に並ぶ}
+  \takeaway{$\bm{\nu}$ が長いほど、しまが\key{細かい}（周波数が高い）}
+\end{frame}

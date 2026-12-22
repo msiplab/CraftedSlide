@@ -1,0 +1,34 @@
+%% 第 8 回 不正解の行き先の解説 (選択肢 1・2 の順)。makeMsipQuestSlides がクイズのページの後に \input する
+\questwrong{8}{右下の高い周波数}{%
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[ybar, width=0.9\textwidth, height=34mm, ymin=0, ymax=1.1, xmin=-0.6, xmax=7.6,
+        bar width=5mm, axis x line*=bottom, axis y line=none, xtick={0,7}, xticklabels={直流, 高い周波数},
+        x tick label style={font=\large\bfseries}, xlabel={\large 係数の大きさ（左上 → 右下）}]
+      \addplot[fill=msipblue, draw=none] coordinates {(0,1) (1,0.45) (2,0.22) (3,0.12) (4,0.07) (5,0.05) (6,0.04) (7,0.03)};
+      \draw[very thick, msiporange] (axis cs:5.5,0) rectangle (axis cs:7.5,0.25);
+      \node[font=\large\bfseries, msiporange] at (axis cs:6.5,0.5) {小さい};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large 右下は\key{高い周波数}。となりが似た画像では\key{小さい値}になる}}
+
+\questwrong{8}{ブロックの中央}{%
+  \begin{center}
+  \begin{tikzpicture}[x=4.4mm, y=4.4mm]
+    \foreach \i in {0,...,7} \foreach \j in {0,...,7} {
+      \pgfmathtruncatemacro{\v}{max(4, 100*exp(-0.55*(\i+\j)))}
+      \fill[msipblue!\v] (\j,-\i) rectangle ++(1,-1);
+    }
+    \draw[step=1, gray!50] (0,0) grid (8,-8);
+    \draw[very thick] (0,0) rectangle (8,-8);
+    \draw[line width=2pt, msiporange] (3,-3) rectangle (5,-5);
+    \draw[line width=2pt, msipgreen] (0,0) rectangle (1,-1);
+    \node[font=\large\bfseries, msipgreen, anchor=west] at (8.6,-0.5) {左上: 低い周波数（大）};
+    \node[font=\large\bfseries, msiporange, anchor=west] at (8.6,-4) {中央: 中くらいの周波数};
+    \node[font=\large\bfseries, anchor=west] at (8.6,-7.5) {右下: 高い周波数};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large 係数は\key{周波数の低い順}。大きいのは\key{左上}}}

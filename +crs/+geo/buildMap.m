@@ -30,7 +30,7 @@ Dr = 11; Hr = rows + 4;                                 % 建物の中の部屋�
 % --- 地点の場所 ---
 free = bid == 0;
 [I, J] = ndgrid(1:nx, 1:nz);
-nodes = struct("name", {}, "c", {}, "g", {}, "spawn", {}, "look", {}, "npc", {}, "fenced", {}, "ring", {}, "board", {}, "room", {}, "door", {}, "base", {}, "art", {}, "trophy", {}, "slot", {});
+nodes = struct("name", {}, "c", {}, "g", {}, "spawn", {}, "look", {}, "npc", {}, "fenced", {}, "ring", {}, "board", {}, "room", {}, "door", {}, "base", {}, "art", {}, "trophy", {}, "slot", {}, "plate", {}, "beam", {});
 taken = zeros(0, 2);
 isBldg = false(1, n);                                   % 建物の中の部屋 (最初の部屋と続きの部屋)
 for k = 1:n
@@ -115,6 +115,7 @@ for k = 1:n
         nodes(k).npc = [x - 5, g + 1, z - 2];                      % 板の左前 (人の正面を塞がない。広場の柵は ±6)
         nodes(k).art = artAt(R(k).art, [x - 4, g + rows + 6, bz], [1 0]);   % 飾りの絵: 板の上 (南を向く)
         nodes(k).slot = struct(topLeft=[x - 4, g + rows + 6, bz], right=[1 0]);   % 飾りの絵の場所 (QR コードもここ)
+        nodes(k).plate = struct(topLeft=[bx1 - 1, g + rows + 2, bz], right=[1 0], width=cols + 2);   % 名前の板: 板の枠の上の段 (先生の頼み 2026-12-22)
         if ~isempty(R(k).trophy)                                     % エンディングの金の博士の帽子: 板の上に浮かべる
             [cmds, nodes(k).trophy] = trophyAt(R(k).trophy, x, g + rows + 4, bz + 2);
             plaza = [plaza; cmds]; nodes(k).art = []; nodes(k).slot = [];   %#ok<AGROW> 飾りの絵と同じ場所なので、帽子だけ
@@ -133,11 +134,16 @@ for k = 1:n
         rt = [-v(2), v(1)]; gc = [x z] + v * (half - 1);             % 飾りの絵: 門の上 (建物へ向かう人の正面)
         nodes(k).art = artAt(R(k).art, [gc(1) - 4 * rt(1), g + 9, gc(2) - 4 * rt(2)], rt);
         nodes(k).slot = struct(topLeft=[gc(1) - 4 * rt(1), g + 9, gc(2) - 4 * rt(2)], right=rt);
+        nodes(k).plate = struct(topLeft=[gc(1) - 2 * rt(1), g + 5, gc(2) - 2 * rt(2)], right=rt, width=5);   % 名前の板: 門の上の横木
     end
     nodes(k).fenced = k ~= 1 && target(k);
     [rx, rz] = find(max(abs(I - c(1)), abs(J - c(2))) == half);
     nodes(k).ring = [rx - 1, repmat(g + 1, numel(rx), 1), rz - 1];
     if nodes(k).fenced
+        % 光の柱 (先生の頼み 2026-12-22): 広場の真ん中の床の下にビーコン。床を色ガラスにすると光り、石に戻すと消える (crs/beam_k)
+        nodes(k).beam = [x, g, z];
+        plaza = [plaza; sprintf("fill %d %d %d %d %d %d iron_block", x - 1, g - 2, z - 1, x + 1, g - 2, z + 1); ...
+            sprintf("setblock %d %d %d beacon", x, g - 1, z); sprintf("setblock %d %d %d polished_andesite", x, g, z)]; %#ok<AGROW>
         plaza = [plaza; compose("setblock %d %d %d oak_fence", nodes(k).ring)]; %#ok<AGROW>
         open{k} = compose("setblock %d %d %d air", nodes(k).ring);
     else

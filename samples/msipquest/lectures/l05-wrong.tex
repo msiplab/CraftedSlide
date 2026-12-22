@@ -1,0 +1,30 @@
+%% 第 5 回 不正解の行き先の解説 (選択肢 1・3 の順)。makeMsipQuestSlides がクイズのページの後に \input する
+\questwrong{5}{スペクトルの和}{%
+  \begin{center}
+  \begin{tikzpicture}
+    \node[font=\large, anchor=east] at (0,1.2) {信号を\key{足す}};
+    \node[font=\Large, anchor=west] at (0.3,1.2) {$x_1 + x_2 \;\rightarrow\; X_1 + X_2$};
+    \node[font=\large, anchor=west, msipblue] at (6.4,1.2) {（和）};
+    \node[font=\large, anchor=east] at (0,0) {\key{畳み込む}};
+    \node[font=\Large, anchor=west] at (0.3,0) {$h * x \;\rightarrow\; H \times X$};
+    \node[font=\large\bfseries, anchor=west, msipgreen] at (6.4,0) {（積）};
+    \draw[very thick, msipgreen, rounded corners] (-2.6,-0.55) rectangle (8.1,0.55);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{3mm}
+  {\Large 和になるのは、信号を\key{足した}とき。畳み込みは周波数応答との\key{積}}}
+
+\questwrong{5}{周波数の並べ替え}{%
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (86,0) node[right, font=\large] {周波数};
+    \foreach \f/\hin/\hout in {10/14/13, 30/12/9, 50/13/5, 70/10/1.5} {
+      \draw[line width=6pt, msipblue!30] (\f-2,0) -- (\f-2,\hin);
+      \draw[line width=6pt, msiporange] (\f+2,0) -- (\f+2,\hout);
+    }
+    \node[font=\large, msipblue, anchor=west] at (2,22) {■ 入力};
+    \node[font=\large, msiporange, anchor=west] at (32,22) {■ 出力（低い周波数を通すフィルタ）};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\Large 周波数の\key{場所はそのまま}。それぞれの\key{大きさ}が変わるだけ}}

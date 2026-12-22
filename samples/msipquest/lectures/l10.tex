@@ -1,0 +1,98 @@
+%% 第 10 回「冗長変換」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
+%% 元: AtipSlides atip2027-10.tex (Redundant Transforms)。言い換え・省いた所は l10-notes.md
+%% 3 枚とも同じ例: アトム 2 つ・画素 1 つ、x = (2/3) s[0] + (1/3) s[1] = 1/2。係数は直線 s[1] = 3/2 - 2 s[0] の上
+\questentrance{10}{冗長変換}{Redundant Transforms}{第 2・第 3 体育館}
+  {冗長な辞書では、係数が\key{無数}にある}
+  {\key{2 乗の和}が最小の解（擬似逆行列）}
+  {\key{絶対値の和}が最小の解（基底追跡）}
+
+% 係数の平面 (s[0], s[1]) と、同じ x を表す係数の直線
+\newcommand{\lxsolplane}[2][21mm]{%
+  \begin{tikzpicture}
+    \begin{axis}[x=#1, y=#1, axis lines=middle, clip=false,
+        xmin=-0.3, xmax=1.15, ymin=-0.3, ymax=1.65, xtick=\empty, ytick=\empty,
+        xlabel={\large $s[0]$}, ylabel={\large $s[1]$},
+        x label style={anchor=west}, y label style={anchor=south}, axis line style={very thick}]
+      \addplot[line width=2.2pt, msipgreen, domain=-0.07:0.9] {1.5-2*x};
+      #2
+    \end{axis}
+  \end{tikzpicture}}
+% 原点を中心にした円 (2 乗の和が一定) と、ひし形 (絶対値の和が一定)。軸の範囲の中だけ描く
+\newcommand{\lxcircle}[1]{\addplot[very thick, #1, dashed, domain=-26:116, samples=60] ({0.6708*cos(x)}, {0.6708*sin(x)});}
+\newcommand{\lxdiamond}[1]{\draw[very thick, #1] (axis cs:-0.3,0.45) -- (axis cs:0,0.75) -- (axis cs:0.75,0) -- (axis cs:0.45,-0.3);}
+
+%-------------------------------------------------------------
+\begin{frame}{係数は無数にある}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \lxsolplane{
+        \foreach \t in {0.05,0.25,0.45,0.65,0.85} \addplot[only marks, mark=*, mark size=2.2pt, msipblue] coordinates {(\t,1.5-2*\t)};
+      }
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item アトムの数 $L$ が、画素の数 $N$ より\key{多い}（$L > N$）
+        \item 例: アトム 2 つ、画素 1 つ
+        \item 緑の直線の上は、どこも\key{同じ画像}を表す
+      \end{itemize}
+      \vspace{2mm}
+    \keyeq{\tfrac{2}{3}\,s[0] + \tfrac{1}{3}\,s[1] = \tfrac{1}{2}}
+    \end{column}
+  \end{columns}
+  \takeaway{係数が\key{無数}にある。どれを選ぶかが問題}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{2 乗の和が最小の解}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \lxsolplane{
+        \lxcircle{msipblue}
+        \addplot[only marks, mark=*, mark size=3pt, msiporange] coordinates {(0.6,0.3)};
+        \node[font=\large\bfseries, msiporange, anchor=west] at (axis cs:0.66,0.4) {$(0.6,\,0.3)$};
+      }
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item エネルギー（\key{2 乗の和}）が最小
+        \item 原点を中心にした\key{円}が直線にふれる点
+        \item \key{擬似逆行列}で求まる
+      \end{itemize}
+      \vspace{2mm}
+    \keyeq{\min\ s[0]^2 + s[1]^2}
+    \end{column}
+  \end{columns}
+  \takeaway{0 でない係数が \key{2 つ}残る}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{絶対値の和が最小の解}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \lxsolplane{
+        \lxdiamond{msipblue, dashed}
+        \addplot[only marks, mark=*, mark size=3pt, msiporange] coordinates {(0.75,0)};
+        \node[font=\large\bfseries, msiporange, anchor=south west] at (axis cs:0.78,0.08) {$(0.75,\,0)$};
+      }
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item \key{絶対値の和}が最小
+        \item \key{ひし形}が直線にふれる点は、軸の上
+        \item \key{基底追跡}。線形計画法で解ける
+      \end{itemize}
+      \vspace{2mm}
+    \keyeq{\min\ |s[0]| + |s[1]|}
+    \end{column}
+  \end{columns}
+  \takeaway{0 でない係数は \key{1 つ}だけ = \key{スパース}}
+\end{frame}

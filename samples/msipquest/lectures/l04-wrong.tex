@@ -1,0 +1,37 @@
+%% 第 4 回 不正解の行き先の解説 (選択肢 2・3 の順)。makeMsipQuestSlides がクイズのページの後に \input する
+\questwrong{4}{ヒストグラム}{%
+  \begin{center}
+  \begin{tikzpicture}[x=6mm, y=6mm]
+    % ヒストグラム: 値の分布
+    \foreach \h [count=\i from 0] in {1,2.4,3,2,1.2,0.6} \fill[msipblue!70] (\i*0.8,0) rectangle ++(0.6,\h);
+    \draw[very thick] (-0.2,0) -- (4.8,0);
+    \node[font=\large, below, align=center] at (2.3,-0.1) {ヒストグラム\\= 値の分布};
+    % インパルス応答
+    \begin{scope}[xshift=40mm]
+      \draw[line width=2pt, msipblue] (0.5,0) -- (0.5,2); \fill[msipblue] (0.5,2) circle (0.16);
+      \node[draw=msipblue, line width=1.6pt, minimum width=10mm, minimum height=9mm, font=\Large\bfseries] (t) at (3,1) {T};
+      \draw[-{Stealth[length=3mm]}, very thick] (1.0,1) -- (t);
+      \draw[-{Stealth[length=3mm]}, very thick] (t) -- (5.2,1);
+      \foreach \k/\v in {0/0.8,1/2,2/1.5,3/0.7} {\draw[line width=2pt, msipgreen] (\k*0.8+5.6,0) -- (\k*0.8+5.6,\v); \fill[msipgreen] (\k*0.8+5.6,\v) circle (0.16);}
+      \draw[thick, black!50] (-0.2,0) -- (1.2,0) (5.2,0) -- (8.6,0);
+      \node[font=\large\bfseries, below, msipgreen] at (6.8,-0.1) {インパルス応答};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\Large ヒストグラムは\key{値の分布}で、働きは決まらない。\\決めるのは\key{インパルス応答}}}
+
+\questwrong{4}{近傍の中央値}{%
+  \begin{center}
+  \begin{tikzpicture}[x=8mm, y=8mm]
+    \foreach \lab/\vals/\med/\y in {$u$/{9,0,0}/0/0, $v$/{0,0,9}/0/-1.3, $u+v$/{9,0,9}/9/-2.6} {
+      \node[font=\Large, anchor=east] at (-0.2,\y+0.45) {\lab};
+      \foreach \v [count=\k from 0] in \vals {\draw[thick, fill=msipblue!12] (\k,\y) rectangle ++(0.9,0.9); \node[font=\large] at (\k+0.45,\y+0.45) {\v};}
+      \draw[-{Stealth[length=2.5mm]}, very thick] (3.1,\y+0.45) -- (4.3,\y+0.45);
+      \node[font=\large, anchor=west] at (4.4,\y+0.45) {中央値 \textbf{\med}};
+    }
+    \node[font=\large\bfseries, msiporange, anchor=west] at (7.4,-2.15) {$9 \neq 0 + 0$};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large 中央値は\key{線形ではない}。LSI システムは\\\key{インパルス応答}との畳み込みで表せる}}

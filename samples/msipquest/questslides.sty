@@ -1,0 +1,96 @@
+%% questslides.sty  MSIP Quest のスライドの体裁 (beamer, 4:3, LuaLaTeX + luatexja)
+%%
+%% makeMsipQuestSlides.m が作る msipquest-slides-ja.tex から使う。各回の中身は lectures/lNN.tex (入口 1 枚 + 要点 3 枚)。
+%% 基調は緑 (questbase 008855。先生の指示 2026-12-23)。図と強調は MSIP Lab のロゴの三色 (青 2E75B6・緑 548235・橙 C55A11)。金 (questgold) は金の博士の帽子だけ。
+%% Minecraft の中の板 (横 8 × 縦 6 ブロック) で読めるように:
+%%   - 字は \large 以上。1 枚に 1 つの考え、文は 3 行まで。式は大事なものだけ。
+%%   - 図は TikZ / pgfplots で描き直す (ハンドアウトの絵は貼らない)。線は太め (thick 以上)、図の中の字も \normalsize 以上。
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{questslides}
+\RequirePackage{luatexja}
+\renewcommand{\kanjifamilydefault}{\gtdefault}
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric, decorations.pathreplacing, matrix, 3d}
+\RequirePackage{amsmath, amssymb, bm}
+
+\definecolor{questgold}{HTML}{E8B923}
+\definecolor{questdeep}{HTML}{1F2A37}
+\definecolor{msipblue}{HTML}{2E75B6}
+\definecolor{msipgreen}{HTML}{548235}
+\definecolor{msiporange}{HTML}{C55A11}
+\colorlet{atipgreen}{msipgreen}
+\definecolor{questbase}{HTML}{008855}
+\definecolor{questpale}{HTML}{E0F2EA}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=black!85}
+\setbeamercolor{structure}{fg=questbase}
+\setbeamercolor{frametitle}{bg=questbase,fg=white}
+\setbeamercolor{footbar}{bg=questbase!75!black,fg=white}
+\setbeamercolor{takeaway}{bg=questbase!14,fg=black!85}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{frametitle}{\begin{beamercolorbox}[wd=\paperwidth,ht=11mm,dp=3.5mm,leftskip=4mm]{frametitle}\usebeamerfont{frametitle}\insertframetitle\end{beamercolorbox}}
+% 下の帯: いまの回 (\questlecture で決める)
+\newcommand{\questlecturelabel}{}
+\newcommand{\questlecture}[2]{\renewcommand{\questlecturelabel}{第 #1 回「#2」}}
+\setbeamertemplate{footline}{\begin{beamercolorbox}[wd=\paperwidth,ht=4.5mm,dp=1.8mm,leftskip=4mm,rightskip=4mm]{footbar}\small MSIP Quest\quad\questlecturelabel\hfill\insertframenumber\,/\,\inserttotalframenumber\end{beamercolorbox}}
+\setbeamertemplate{itemize item}{\textcolor{questbase}{\large$\blacktriangleright$}}
+\setbeamertemplate{itemize subitem}{\textcolor{msiporange}{$\bullet$}}
+
+% 強調 (色だけ。太字にもする)
+\newcommand{\key}[1]{\textbf{\textcolor{msiporange}{#1}}}
+% 大事な式を 1 つ、淡い金の箱で
+\newcommand{\keyeq}[1]{\begin{center}\colorbox{questpale}{\parbox{0.9\textwidth}{\centering\Large$\displaystyle #1$}}\end{center}}
+% 1 行のまとめ (スライドの下に)
+\newcommand{\takeaway}[1]{\vfill\begin{beamercolorbox}[wd=\textwidth,sep=2mm,rounded=true]{takeaway}\large #1\end{beamercolorbox}}
+
+% 各回の入口: \questentrance{回}{日本語の題}{英語の題 (講義のスライドの題)}{建物}{学ぶこと 1}{学ぶこと 2}{学ぶこと 3}
+\newcommand{\questentrance}[7]{%
+  \questlecture{#1}{#2}%
+  \begin{frame}[t,plain]
+    \begin{tikzpicture}[remember picture, overlay]
+      \fill[questbase] (current page.north west) rectangle ([yshift=-36mm]current page.north east);
+      \fill[msiporange] ([yshift=-36mm]current page.north west) rectangle ([yshift=-37.5mm]current page.north east);
+      \node[anchor=north west, align=left, text=white] at ([xshift=6mm, yshift=-5mm]current page.north west)
+        {{\large\textcolor{white!85!questbase}{MSIP Quest\quad 第 #1 回}}\\[2mm]
+         {\fontsize{24}{28}\selectfont\bfseries #2}\\[2mm]
+         {\normalsize #3}};
+      \node[anchor=north east, text=white, font=\large\bfseries] at ([xshift=-6mm, yshift=-5mm]current page.north east) {#4};
+    \end{tikzpicture}
+    \par\vskip 39mm\relax
+    {\Large\bfseries\textcolor{msiporange}{この建物で学ぶこと}}\par\vspace{3mm}
+    \begin{enumerate}\Large
+      \setlength\itemsep{1.5mm}
+      \item #5
+      \item #6
+      \item #7
+    \end{enumerate}
+    \vfill
+    {\normalsize\hfill 右へ歩いて、解説の広間のスライドを順に見よう}
+  \end{frame}}
+
+% 不正解の行き先の解説: \questwrong{回}{選んだ答え}{中身 (なぜ違うか。図を 1 つ)}
+\newcommand{\questwrong}[3]{%
+  \begin{frame}[t]{ざんねん！「#2」ではありません}
+    \vspace{2mm}#3
+    \takeaway{第 #1 回のクイズの部屋へ戻って、もう一度答えよう}
+  \end{frame}}
+
+% クイズの選択肢
+\setbeamercolor{choice}{bg=questbase!12,fg=black!85}
+\newcommand{\choice}[2]{\begin{beamercolorbox}[wd=0.78\textwidth,sep=2.2mm,rounded=true]{choice}\large\textbf{\textcolor{questbase}{#1.}}\quad #2\end{beamercolorbox}\vspace{1.6mm}}
+
+% 金の博士の帽子 (ワールドの @trophy と同じ形: 胴にロゴ、上に板、房)。#1 = 大きさ、#2 = ロゴの絵
+\newcommand{\goldcap}[2]{\begin{tikzpicture}[scale=#1]
+  \fill[questgold!80!black] (-1.3,0) rectangle (1.3,1.2);
+  \node at (0,0.6) {\includegraphics[width=#1\dimexpr 2.1cm\relax]{#2}};
+  \fill[questgold] (0,2.0) -- (2.6,1.35) -- (0,0.7) -- (-2.6,1.35) -- cycle;
+  \draw[questgold!60!black, line width=0.6pt] (0,2.0) -- (2.6,1.35) -- (0,0.7) -- (-2.6,1.35) -- cycle;
+  \fill[questgold!60!black] (0,1.35) circle (0.12);
+  \draw[questgold!70!black, line width=1.6pt] (0,1.35) -- (1.9,1.1) -- (1.9,0.1);
+  \fill[questgold!70!black] (1.75,-0.25) rectangle (2.05,0.15);
+\end{tikzpicture}}
+\endinput

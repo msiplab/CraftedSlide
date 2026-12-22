@@ -4,7 +4,7 @@ function [S, T] = readScript(file, nSlides, workDir)
 %   [S, T] = crs.readScript("talk.md", nSlides, workDir)
 %
 %   S : slc.readScript の table (slide・text・textEn・rate・…)
-%   T : table (slide, kind, pos, args)。kind は quiz / branch / goto / say / at / hint / art / theme / trophy / qr
+%   T : table (slide, kind, pos, args)。kind は quiz / branch / goto / say / at / hint / art / theme / trophy / qr / correct
 %   書き方は AnimatedSlide と同じ (# slide N の見出しの下にセリフ、@ 行は 1 行に 1 つ):
 %     @quiz id=q1 q="1+1 は？" choices="1|2|3" answer=2
 %     @branch on=q1 correct=next wrong=slide:4
@@ -23,7 +23,7 @@ arguments
     nSlides (1, 1) double
     workDir (1, 1) string = tempdir
 end
-kinds = ["quiz", "branch", "goto", "say", "at", "hint", "art", "theme", "trophy", "qr"];
+kinds = ["quiz", "branch", "goto", "say", "at", "hint", "art", "theme", "trophy", "qr", "correct"];
 lines = splitlines(slc.readText(file));
 keep = true(size(lines));
 k = 0;

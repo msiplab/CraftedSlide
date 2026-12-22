@@ -1,0 +1,35 @@
+%% 第 9 回 不正解の行き先の解説 (選択肢 1・3 の順)。makeMsipQuestSlides がクイズのページの後に \input する
+\questwrong{9}{モスキートノイズ}{%
+  \begin{center}
+  \begin{tikzpicture}[x=5mm, y=4mm]
+    % 2 つのブロック。右のブロックの中にエッジがあり、そのまわりがざわつく
+    \fill[black!25] (0,0) rectangle (6,-6);
+    \fill[black!45] (6,0) rectangle (12,-6);
+    \fill[black!85] (9,0) rectangle (12,-6);
+    \foreach \k in {1,2} \draw[very thick, white, opacity=0.7] (9-0.45*\k,0) -- (9-0.45*\k,-6) (9+0.45*\k,0) -- (9+0.45*\k,-6);
+    \draw[very thick] (0,0) rectangle (12,-6);
+    \draw[line width=3pt, msipgreen] (6,0.4) -- (6,-6.4);
+    \node[font=\large\bfseries, msipgreen, anchor=north] at (4,-6.4) {境目の段差 = ブロックひずみ};
+    \draw[line width=2pt, msiporange] (7.9,0.3) rectangle (10.1,-6.3);
+    \node[font=\large\bfseries, msiporange, anchor=south] at (9,0.4) {エッジのまわり = モスキート};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large 境目に出るのは\key{ブロックひずみ}}}
+
+\questwrong{9}{ジャギー}{%
+  \begin{center}
+  \begin{tikzpicture}[x=5mm, y=5mm]
+    \foreach \i in {0,...,7} {
+      \pgfmathtruncatemacro{\w}{\i+1}
+      \fill[msipblue!70] (0,-\i) rectangle (\w,-\i-1);
+    }
+    \draw[step=1, gray!40] (0,0) grid (8,-8);
+    \draw[very thick] (0,0) rectangle (8,-8);
+    \draw[line width=2pt, msiporange] (1,0) -- (1,-1) -- (2,-1) -- (2,-2) -- (3,-2) -- (3,-3) -- (4,-3);
+    \node[font=\large\bfseries, msiporange, anchor=west] at (8.6,-2) {斜めのエッジのギザギザ};
+    \node[font=\large, anchor=west] at (8.6,-3.6) {第 7 回: 最近傍補間で拡大};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large ジャギーは\key{拡大}で出る。境目は\key{ブロックひずみ}}}

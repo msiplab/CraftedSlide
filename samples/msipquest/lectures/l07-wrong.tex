@@ -1,0 +1,33 @@
+%% 第 7 回 不正解の行き先の解説 (選択肢 2・3 の順)。makeMsipQuestSlides がクイズのページの後に \input する
+\questwrong{7}{イメージング除去}{%
+  \begin{center}
+  \begin{tikzpicture}[>={Stealth[length=3mm]}, font=\large,
+      blk/.style={draw, very thick, msipblue, fill=msipblue!12, text=black, minimum height=9mm, inner sep=1.5mm},
+      hl/.style={draw, very thick, msiporange, fill=msiporange!15, text=black, minimum height=9mm, inner sep=1.5mm}]
+    \node[anchor=east, font=\large\bfseries] (l1) at (0,1.4) {間引く};
+    \node[hl, right=4mm of l1] (h) {絞る};
+    \node[blk, circle, right=5mm of h] (d) {$\downarrow M$};
+    \draw[->, very thick] (h) -- (d);
+    \node[msiporange, anchor=west, font=\large\bfseries] at ([xshift=4mm]d.east) {エイリアス防止};
+    \node[anchor=east, font=\large\bfseries] (l2) at (0,0) {補間};
+    \node[blk, circle, right=4mm of l2] (u) {$\uparrow M$};
+    \node[blk, right=5mm of u] (f) {取る};
+    \draw[->, very thick] (u) -- (f);
+    \node[msipblue, anchor=west, font=\large\bfseries] at ([xshift=4mm]f.east) {イメージング除去};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{3mm}
+  {\Large イメージングを取るのは、\key{0 を入れた後}のフィルタ。間引く前のフィルタは\key{エイリアシング}を防ぐ}}
+
+\questwrong{7}{エッジを強調する}{%
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (88,0) node[right, font=\large] {周波数};
+    \draw[line width=2pt, msipgreen] (0,14) -- (34,14) -- (34,0);
+    \node[font=\large\bfseries, msipgreen, anchor=west] at (2,18) {間引く前：低い方を通す};
+    \draw[line width=2pt, msiporange, dashed] (0,6) .. controls (40,6) and (60,10) .. (84,24);
+    \node[font=\large\bfseries, msiporange, anchor=east] at (84,29) {エッジ強調：高い方を強める};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\Large 間引く前のフィルタは\key{ぼかす}向き。エッジの強調とは\key{逆}の働き}}

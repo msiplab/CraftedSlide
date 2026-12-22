@@ -12,6 +12,7 @@ function R = routes(T, n)
 %   R(k).at      : 地図の地点 (struct: place・lat・lon・name・room・side。無ければ [])。room があれば、地点は建物の入口で、
 %                  入口の NPC と話すと建物の中の部屋 (room の名前) へ入る。side は入口の向き (east・west・south・north)、R(k).hint : この地点へのヒント ("" = 無し)
 %   R(k).art     : 飾りの絵の名前 (@art home など。"" = 無し)。外の地点は板の上、建物の入口は門の上、建物の中・部屋は南の壁
+%   R(k).correctText : 正解の知らせ (@correct "正解です！…")。地図のワールドでは建物の入口の人が言う (声も)。部屋のワールドではセリフの前に付ける
 %   R(k).theme   : 部屋の雰囲気 (@theme ocean など。crs.themes の名前。"" = 既定の石)。地図のワールドでは建物ごと (どのスライドに書いてもよい)
 %   R(k).trophy  : 金の博士の帽子 (@trophy。エンディング): struct (logo = 絵のファイル。"" = MSIP Lab のロゴ) か []。外の地点の板の上に浮かぶ
 %   R(k).qr      : QR コード (@qr msiplab url="https://…" label="…"): struct (name・url・label) か []。絵 (resources/qr/<name>.png。
@@ -23,7 +24,7 @@ function R = routes(T, n)
 %   答えたときは正解・不正解を出さず、選んだ答えと行き先だけを出す (行き先のセリフで分かる。先生の決定 2026-12-22)。
 %   ただし行き先がその場 (stay) なら「ざんねん」、終わり (end) なら「正解」を出す (exportWorld)。
 
-R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, dest=zeros(1, 0), art="", says=strings(0, 1), msgs=strings(0, 1), at=[], hint="", theme="", trophy=[], qr=[]), n, 1);
+R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, dest=zeros(1, 0), art="", says=strings(0, 1), msgs=strings(0, 1), at=[], hint="", theme="", trophy=[], qr=[], correctText=""), n, 1);
 for k = 1:n
     rows = T(T.slide == k, :);
     nx = k + 1; if nx > n, nx = 0; end
@@ -46,6 +47,8 @@ for k = 1:n
                 end
             case "art"
                 if ~isempty(p), R(k).art = string(p(1)); else, R(k).art = string(getf(a, "name", "")); end
+            case "correct"
+                if ~isempty(p), R(k).correctText = strjoin(string(p), " "); else, R(k).correctText = string(getf(a, "text", "")); end
             case "theme"
                 if ~isempty(p), v = string(p(1)); else, v = string(getf(a, "name", "")); end
                 if ~ismember(lower(v), crs.themes().name)

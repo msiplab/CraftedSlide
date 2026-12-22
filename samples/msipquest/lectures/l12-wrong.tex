@@ -1,0 +1,42 @@
+%% 第 12 回 不正解の行き先の解説 (選択肢 1・2 の順)。makeMsipQuestSlides がクイズのページの後に \input する
+\questwrong{12}{画素の欠落}{%
+  \begin{center}
+  \begin{tikzpicture}[x=5mm, y=5mm, >=Stealth]
+    % インペインティング: 画素が欠ける
+    \foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{15+12*\i+8*\j}\fill[black!\g] (\j,-\i) rectangle ++(1,-1);}
+    \foreach \p in {(1,0),(3,-1),(0,-2),(2,-3)} \fill[white] \p rectangle ++(1,-1);
+    \draw[thick] (0,0) rectangle (4,-4);
+    \node[font=\large\bfseries, msiporange] at (2,-5) {インペインティング};
+    % 超解像: ぼかして間引く
+    \begin{scope}[xshift=48mm]
+      \foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{15+12*\i+8*\j}\fill[black!\g] (\j,-\i) rectangle ++(1,-1);}
+      \draw[thick] (0,0) rectangle (4,-4);
+      \draw[->, very thick] (4.4,-2) -- (6.4,-2);
+      \foreach \i in {0,1} \foreach \j in {0,1} {\pgfmathsetmacro{\g}{24+24*\i+16*\j}\fill[black!\g] (6.8+\j,-1-\i) rectangle ++(1,-1);}
+      \draw[thick] (6.8,-1) rectangle (8.8,-3);
+      \node[font=\large\bfseries, msipblue] at (4.4,-5) {超解像: 小さく粗く};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large 画素の欠落は\key{インペインティング}の観測。超解像の観測行列は\key{ぼかしと間引き}}}
+
+\questwrong{12}{ランダムな写像}{%
+  \begin{center}
+  \begin{tikzpicture}[x=5mm, y=5mm, >=Stealth]
+    % 圧縮センシング: ランダムな行列
+    \foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{mod(29*\i+17*\j+5,7)*12+5}\fill[msipgreen!\g] (\j,-\i) rectangle ++(1,-1);}
+    \draw[thick] (0,0) rectangle (4,-4);
+    \node[font=\large\bfseries, msipgreen] at (2,-5) {圧縮センシング};
+    \begin{scope}[xshift=48mm]
+      \foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{15+12*\i+8*\j}\fill[black!\g] (\j,-\i) rectangle ++(1,-1);}
+      \draw[thick] (0,0) rectangle (4,-4);
+      \draw[->, very thick] (4.4,-2) -- (6.4,-2);
+      \foreach \i in {0,1} \foreach \j in {0,1} {\pgfmathsetmacro{\g}{24+24*\i+16*\j}\fill[black!\g] (6.8+\j,-1-\i) rectangle ++(1,-1);}
+      \draw[thick] (6.8,-1) rectangle (8.8,-3);
+      \node[font=\large\bfseries, msipblue] at (4.4,-5) {超解像: 小さく粗く};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large ランダムな写像は\key{圧縮センシング}の観測。超解像は\key{ぼかしと間引き}で粗くした画像を見る}}

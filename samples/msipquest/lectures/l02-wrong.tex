@@ -1,0 +1,41 @@
+%% 第 2 回 不正解の行き先の解説 (選択肢 1・2 の順)。makeMsipQuestSlides がクイズのページの後に \input する
+\questwrong{2}{画像が暗くなる}{%
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[width=56mm, height=46mm, xmin=0, xmax=255, ymin=0, ymax=255,
+        xtick={0,64,255}, ytick={16,128,255}, tick label style={font=\normalsize},
+        axis lines=left, samples=60, domain=0:255, clip=false]
+      \addplot[thick, black!40, dashed] {x};
+      \addplot[ultra thick, msipgreen] {255*(x/255)^0.5};
+      \addplot[ultra thick, msiporange] {255*(x/255)^2};
+      \draw[thick, black!60, densely dotted] (axis cs:64,0) -- (axis cs:64,128) -- (axis cs:0,128);
+      \fill[msipgreen] (axis cs:64,128) circle (2.2pt);
+      \fill[msiporange] (axis cs:64,16) circle (2.2pt);
+      \node[msipgreen, font=\large\bfseries, anchor=west] at (axis cs:262,240) {$\gamma<1$: 明るく};
+      \node[msiporange, font=\large\bfseries, anchor=west] at (axis cs:262,120) {$\gamma>1$: 暗く};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  {\Large 暗くなるのは $\gamma>1$ のとき。\\$\gamma<1$ なら 64 → 128 と\key{明るくなる}}}
+
+\questwrong{2}{一様な分布になる}{%
+  \begin{center}
+  \begin{tikzpicture}[x=3.2mm, y=0.8mm]
+    \foreach \h [count=\i from 0] in {4,12,18,14,8,3,1,0} \fill[msipblue] (\i,0) rectangle ++(0.75,\h);
+    \draw[very thick] (0,0) -- (8,0);
+    \node[font=\large, below] at (4,-1) {入力};
+    \draw[-{Stealth[length=3mm]}, line width=1.8pt, msipgreen] (8.8,12) -- (14.2,24) node[midway, sloped, above, font=\large\bfseries] {$\gamma<1$};
+    \draw[-{Stealth[length=3mm]}, line width=1.8pt, msiporange] (8.8,6) -- (14.2,-6) node[midway, sloped, above, font=\large\bfseries] {平坦化};
+    \begin{scope}[xshift=48mm, yshift=18mm]
+      \foreach \h [count=\i from 0] in {0,1,4,8,12,16,11,6} \fill[msipgreen] (\i,0) rectangle ++(0.75,\h);
+      \draw[very thick] (0,0) -- (8,0);
+      \node[font=\large, anchor=west] at (8.3,6) {明るい方へ};
+    \end{scope}
+    \begin{scope}[xshift=48mm, yshift=-10mm]
+      \foreach \h [count=\i from 0] in {7,8,7,8,7,8,7,8} \fill[msiporange] (\i,0) rectangle ++(0.75,\h);
+      \draw[very thick] (0,0) -- (8,0);
+      \node[font=\large, anchor=west] at (8.3,4) {一様に};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  {\Large 一様に広げるのは\key{ヒストグラム平坦化}。\\$\gamma<1$ のべき乗変換は\key{明るくする}}}

@@ -1,0 +1,81 @@
+%% 第 11 回「画像の雑音除去」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
+%% 元: AtipSlides atip2027-11.tex (Image Denoising)。言い換え・省いた所は l11-notes.md
+\questentrance{11}{画像の雑音除去}{Image Denoising}{自然科学研究棟}
+  {雑音除去は\key{MAP 推定}}
+  {小さい係数を消す\key{ソフト閾値処理}}
+  {くり返して解く\key{ISTA}}
+
+%-------------------------------------------------------------
+\begin{frame}{雑音除去は MAP 推定}
+  \begin{center}
+  \begin{tikzpicture}[x=4.2mm, y=4.2mm, >=Stealth]
+    % 元の画像 x (なめらか)
+    \foreach \i in {0,...,3} \foreach \j in {0,...,3} {
+      \pgfmathsetmacro{\g}{15+12*\i+8*\j}
+      \fill[black!\g] (\j,-\i) rectangle ++(1,-1);
+    }
+    \draw[thick] (0,0) rectangle (4,-4);
+    \node[font=\large] at (2,-5) {元 $\mathbf{x}$};
+    % 観測 v (ざらざら)
+    \foreach \i in {0,...,3} \foreach \j in {0,...,3} {
+      \pgfmathsetmacro{\g}{15+12*\i+8*\j+mod(37*\i+53*\j+11,5)*9-18}
+      \fill[black!\g] (\j+8,-\i) rectangle ++(1,-1);
+    }
+    \draw[thick] (8,0) rectangle (12,-4);
+    \node[font=\large] at (10,-5) {観測 $\mathbf{v}$};
+    % 推定
+    \foreach \i in {0,...,3} \foreach \j in {0,...,3} {
+      \pgfmathsetmacro{\g}{16+12*\i+8*\j}
+      \fill[black!\g] (\j+16,-\i) rectangle ++(1,-1);
+    }
+    \draw[thick] (16,0) rectangle (20,-4);
+    \node[font=\large] at (18,-5) {推定 $\hat{\mathbf{x}}$};
+    \draw[->, very thick] (4.3,-2) -- (7.7,-2) node[midway, above, font=\large] {$+\,\mathbf{w}$};
+    \draw[->, very thick, msiporange] (12.3,-2) -- (15.7,-2) node[midway, above, font=\large\bfseries] {除去};
+  \end{tikzpicture}
+  \end{center}
+  \keyeq{\min_{\mathbf{s}}\ \underbrace{\tfrac12\|\mathbf{v}-\mathbf{D}\mathbf{s}\|_2^2}_{\text{忠実項}}+\underbrace{\mathfrak{R}(\mathbf{s})}_{\text{正則化項}}}
+  \takeaway{雑音はランダムで引き算できない。係数の\key{事前の知識}を正則化項に入れる}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{小さい係数を消す: ソフト閾値処理}
+  \begin{columns}[c]
+    \begin{column}{0.46\textwidth}
+      \begin{tikzpicture}[x=8mm, y=8mm, >=Stealth]
+        \draw[->, thick, gray] (-2.7,0) -- (2.8,0) node[right, black, font=\large] {$c$};
+        \draw[->, thick, gray] (0,-1.9) -- (0,2.1);
+        \draw[dashed, thick, gray] (-1.8,-1.8) -- (1.8,1.8);
+        \draw[line width=2.2pt, msipblue] (-2.5,-1.5) -- (-1,0) -- (1,0) -- (2.5,1.5);
+        \draw[thick] (1,0.12) -- (1,-0.12) node[below, font=\large] {$\lambda$};
+        \draw[thick] (-1,0.12) -- (-1,-0.12) node[below, font=\large] {$-\lambda$};
+        \node[msiporange, font=\large\bfseries, fill=white, inner sep=1pt] at (0.5,0.6) {0 に};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item $|c|\le\lambda$ の係数は\key{0}
+        \item 大きい係数は\key{$\lambda$ だけ} 0 に近づける
+        \item 辞書が正規直交なら係数ごとに解ける
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \takeaway{画像の係数は\key{スパース}、雑音は全体に広がる。$\ell_1$ 正則化で雑音を消す}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{くり返して解く: ISTA}
+  \begin{center}
+  \begin{tikzpicture}[>=Stealth, box/.style={draw=msipblue, fill=msipblue!12, line width=1.4pt, rounded corners, minimum height=13mm, text width=36mm, align=center, font=\large}]
+    \node[box] (g) at (0,0) {忠実項の\\勾配で 1 歩};
+    \node[box, draw=msiporange, fill=msiporange!15] (p) at (5.6,0) {近接写像\\(ソフト閾値処理)};
+    \draw[->, line width=1.6pt] (g) -- (p);
+    \draw[->, line width=1.6pt, msipgreen] (p.south) -- ++(0,-0.7) -| (g.south) node[pos=0.25, below, font=\large\bfseries] {くり返す};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  \keyeq{\ell_1\ \text{ノルムの近接写像} = \text{ソフト閾値処理}}
+  \takeaway{一般の辞書でも使える\key{近接勾配法}。$\ell_1$ 正則化のときを \key{ISTA} と呼ぶ}
+\end{frame}
