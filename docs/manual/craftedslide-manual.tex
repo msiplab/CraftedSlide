@@ -38,7 +38,7 @@
     \item 本文（\ref{sec:intro}〜\ref{sec:play} 章）は、\textbf{PDF と台本からワールドを書き出し、受講者に配るまで}の使い方です。初めての方は順に読んでください。
     \item 付録は、設定の一覧・ワールドの中身・自動の確かめ・困ったときの説明です。
     \item ボタンの名前は \ui{このように}、MATLAB のコードやファイル名は \code{このように} 書きます。
-    \item CraftedSlide は開発中（0.3.0）です。MATLAB のコマンドで使います（アプリの画面はまだありません）。
+    \item CraftedSlide は開発中（0.3.0）です。アプリの窓（\ref{sec:app} 章）か、MATLAB のコマンドで使います。
   \end{itemize}
 \end{note}
 
@@ -66,6 +66,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \item[本物の地図を歩く] 部屋の代わりに、本物の場所（既定は新潟大学 五十嵐キャンパス）の地図の上に地点を置き、ヒントを頼りに歩いて回るワールドも作れます（\ref{sec:map} 章）。
   \item[建物の中の部屋] 地図の地点を建物の入口にして、入口の人と話すと建物の中（たとえば MSIPLab）に入れます。建物の中では、解説のスライドを広間の壁に並べて歩いて見て回り、隣のクイズの部屋へ歩いて進めます。正門から研究室までを 1 つのワールドで歩けます（\ref{sec:map} 章）。
   \item[日本語と英語] ボタン・ヒントなどワールドの中の言葉を、日本語か英語にできます（\code{cfg.language}）。PDF をいくつかつないだり、ページを選んだり、同じページを何度も使ったりもできます（\code{cfg.pdfFile}・\code{cfg.pages}）。
+  \item[アプリの窓] PDF と台本を選んで［▶ 書き出す］を押すだけで、ワールドとブラウザ版ができます。設定はすべて窓のタブにあり、MATLAB を持たない人のための単独アプリにもできます（\ref{sec:app} 章）。
   \item[MATLAB の中で下見] 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先を、Minecraft を開かずに確かめられます（\ref{sec:preview} 章）。
   \item[ブラウザ版] 同じワールドを、Minecraft なしでブラウザで遊べる 1 つの HTML ファイルにもできます。3D の中を歩き、人に話しかけ、クイズに答えて進めます（\ref{sec:html} 章）。
   \item[MATLAB とつなぐ（試作）] 遊んでいるゲームを \code{/connect} で MATLAB とつなぎ、チャットの命令で MATLAB が計算した画像をワールドの壁に描けます。ワールドだけでも遊べ（簡易版）、つなぐと実験ができます（完全版、\ref{sec:link} 章）。
@@ -73,7 +74,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
 
 \begin{warn}{まだできないこと・確かめていないこと}
   \begin{itemize}
-    \item アプリの画面（AnimatedSlide のような窓）はありません。MATLAB のコマンドで書き出します。
+    \item アプリの単独版（MATLAB なしで動く形）は、Linux で組み立てて動かしました（2026-12-22）。Windows 版はまだ組み立てていません。
     \item ミッピーの姿（独自のエンティティ）は、Windows の統合版の画面で、名札・会話の画面の顔まで確かめました（2026-12-22）。部屋に入っても会話は自動では開きません（ミッピーに話しかけて開きます）。
     \item 建物の中の広間とクイズの部屋（歩いて移る作り）、選択肢ごとの行き先、飾りの絵（2026-12-22）は、公式サーバーとプレビューで確かめましたが、ゲームの画面ではまだ見ていません（特に、部屋の南の壁の絵が裏返らずに読めるか）。
     \item Windows の統合版で、部屋・会話の画面・字幕・声・ボタンでの移動・クリアまでを確かめました（2026-12-20）。スライドの絵が「?」のブロックになる不具合を 0.1.1 で直しました（ブロックに形を指定）。直した見本のスライドの見え方は確かめ中です。Minecraft Education と、Windows 以外の端末では、まだ確かめていません。
@@ -90,7 +91,8 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \toprule
   もの & 用途 & 必須か \\
   \midrule
-  MATLAB（R2026b で確認） & アプリ本体 & 必須 \\
+  MATLAB（R2026b で確認） & アプリ本体 & 必須（単独アプリでは MATLAB Runtime） \\
+  MATLAB Compiler & 単独アプリを組み立てる（\ref{sec:app} 章） & 配る人だけ \\
   SlideCore（共通の部品。別のリポジトリ。CraftedSlide の隣のフォルダに置く） & 台本の読み込み・PDF の画像化・音声合成 & 必須 \\
   Poppler（\code{pdftoppm}・\code{pdfinfo}）か Adobe Photoshop & PDF を画像にする & どちらか必須 \\
   ffmpeg & 声を \code{.ogg} にする & 声を入れるとき \\
@@ -135,6 +137,68 @@ CraftedSlide 0.3.0 (2026-12-21) / SlideCore 1.0.0 (2026-12-06) (.../SlideCore)
 \end{Verbatim}
 
 SlideCore を探す順は、\code{CraftedSlide/SlideCore} → 隣の \code{../SlideCore} → 環境変数 \code{SLIDECORE_ROOT} です。見つからないときは「SlideCore が見つかりません」と出ます。
+
+%=============================================================
+\section{アプリで作る}\label{sec:app}
+%=============================================================
+
+窓のアプリ \code{CraftedSlideApp} で、PDF と台本からワールドを書き出します（先生の依頼、2026-12-22）。MATLAB のコマンドで書き出すのと同じ中身です（中で \code{crs.make} を呼びます）。
+
+\begin{Verbatim}
+>> crsSetup
+>> CraftedSlideApp                    % 前に使った設定で開く
+>> CraftedSlideApp("project.json")    % 設定のファイルを開く
+\end{Verbatim}
+
+\begin{center}
+  \includegraphics[width=0.85\linewidth]{app-make.png}\\[1mm]
+  {\small アプリの窓（［作る］のタブ）。見本の PDF と台本を選んで［▶ 書き出す］と［下見］を押したところ}
+\end{center}
+
+\begin{enumerate}
+  \item ［作る］のタブで、スライドの PDF を［足す…］（いくつでも。上から順につなぐ）、台本（\code{.md}）を［選ぶ…］。
+  \item ほかのタブで、ワールドの言葉・形（部屋か地図）・声などを決めます（既定のままでも書き出せます）。
+  \item ［▶ 書き出す］。書き出す先（空なら台本の隣の \code{<台本の名前>_out}）に \code{.mcworld} と、ブラウザ版の \code{.html}（\ref{sec:html} 章）ができます。下の欄に、できたファイルと注意が出ます。
+  \item ［下見］で、書き出したワールドを MATLAB の中で動かして確かめ（\ref{sec:preview} 章）、中を歩ける窓が開きます。［書き出した先を開く］でフォルダを開きます。
+\end{enumerate}
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.16\linewidth}X@{}}
+  \toprule
+  タブ & 設定 \\
+  \midrule
+  作る & スライドの PDF・台本・読みの辞書・ワールドの名前・書き出す先・ブラウザ版も書くか \\
+  ワールド & ワールドの中の言葉・形（部屋／地図）・使う PDF のページ・スライドの横のブロック数・ブロック 1 つの絵の画素・話すキャラクターの姿と名前・飾りの絵のフォルダ・部屋の間隔・1 列の部屋の数・床の高さ \\
+  地図 & 地図の真ん中（緯度・経度）・大きさ（東西・南北）・1 ブロックの長さ・地図のデータを取っておく所 \\
+  声とツール & 声を作るか・音声合成（Windows の声・Open JTalk・Kokoro・外部コマンド）と声の名前・ffmpeg・PDF を画像にする方法と pdftoppm \\
+  \bottomrule
+\end{tabularx}
+
+\medskip
+各項目の右に短い説明があります（付録 \ref{app:config} の表と同じ項目です）。
+
+\begin{description}
+  \item[設定のファイル] ［設定を保存…］で、今の設定を \code{project.json} に書きます。PDF や台本が同じフォルダの下なら相対パスで書くので、フォルダごと別の PC に写しても開けます。［設定を開く…］で読み戻します。
+  \item[前に使った設定] 窓を閉じたときと書き出したときの設定を、MATLAB の設定のフォルダ（\code{prefdir} の \code{CraftedSlide/last.json}）に残し、次に開いたときに使います。
+  \item[画面の言語] 右上の言語の切り替え（\ui{日本語}／\ui{English}）で、窓の言葉を変えます（AnimatedSlide・VoicedSlide と共通の設定）。ワールドの中の言葉は［ワールド］のタブの「ワールドの中の言葉」で、別の設定です。
+\end{description}
+
+\subsection{単独アプリ（MATLAB を持たない人へ）}\label{sec:app-standalone}
+
+MATLAB Compiler で、MATLAB なしで動くアプリとインストーラーを作れます（AnimatedSlide と同じ作り）。
+
+\begin{Verbatim}
+>> addpath tools
+>> buildApp                            % dist/app-<win64|glnxa64>/ (インストーラーも)
+>> buildApp("dist/try", Installer=false)   % 実行ファイルだけ (試すとき)
+\end{Verbatim}
+
+\begin{itemize}
+  \item \code{installer/} の \code{CraftedSlideInstaller} を受け取った人に渡します。MATLAB Runtime（無料）もネットから入ります。
+  \item 横に、見本の PDF と台本（\code{samples/}）、\code{はじめに.txt}、マニュアルの PDF（\code{docs/manual} で組版してあるとき）が入ります。
+  \item MATLAB Compiler は、動かしている OS のものだけ作れます（Windows 版は Windows で）。Linux 版は組み立てて、窓・書き出し・下見の窓まで動きました（2026-12-22）。
+  \item 窓を開かずに書き出すこともできます: \code{CraftedSlide --make project.json}（確かめや、まとめての書き出し用）。
+  \item Poppler（\code{pdftoppm}）・ffmpeg・音声合成（Open JTalk・Kokoro の Python）は、MATLAB 版と同じく、その PC に入れたものを使います。地図のワールドにはインターネットが要ります。
+\end{itemize}
 
 %=============================================================
 \section{見本を作る}\label{sec:demo}
@@ -637,7 +701,7 @@ P = crs.preview(mcworld); crs.exportHtml(P.world, "x.html");   % プレビュー
 \section{設定の一覧}\label{app:config}
 %=============================================================
 
-\code{crs.defaultConfig()} は SlideCore の共通の設定（\code{slc.defaultConfig()}）に、CraftedSlide の項目を足したものです。
+\code{crs.defaultConfig()} は SlideCore の共通の設定（\code{slc.defaultConfig()}）に、CraftedSlide の項目を足したものです。下の項目は、どれもアプリの窓のタブで変えられます（\ref{sec:app} 章）。
 
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}X@{}}
   \toprule
@@ -645,6 +709,8 @@ P = crs.preview(mcworld); crs.exportHtml(P.world, "x.html");   % プレビュー
   \midrule
   \multicolumn{3}{@{}l}{\textbf{CraftedSlide の項目}} \\
   \code{title} & \code{""} & ワールドの名前（空なら台本のファイル名） \\
+  \code{outDir} & \code{""} & 書き出す先（\code{crs.make}・アプリ。空なら台本の隣の \code{<台本の名前>_out}） \\
+  \code{html} & \code{true} & 書き出すとき（\code{crs.make}・アプリ）、ブラウザ版（\code{.html}、\ref{sec:html} 章）も書く \\
   \code{slideCols} & 8 & スライドの横のブロックの数（縦はページの縦横比から） \\
   \code{tilePixels} & 128 & ブロック 1 つの絵の画素 \\
   \code{pages} & \code{[]} & 使う PDF のページ（空なら全部）。台本のスライド $k$ は \code{pages(k)} ページ。同じページを何度使ってもよい \\
@@ -670,7 +736,9 @@ P = crs.preview(mcworld); crs.exportHtml(P.world, "x.html");   % プレビュー
   \code{pdftoppm} & \code{"pdftoppm"} & \code{pdftoppm} のパス \\
   \code{ttsEngine} & \code{"windows"} & 音声合成: \code{"windows"} / \code{"pyopenjtalk"} など（SlideCore の説明を参照） \\
   \code{voice} & Haruka & Windows の声の名前 \\
-  \code{rate} & 1.0 & 話す速さ \\
+  \code{ojtVoice} & \code{"mei"} & Open JTalk の声（\code{"mei"}・\code{"m001"}） \\
+  \code{kokoroVoice} & \code{"af\_heart"} & Kokoro の声 \\
+  \code{ttsCommand} & \code{""} & 外部コマンドの音声合成（\code{\{in\}}・\code{\{out\}} を含める） \\
   \bottomrule
 \end{tabularx}
 

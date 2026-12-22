@@ -235,6 +235,48 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyTrue(startsWith(string(D.atlas.pages{1}), "data:image/jpeg;base64,"));
         end
 
+        function appSettings(tc)
+            % アプリ: CraftedSlide の設定はすべて画面にある (設定はアプリから)。画面の文には英語の訳がある
+            S = CraftedSlideApp.Spec;
+            spec = string(S(:, [1 2 3 4 4 6]));                  % 名前・タブ・見出し・種類・(空き)・説明
+            items = strings(0, 1);                                % 選択肢 (drop) と数の組 (pair) の見出し
+            for i = find(spec(:, 4) == "drop" | spec(:, 4) == "pair")'
+                a = S{i, 5}; if spec(i, 4) == "drop", a = a{1}; else, a = [a{:}]; end
+                items = [items; reshape(string(a), [], 1)]; %#ok<AGROW>
+            end
+            items = items(~cellfun(@isempty, regexp(items, "[ぁ-んァ-ン一-龥]", "once")));
+            own = setdiff(string(fieldnames(crs.defaultConfig())), string(fieldnames(slc.defaultConfig())));
+            own = [own; "pdfFile"; "scriptFile"; "dictFile"; "outDir"; "ttsEngine"; "voice"; "ojtVoice"; "kokoroVoice"; "ttsCommand"; "converter"; "pdftoppm"];
+            tc.verifyEmpty(setdiff(own, spec(:, 1)), "画面に無い設定");
+            L = readlines(fullfile(crs.root(), "resources", "i18n_en.csv"), Encoding="UTF-8");
+            L = L(strlength(L) > 0);
+            ja = string(regexp(L(2:end), '^"((?:[^"]|"")*)",', "tokens", "once"));
+            words = [spec(:, 3); spec(spec(:, 6) ~= "", 6); items; CraftedSlideApp.Tabs(2, :)'];
+            words = words(~cellfun(@isempty, regexp(words, "[ぁ-んァ-ン一-龥]", "once")));   % 日本語の文だけ (ffmpeg などはそのまま)
+            tc.verifyEmpty(setdiff(words, ja), "英語の訳が無い文");
+        end
+
+        function appMake(tc)
+            % アプリの窓: 設定を入れて出すと同じ。［書き出す］で .mcworld と .html、設定のファイルに保存して読み戻せる
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            [cfg0] = makeDemo(Dir=tc.Dir, Speech=false);
+            c = crs.defaultConfig();
+            c.pdfFile = cfg0.pdfFile; c.scriptFile = cfg0.scriptFile; c.title = "アプリ見本"; c.outDir = fullfile(tc.Dir, "app_out");
+            c.speech = false; c.pages = [1 2 3 4]; c.tilePixels = 64; c.layout = "rooms"; c.mapSize = [300 120];
+            app = CraftedSlideApp(c); app.Remember = false; tc.addTeardown(@() delete(app.Fig));
+            g = app.getConfig();
+            for f = ["pdfFile", "scriptFile", "title", "outDir", "speech", "pages", "tilePixels", "layout", "mapSize"]
+                tc.verifyEqual(g.(f), crs.normConfig(c).(f), f);
+            end
+            out = app.make();
+            tc.verifyTrue(isfile(out.mcworld)); tc.verifyTrue(isfile(out.html));
+            tc.verifyEqual(app.Last.mcworld, out.mcworld);
+            f = fullfile(tc.Dir, "proj.json");
+            app.saveProject(f);
+            r = CraftedSlideApp.readConfig(f);
+            tc.verifyEqual(r.pages, [1 2 3 4]); tc.verifyEqual(r.title, "アプリ見本"); tc.verifyEqual(r.pdfFile, string(cfg0.pdfFile));
+        end
+
         function mapWorld(tc)
             % 地図のワールド (作り物の地図、東西に長い): 地点・柵・ヒント。ボタンを押すと柵が開き、歩いて次の地点へ行ける。
             % 最後の地点は建物の入口で、入口の NPC と話すと建物の中の部屋 (MSIPLab) に入る

@@ -27,3 +27,4 @@ samples/atip03/guide/*.out
 samples/atip03/guide/*.toc
 samples/atip03/guide/*.synctex.gz
 samples/atip03/guide/*.pdf
+dist/

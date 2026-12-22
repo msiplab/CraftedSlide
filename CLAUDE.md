@@ -24,6 +24,11 @@ crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../Slid
 +crs/World              … プレビューの本体: 書き出したワールドを読み、関数を tick ごとに真似て動かし (命令の小さな解釈器)、問題・部屋・行き先を出す
 +crs/Render             … World を描く (3D の面・向く壁の正面・上から見た図・会話の画面)
 +crs/preview            … World + Render で絵と index.html を書く。Show=true で previewWindow
+CraftedSlideApp.m       … アプリの窓。設定の項目は Spec の表 (名前・タブ・見出し・種類・説明) から作る。**設定を足すときは crs.defaultConfig・Spec・resources/i18n_en.csv・マニュアルの付録の表を同じコミットで** (テスト appSettings が、画面に無い設定と訳の無い文を見つける)。最後の設定は prefdir/CraftedSlide/last.json (テストは Remember=false)
++crs/make               … アプリの［書き出す］の本体: exportWorld + (cfg.html なら) exportHtml。cfg.outDir が空なら台本の隣の <名前>_out
++crs/normConfig         … 設定の形をそろえる (project.json・画面から)
++crs/tr                 … アプリの画面の文の訳 (resources/i18n_en.csv → slc.tr)。ワールドの中の言葉は crs.ui
+tools/buildApp          … MATLAB Compiler で単独アプリ (dist/app-<arch>/。AnimatedSlide と同じ作り)。入口は tools/crsAppMain (--make project.json で窓なし)。Linux で組み立てて動いた (run_CraftedSlide.sh <MATLAB の場所> で Runtime の代わりに MATLAB を使える)。データは crs.root が slc.deployedRoot で探す
 +crs/exportHtml         … ブラウザ版: World で動かしたワールド (ブロック・NPC・会話・関数・声) を 1 つの HTML に (resources/html/player.html に差し込む。WebGL2 を自前で、外のファイル無し)。HTML の中の小さな命令の解釈器は dialogue・playsound・title・tellraw・tp・setblock・fill・function だけ。会話のボタンに新しい命令を使うときは player.html の run() にも足す
 +crs/previewWindow      … 中を歩く窓 (WASD・T で話す・ボタンで World.exec)。様子は f.UserData とベースの crsPreview
 +crs/Link              … MATLAB との連携: WebSocket のサーバー (tcpserver、MATLAB だけ。SHA-1 も自前)。/connect でゲームがつなぐ

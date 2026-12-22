@@ -18,8 +18,18 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
 - 日本語と英語: ボタン・ヒントの言葉を `cfg.language`（`"ja"`/`"en"`）で。`cfg.pages` で PDF のページを選ぶ・使い直す
 - 試作「画像処理特論 第 3 回」: `addpath samples/atip03; makeAtip03`（英語版は `Language="en"`）。正門 → 4 つの建物（解説の広間を歩いて見て回り、隣のクイズの部屋で問題 1 問。答えごとに行き先が違い、正解かどうかは行き先で分かる。間違いなら解説を聞いて戻る）→ 工学部 A棟 MSIPLab。主な場所に MSIP Lab のアイキャッチの絵（`@art`）。クイズ集（全部の回のクイズだけのスライド）は `samples/atipquiz/makeAtipQuiz`
 - MATLAB との連携（試作）: ゲームの `/connect` で MATLAB (`crs.Link`、MATLAB だけで書いた WebSocket のサーバー) とつなぎ、チャットの命令で MATLAB が画像を処理して壁にブロックで描く（`crs.linkDemo`）。ワールドは MATLAB 無しでも遊べる（簡易版）。統合版 1.26.71 でつながった（Minecraft の設定「暗号化された WebSocket を必須にする」をオフ、Windows はループバックの許可、MATLAB は Instrument Control Toolbox が要る）。Education は未確認
+- アプリ: 窓の `CraftedSlideApp` で、PDF と台本を選んで書き出す（設定はすべてタブに。前の設定を覚える・`project.json` に保存）。MATLAB Compiler で単独アプリにもできる（`tools/buildApp`）
 - ブラウザ版: 同じワールドを、Minecraft なしでブラウザで遊べる 1 つの HTML に（`crs.exportHtml`。3D の中を歩き、人と話し、クイズに答えて進む。外のファイルを使わないので、そのまま配れる）
 - プレビュー: 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先・統合版で分かった間違い（「?」になるブロックなど）を、Minecraft を開かずに確かめる（`crs.preview`、中を歩ける窓も）
+
+## アプリ
+
+```matlab
+crsSetup
+CraftedSlideApp                    % 窓: PDF と台本を選んで［▶ 書き出す］→ .mcworld とブラウザ版の .html
+```
+
+設定はすべて窓のタブ（作る・ワールド・地図・声とツール）にあります。MATLAB を持たない人には、MATLAB Compiler で単独アプリとインストーラーを作れます（`addpath tools; buildApp`。Windows 版は Windows で）。
 
 ## 使い方（MATLAB）
 

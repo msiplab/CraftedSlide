@@ -5,6 +5,7 @@ function cfg = defaultConfig()
 
 cfg = slc.defaultConfig();
 cfg.title       = "";             % ワールドの名前 (空なら台本の名前)
+cfg.outDir      = "";             % 書き出す先 (crs.make・アプリ。空なら台本の隣の <台本の名前>_out)
 cfg.slideCols   = 8;              % スライドの横のブロックの数 (縦は画像の縦横比から)
 cfg.tilePixels  = 128;            % ブロック 1 つの絵の画素
 cfg.pages       = [];             % 使う PDF のページ (空 = 全部。[1 3 5 5] のように選ぶ・同じページを何度でも。台本のスライド k = pages(k) ページ)
@@ -22,4 +23,5 @@ cfg.mapCenter   = [37.8678 138.9393];   % 地図の真ん中の緯度・経度 (
 cfg.mapSize     = 200;            % 地図の大きさ (ブロック)。数 1 つなら正方形、[東西 南北] で長方形
 cfg.mapScale    = 2;              % 1 ブロックの m
 cfg.mapCache    = crs.geo.cacheDir();   % 地図のデータを取っておく所
+cfg.html        = true;           % 書き出すとき (crs.make・アプリ)、ブラウザ版 (.html、crs.exportHtml) も書く
 end
