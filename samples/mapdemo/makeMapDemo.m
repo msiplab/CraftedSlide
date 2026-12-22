@@ -47,8 +47,9 @@ writelines([
     "@goto slide:3"
     ""
     "# slide 5"
-    "正解です！ JPEG で使われる変換は DCT でした。ゴールです。ここが MSIPLab です。お疲れさまでした。"
+    "正解です！ JPEG で使われる変換は DCT でした。ゴールです。ここが MSIPLab です。研究室のホームページは、うしろの壁の QR コードから見られます。お疲れさまでした。"
     "@at place=""工学部　A棟"" room=""MSIPLab"" side=east"
+    "@qr msiplab url=""https://www.eng.niigata-u.ac.jp/~msiplab/"" label=""研究室のホームページへ"""
     "@hint ""工学部 A棟の東の入口です。"""], md, Encoding="UTF-8");
 cfg = crs.defaultConfig();
 cfg.pdfFile = pdf; cfg.scriptFile = md; cfg.title = "CraftedSlide地図見本";

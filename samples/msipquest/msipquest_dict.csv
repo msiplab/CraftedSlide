@@ -1,0 +1,48 @@
+from,to,lang
+MSIP Quest,エムシップ クエスト,ja
+MSIP Lab,エムシップラボ,ja
+MSIPLab,エムシップラボ,ja
+3×3,3かける3,ja
+ℓ2,エルツー,ja
+ℓ1,エルワン,ja
+ℓ0,エルゼロ,ja
+PSNR,ピーエスエヌアール,ja
+uint8(200),ユーイントエイト の 200,ja
+uint8(100),ユーイントエイト の 100,ja
+uint8,ユーイントエイト,ja
+im2double,アイエムツーダブル,ja
+imadjust,アイエムアジャスト,ja
+histeq,ヒストイーキュー,ja
+rgb2hsv,アールジービーツーエイチエスブイ,ja
+hsv2rgb,エイチエスブイツーアールジービー,ja
+imfilter,アイエムフィルター,ja
+fspecial,エフスペシャル,ja
+freqz,フリークゼット,ja
+fftshift,エフエフティーシフト,ja
+fft2,エフエフティーツー,ja
+ifft,アイエフエフティー,ja
+fft,エフエフティー,ja
+imresize,アイエムリサイズ,ja
+dct2,ディーシーティーツー,ja
+blockproc,ブロックプロック,ja
+linprog,リンプログ,ja
+deconvwnr,デコンブダブリューエヌアール,ja
+k-SVD,ケーエスブイディー,ja
+SVD,エスブイディー,ja
+DCT,ディーシーティー,ja
+DFT,ディーエフティー,ja
+DWT,ディーダブリューティー,ja
+KLT,ケーエルティー,ja
+FFT,エフエフティー,ja
+FIR,エフアイアール,ja
+IIR,アイアイアール,ja
+ISTA,イスタ,ja
+IHT,アイエイチティー,ja
+OMP,オーエムピー,ja
+JPEG,ジェイペグ,ja
+RGB,アールジービー,ja
+LL3,エルエルスリー,ja
+×,かける,ja
+H2,エイチツー,ja
+LL,エルエル,ja
+MAP,マップ,ja

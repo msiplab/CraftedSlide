@@ -76,6 +76,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \begin{itemize}
     \item アプリの単独版（MATLAB なしで動く形）は、Linux と Windows（11、Snapdragon X）で組み立てて動かしました（2026-12-22）。インストーラー（MATLAB Runtime をネットから入れる）はまだ試していません。
     \item ミッピーのブロックの体は、Windows の統合版で、正面・横・後ろの形、待つあいだの揺れ、話しかけたときの杖、会話の画面の顔を確かめました（2026-12-22）。会話の画面の顔は、ブロックの体をそのまま小さく映したもので、絵の板のときと同じ位置・大きさ（\code{portrait\_offsets}）です。うまく見えない端末では、絵の板の姿（\code{npcModel = "mippyFlat"}）に戻せます。
+    \item MSIP Quest（2026-12-22）の部屋の雰囲気（\code{@theme} のブロック）・金の博士の帽子・QR コード（スマホで読めるか）は、MATLAB のプレビューとブラウザ版で確かめましたが、ゲームの画面ではまだ見ていません。
     \item ミッピーの絵の板の姿（独自のエンティティ）は、Windows の統合版の画面で、名札・会話の画面の顔まで確かめました（2026-12-22）。部屋に入っても会話は自動では開きません（ミッピーに話しかけて開きます）。
     \item 建物の中の広間とクイズの部屋（歩いて移る作り）、選択肢ごとの行き先、飾りの絵（2026-12-22）は、公式サーバーとプレビューで確かめましたが、ゲームの画面ではまだ見ていません（特に、部屋の南の壁の絵が裏返らずに読めるか）。
     \item Windows の統合版で、部屋・会話の画面・字幕・声・ボタンでの移動・クリアまでを確かめました（2026-12-20）。スライドの絵が「?」のブロックになる不具合を 0.1.1 で直しました（ブロックに形を指定）。直した見本のスライドの見え方は確かめ中です。Minecraft Education と、Windows 以外の端末では、まだ確かめていません。
@@ -280,8 +281,40 @@ CraftedSlide へようこそ。問題に答えて、最終問題の部屋を目�
   \code{@goto slide:N when=q1.wrong} & 間違えたときの行き先（\code{@branch} が無いときに使う）。 \\
   \code{@say 一言} & セリフの後にキャラクターが言う一言（会話の画面に足す）。 \\
   \code{@art home} & このスライドの所に飾る絵（\code{cfg.artDir} の \code{home.png} か \code{home_featured.png}。既定は \code{resources/msiplab-featured} の MSIP Lab のアイキャッチ 40 枚）。横 9・縦 4 ブロックの光る絵にして、外の地点は板の上、建物の入口は門の上、部屋（建物の中の続きと部屋のワールド）は南の壁（スライドの向かい）に置きます。 \\
+  \code{@theme ocean} & 部屋の雰囲気（壁・床・天井の明かりのブロック）。地図のワールドでは建物ごと（建物のどのスライドに書いてもよい）、部屋のワールドではその部屋。名前は表 \ref{tab:themes}。書かなければ石（\code{stone}）。 \\
+  \code{@trophy} & エンディングの\textbf{金の博士の帽子}（地図のワールドの外の地点だけ）。板の上に浮かぶ金の帽子（胴 5×5・高さ 3、上に 9×9 の板、てっぺんのボタン、東へ垂れる黄色の房）で、胴の南の面に MSIP Lab のロゴ（\code{logo=} で別の絵にできる）。遠くからも見えるゴールの目印。板の上の飾りの絵（\code{@art}）とは同じ場所なので、帽子だけになります。 \\
+  \code{@qr msiplab url="https://…" label="…"} & \textbf{QR コード}と、url を開くボタン。絵は \code{resources/qr/msiplab.png}（\code{tools/makeQr} で作る。下）を、飾りの絵の場所の真ん中に 4×4 ブロックで貼ります（建物の中は、建物の最初のスライドも部屋の南の壁）。会話にボタン（既定の名前は［ホームページへ］）を足し、統合版ではチャットに url を、ブラウザ版では新しいタブでそのページを開きます。\code{@art} と同じスライドなら QR コードだけ、金の帽子の地点ではボタンだけです。 \\
   \bottomrule
 \end{tabularx}
+
+\begin{table}[h]
+  \centering\small
+  \caption{部屋の雰囲気（\code{@theme}）。ブロックはどれも統合版の公式サーバー（1.26.30.5）で置けると確かめたもの}\label{tab:themes}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    名前 & 壁 & 床 & 明かり \\
+    \midrule
+    \code{stone}（既定） & 石レンガ & なめらかな石 & シーランタン \\
+    \code{library} & 本棚 & オークの板 & グロウストーン \\
+    \code{oak}・\code{birch}・\code{darkoak} & オーク・シラカバ・ダークオークの板 & トウヒの板 ほか & 光るキノコ・カエルの明かり \\
+    \code{quartz} & クォーツ & なめらかなクォーツ & シーランタン \\
+    \code{ocean} & プリズマリン & ダークプリズマリン & シーランタン \\
+    \code{desert} & 砂岩 & なめらかな砂岩 & グロウストーン \\
+    \code{deepslate}・\code{blackstone} & 深層岩・ブラックストーンのレンガ & 磨いたもの & カエルの明かり \\
+    \code{moss}・\code{brick} & 苔むした石レンガ・レンガ & 苔・オークの板 & グロウストーン \\
+    \code{end}・\code{nether} & エンドストーンレンガ・ネザーレンガ & プルプァ・赤いネザーレンガ & カエルの明かり・光るキノコ \\
+    \code{copper}・\code{amethyst} & 銅・アメジスト & 切り込み入りの銅・方解石 & シーランタン・カエルの明かり \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{note}{QR コードの絵を作る}
+  \code{tools/makeQr("msiplab", "https://www.eng.niigata-u.ac.jp/~msiplab/")} で \code{resources/qr/msiplab.png} を作ります（誤り訂正 M、白いふち 4 マス）。Linux の \code{qrencode} を使います（MATLAB には QR コードを作る関数が無く、Windows には \code{qrencode} が無いので、作った絵をリポジトリに置いて使います。書き出すときには作りません）。研究室のホームページの QR コード（\code{msiplab}）は置いてあります（2026-12-22 に開けることを確かめました）。
+\end{note}
+
+\begin{note}{クイズの選択肢の長さ}
+  統合版の会話のボタンは幅が決まっていて、長い選択肢ははみ出します（先生の確かめ、2026-12-22）。選択肢は\textbf{全角なら 8 文字、英数字だけなら 20 文字}までにしてください。越えると、書き出すときに注意が出ます（\code{info.msgs}、アプリの記録）。長い言葉は問題の文に書き、ボタンは短い言葉にします。
+\end{note}
 
 \subsection{行き先の書き方と決まり}
 
@@ -561,6 +594,35 @@ mcworld = crs.exportWorld(cfg, "talk_out");
 
 \paragraph{クイズ集} 全部の回のクイズだけを集めたスライド（日本語版 \code{samples/atipquiz/atip-quiz-ja.pdf}、英語版 \code{atip-quiz-en.pdf}）です。\code{addpath samples/atipquiz; makeAtipQuiz} で、各回の台本（\code{samples/atipNN/atipNN-ja.md}）の \code{@quiz} 行から作ります（台本が元なので、クイズ集を手で直さない）。1 ページ目が表紙、クイズ 1 問が 1 ページ（問題と選択肢）、最後に答えの一覧です（クイズのページには「答えを選び、その行き先へ行ってみよう」）。どの問題が何ページかは \code{atip-quiz-ja.csv} に書き、各回のワールドの \code{cfg.pages} に使います。PDF にするには lualatex（luatexja・beamer）が要ります。lualatex の無い所（Windows など）では、置いてある PDF と CSV を使います。今は第 3 回の 4 問です。ほかの回は、台本ができたら同じ形で増えます。
 
+\subsection{特別な教材: MSIP Quest}\label{sec:quest}
+
+画像処理特論の第 1〜13 回を、1 つのワールドにまとめた特別な教材です（日本語版。英語版は後で）。\code{addpath samples/msipquest; makeMsipQuest} で \code{msipquest_out/MSIP Quest.mcworld} とブラウザ版の \code{.html} を作ります（声つきで約 14 分。地点 93、スライドは 14 の PDF をつなぐ）。
+
+\begin{itemize}
+  \item \textbf{道順}: 正門（MSIP Quest の表紙）から東西に歩き、13 の建物（中央図書館・農学部棟・生協・教育学部棟・理学部棟・産学連携共同研究棟・総合研究棟（生命・環境系）・災害・復興科学研究所・第 1 体育館・第 2・第 3 体育館・自然科学研究棟・総合研究棟（情報理工系）・悠久会館）を 1 回ずつ回り、最後は工学部 A棟 MSIPLab の前。
+  \item \textbf{1 回分}: 建物の入口にその回の表紙、解説の広間に要点 3 枚（ハンドアウトの 5〜20 ページから）、クイズの部屋に 1 問。答えごとに行き先が違い、正解は次の建物（着いたセリフが「正解です！」で始まる）、不正解は外の地点（答えごとに 1 つ、計 26）で解説を聞き、もとの建物のクイズの部屋へ戻ります。
+  \item \textbf{建物ごとの雰囲気}: \code{@theme} で回ごとに部屋の壁・床・明かりを変えます（第 1 回の図書館は本棚、第 7 回は海の神殿、第 13 回は果ての城など）。
+  \item \textbf{エンディング}: 第 13 回に正解すると、MSIPLab の前の広場で、MSIP Lab のロゴの入った\textbf{金の博士の帽子}（\code{@trophy}）が板の上に浮かんで待っています。最後のスライド（クリアの画面）に研究室のホームページの QR コード、会話に［研究室のホームページへ］のボタン（\code{@qr}）。
+  \item \textbf{作り}: 台本 \code{msipquest-ja.md}（93 枚）、特別なスライド（表紙・13 問のクイズ・エンディング）は \code{makeMsipQuestSlides} が台本の \code{@quiz} から作ります（lualatex）。どのスライドがどの PDF の何ページかは \code{makeMsipQuest} の \code{keyPages}（回ごとの要点のページ）で決めます。読み方は \code{msipquest_dict.csv}。
+  \item 選択肢は全角 8 文字までにしてあります（統合版のボタンの幅）。
+\end{itemize}
+
+\begin{center}
+  \includegraphics[width=0.75\linewidth]{msipquest-goal.png}\\[1mm]
+  {\small MSIP Quest のゴール（ブラウザ版）: 板の上に浮かぶ金の博士の帽子と、クリアのスライド（QR コードつき）}
+\end{center}
+
+\paragraph{研究室のホームページへ（QR コード）} 画像処理特論 03（日本語・英語）と地図の見本のゴールの MSIPLab の壁に、研究室のホームページ（\url{https://www.eng.niigata-u.ac.jp/~msiplab/}）の QR コード（\code{@qr}）を貼り、会話に［研究室のホームページへ］（英語版は ``Visit the lab website''）のボタンを足しました（先生の頼み、2026-12-22）。
+
+\begin{center}
+  \includegraphics[width=0.5\linewidth]{qr-wall.png}\\[1mm]
+  {\small MSIPLab の南の壁の QR コード（4×4 ブロック、ブラウザ版）}
+\end{center}
+
+\begin{note}{コマンドでの近道}
+  歩いて行くだけでは、行き先の広場の柵が開くまで先へ進めません（アドベンチャーモードでは柵を壊せない）。ただし、ワールドはコマンドを使える設定（\code{commandsEnabled}）なので、1 人で遊ぶと \code{/tp} や \code{/gamemode creative} でゴールへ直接行けます。先生の決定（2026-12-22）で、この近道はふさぎません（先生が見回るときの近道にもなります）。
+\end{note}
+
 \subsection{プレビューでの確かめ}
 
 プレビュー（\ref{sec:preview} 章）は、地図のワールドでは\textbf{歩いて行けるか}を確かめます。ボタンの命令を実際に動かして、どの柵が開くかを調べ、開いた後に今の地点から行き先の地点まで歩いて行けるかを、ブロックの上の道さがしで確かめます（1 段は跳んで登れる、頭の上 2 マスの空きが要る、柵は越えられない）。柵を開けなくても行けてしまうときは注意、歩いて行けないときはエラーになります。
@@ -826,6 +888,7 @@ P = crs.preview(mcworld); crs.exportHtml(P.world, "x.html");   % プレビュー
   \code{linkHandshake} & MATLAB との連携: SHA-1・WebSocket の握手の鍵（RFC 6455 の例）・フレームの読み書き \\
   \code{linkWithMockGame} & \code{crs.Link} をゲームの役（\code{tests/MockGame}）とつなぎ、出来事・命令と返事・人の位置・見本（画像を描く・PSNR）が動くこと \\
   \code{mapInnerRooms} & 建物の続き（隣の部屋は同じ高さで東へ並び入口でつながる、同じ部屋の板は横に並ぶ、柵・入口・ヒントの場面が無い、建物の中は歩いて移り、外へ出て歩く）・解説はガイドで問題はミッピー・選択肢ごとの行き先（その場で正解を出さない）・飾りの絵（板の上・南の壁、9×4 ブロック）・英語のボタンとヒント・\code{cfg.pages} \\
+  \code{mapThemeTrophyQr} & 部屋の雰囲気（\code{@theme}。無い建物は石、知らない名前は注意）・金の博士の帽子（\code{@trophy}。板の上に浮かぶ、胴にロゴ 5×3、板と間違えない）・QR コード（\code{@qr}。壁に 4×4・白黒・帽子の地点はボタンだけ・ボタンは統合版でチャットに url）・長い選択肢の注意 \\
   \code{mapWorldBlocked} & 行き先を建物で囲むと、プレビューが「歩いて行けません」のエラーにすること \\
   \code{mapWorldOnServer} & 地図のワールドを公式サーバーで開き、関数が全部読み込まれ、地形・板・NPC・入口の NPC・建物の中の部屋・柵ができ、柵が開くこと \\
   \bottomrule

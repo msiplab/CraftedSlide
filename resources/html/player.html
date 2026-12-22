@@ -403,11 +403,18 @@ function openScene(tag, npc) {
 }
 function press(b) {
   const cmds = [].concat(b.cmds ?? []);
+  const url = linkOf(cmds);                                  // QR コードのボタン (tellraw に url だけ): 新しいタブで開き、会話は開いたまま
+  if (url) { window.open(url, "_blank", "noopener"); return; }
   pending = null;
   for (const c of cmds) run(c);
   if (pending) { flushPending(); return; }
   if (cmds.every(c => /^\/?playsound\b/.test(c))) return;   // もう一度聞く: 開いたまま
   closeDlg(false);
+}
+function linkOf(cmds) {
+  if (cmds.length !== 1 || !/^\/?tellraw\b/.test(cmds[0])) return "";
+  try { const j = JSON.parse(cmds[0].slice(cmds[0].indexOf("{"))); const t = [].concat(j.rawtext).map(r => r.text ?? "").join("").trim();
+        return /^https?:\/\/\S+$/.test(t) ? t : ""; } catch (e) { return ""; }
 }
 function flushPending() { if (pending) { const p = pending; pending = null; openScene(p.tag, p.npc); } }
 function closeDlg(stopVoice = true) { dlgOpen = false; $("#dlg").style.display = "none"; if (stopVoice) stopSound(); }

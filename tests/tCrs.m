@@ -413,6 +413,53 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyTrue(startsWith(h, "Next: Bldg A, Lab. Go "), h);
         end
 
+        function mapThemeTrophyQr(tc)
+            % 部屋の雰囲気 (@theme)・金の博士の帽子 (@trophy)・QR コード (@qr)・長い選択肢の注意 (MSIP Quest で使うもの)
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(false));      % 5 ページの PDF を作るため
+            md = fullfile(tc.Dir, "quest.md"); url = "https://www.eng.niigata-u.ac.jp/~msiplab/";
+            writelines(["# slide 1", "ようこそ。", "@at place=""新大中門"" name=""正門""", "", ...
+                "# slide 2", "図書館。", "@at place=""中央図書館"" name=""図書館"" room=""広間""", "@theme ocean", ...
+                "@quiz id=q1 q=""どれ？"" choices=""カーネルとの局所的な内積|いいえ"" answer=1", "", ...
+                "# slide 3", "研究室。", "@at place=""工学部　A棟"" name=""A棟"" room=""Lab""", "@qr msiplab url=""" + url + """", "", ...
+                "# slide 4", "金の帽子。", "@at place=""教育学部棟"" name=""ゴール""", "@trophy", "@qr msiplab url=""" + url + """ label=""ホームページ"""], ...
+                md, Encoding="UTF-8");
+            cfg = crs.defaultConfig();
+            cfg.pdfFile = fullfile(tc.Dir, "mapdemo.pdf"); cfg.scriptFile = md; cfg.title = "quest";
+            cfg.layout = "map"; cfg.mapSize = [200 80]; cfg.speech = false; cfg.pages = [1 2 3 4];
+            [mcworld, info] = crs.exportWorld(cfg, fullfile(tc.Dir, "quest_out"), MapData=synthMap(false));
+            tc.verifyTrue(any(contains(info.msgs, "選択肢「カーネルとの局所的な内積」が長く")), "長い選択肢に注意 (全角 8 文字まで)");
+            tc.verifyFalse(any(contains(info.msgs, "「いいえ」")));
+            G = info.map;
+            tc.verifyTrue(any(contains(G.plaza, "prismarine hollow")) && any(endsWith(G.plaza, "dark_prismarine")), "建物の部屋の壁・床が @theme ocean");
+            tc.verifyTrue(any(endsWith(G.plaza, "stone_bricks hollow")), "@theme の無い建物は既定の石");
+            t = G.nodes(4).trophy; b4 = G.nodes(4).board;
+            tc.verifyEqual(t.topLeft(2) - 2, b4(5) + 3, "帽子は板の上に浮かぶ (板の上に 1 段あける)");
+            tc.verifyTrue(any(contains(G.plaza, "gold_block")) && any(contains(G.plaza, "yellow_wool")), "金の帽子と房");
+            build = readlines(fullfile(info.worldDir, "behavior_packs", "crs_bp", "functions", "crs", "build.mcfunction"));
+            tc.verifyEqual(nnz(contains(build, "crs:t4_")), 15, "帽子の胴の南の面にロゴ (5×3)");
+            tc.verifyEqual(nnz(contains(build, "crs:q3_")), 16, "研究室の壁に QR コード (4×4)");
+            tc.verifyEqual(nnz(contains(build, "crs:q4_")), 0, "帽子の地点は QR コードを貼らない (ボタンだけ)");
+            q = imread(fullfile(info.worldDir, "resource_packs", "crs_rp", "textures", "blocks", "crs_q3_1_1.png"));
+            tc.verifyEqual(q(1, 1, :), uint8(cat(3, 255, 255, 255)), "QR コードの左上は白いふち (1 ビットの絵も白黒のまま)");
+            tc.verifyEqual(q(62, 62, :), uint8(cat(3, 0, 0, 0)), "ふちの内側は黒 (位置合わせの印の外枠)");
+            tc.verifyTrue(isfile(fullfile(info.worldDir, "resource_packs", "crs_rp", "textures", "blocks", "crs_t4_3_5.png")));
+            d = jsondecode(fileread(fullfile(info.worldDir, "behavior_packs", "crs_bp", "dialogue", "crs.diag.json")));
+            sc = d.minecraft_npc_dialogue.scenes; tags = string({sc.scene_tag});
+            b = sc(tags == "crs_s4").buttons; nm = arrayfun(@(x) string(x.name.rawtext.text), b);
+            tc.verifyTrue(any(nm == "ホームページ"), "QR コードのボタン (label)");
+            c = string(b(nm == "ホームページ").commands);
+            tc.verifyTrue(startsWith(c, "/tellraw @initiator") && contains(c, url), "統合版はチャットに url");
+            b3 = sc(tags == "crs_s3").buttons; tc.verifyTrue(any(arrayfun(@(x) string(x.name.rawtext.text), b3) == "ホームページへ"), "既定の名前");
+            P = crs.preview(mcworld);
+            tc.verifyTrue(P.ok, strjoin(P.issues.Message(P.issues.Level == "エラー"), newline));
+            tc.verifyTrue(all(isfinite(P.world.Rooms(4).board)), "帽子のロゴを板と間違えない");
+            tc.verifyEqual(P.world.Rooms(4).board([3 6]), b4([3 6]));
+            % 知らない雰囲気の名前は注意
+            [~, T] = crs.readScript(md, 4); T.pos{T.kind == "theme"} = "nosuch"; R = crs.routes(T, 4);
+            tc.verifyTrue(any(contains(R(2).msgs, "@theme の「nosuch」はありません")));
+        end
+
         function linkHandshake(tc)
             % MATLAB との連携 (crs.Link): SHA-1・WebSocket の握手の鍵 (RFC 6455 の例)・フレームの読み書き
             hex = @(d) lower(strjoin(string(dec2hex(d, 2))', ""));

@@ -17,6 +17,7 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
 - 話すキャラクターは AnimatedSlide のミッピー（独自のエンティティ `crs:mippy`）。Minecraft のキャラクターのようなブロックの体（からだはロゴの立方体、顔は M・S・I・P）で、相手を見て、話しかけると杖を振る。最初・問題・最後のスライドに立ち、ほかの解説にはガイド（標準の NPC）。`cfg.npcModel="npc"` でどれも標準の NPC
 - 日本語と英語: ボタン・ヒントの言葉を `cfg.language`（`"ja"`/`"en"`）で。`cfg.pages` で PDF のページを選ぶ・使い直す
 - 試作「画像処理特論 第 3 回」: `addpath samples/atip03; makeAtip03`（英語版は `Language="en"`）。正門 → 4 つの建物（解説の広間を歩いて見て回り、隣のクイズの部屋で問題 1 問。答えごとに行き先が違い、正解かどうかは行き先で分かる。間違いなら解説を聞いて戻る）→ 工学部 A棟 MSIPLab。主な場所に MSIP Lab のアイキャッチの絵（`@art`）。クイズ集（全部の回のクイズだけのスライド）は `samples/atipquiz/makeAtipQuiz`
+- 特別な教材「MSIP Quest」: `addpath samples/msipquest; makeMsipQuest`。画像処理特論の第 1〜13 回を 1 つのワールドに（13 の建物をめぐり、回ごとに部屋の雰囲気が変わる。ゴールは MSIP Lab のロゴの入った金の博士の帽子）
 - MATLAB との連携（試作）: ゲームの `/connect` で MATLAB (`crs.Link`、MATLAB だけで書いた WebSocket のサーバー) とつなぎ、チャットの命令で MATLAB が画像を処理して壁にブロックで描く（`crs.linkDemo`）。ワールドは MATLAB 無しでも遊べる（簡易版）。統合版 1.26.71 でつながった（Minecraft の設定「暗号化された WebSocket を必須にする」をオフ、Windows はループバックの許可、MATLAB は Instrument Control Toolbox が要る）。Education は未確認
 - アプリ: 窓の `CraftedSlideApp` で、PDF と台本を選んで書き出す（設定はすべてタブに。前の設定を覚える・`project.json` に保存）。MATLAB Compiler で単独アプリにもできる（`tools/buildApp`）
 - ブラウザ版: 同じワールドを、Minecraft なしでブラウザで遊べる 1 つの HTML に（`crs.exportHtml`。3D の中を歩き、人と話し、クイズに答えて進む。外のファイルを使わないので、そのまま配れる）

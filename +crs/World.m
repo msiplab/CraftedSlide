@@ -76,7 +76,13 @@ classdef World < handle
             "toggledownfall" "tp" "transfer" "w" "wb" "weather" "worldbuilder" "wsserver" "xp"]
         % 統合版の公式サーバー (1.26.30.5) で置けると確かめた標準のブロック。これに無いブロックは「注意」
         KnownBlocks = ["air", "stone_bricks", "smooth_stone", "sea_lantern", "stone", "dirt", "grass_block", "grass_path", ...
-            "gray_concrete", "white_concrete", "light_gray_concrete", "water", "oak_fence", "barrier", "gold_block"]
+            "gray_concrete", "white_concrete", "light_gray_concrete", "water", "oak_fence", "barrier", "gold_block", ...
+            "bookshelf", "oak_planks", "spruce_planks", "birch_planks", "dark_oak_planks", "quartz_block", "smooth_quartz", ...
+            "prismarine", "dark_prismarine", "sandstone", "smooth_sandstone", "deepslate_bricks", "polished_deepslate", ...
+            "polished_blackstone_bricks", "polished_blackstone", "mossy_stone_bricks", "moss_block", "brick_block", ...
+            "end_bricks", "purpur_block", "copper_block", "cut_copper", "amethyst_block", "calcite", "nether_brick", ...
+            "red_nether_brick", "glowstone", "shroomlight", "ochre_froglight", "verdant_froglight", "pearlescent_froglight", ...
+            "yellow_wool"]   % 部屋の雰囲気 (crs.themes) と金の帽子 (@trophy) のブロックも (2026-12-22 に公式サーバーで確かめた)
         % 統合版に無いと分かったブロック (Java 版の名前など) → 正しい名前
         WrongBlocks = dictionary("dirt_path", "grass_path")
         % 真似ずに飛ばしてよい命令 (見た目・行き先に関わらない)
@@ -905,7 +911,7 @@ classdef World < handle
                         if ~isempty(opened)
                             [x, y, z] = ind2sub(size(base), opened);
                             c = mean([x y z], 1) + obj.Origin - 1;
-                            d = arrayfun(@(n) norm(n.pos([1 3]) - c([1 3])), obj.Npcs);
+                            d = arrayfun(@(n) norm(n.pos([1 3]) - c([1 3])) + 1000 * (abs(n.pos(2) - c(2)) > 8), obj.Npcs);   % 柵と同じ高さの NPC (地下の部屋の NPC は真下にいても違う)
                             [~, to] = min(d); if obj.NpcRoom(to) > 0, to = obj.NpcRoom(to); end
                             parts(end+1) = sprintf("柵を開ける → 地点 %d", to); %#ok<AGROW>
                         end
@@ -971,7 +977,7 @@ classdef World < handle
         function [pose, board] = boardPose(obj, k)
             % 地点 k のスライドの板 (NPC の近くの独自のブロック) と、板を正面から見る立つ所
             n = obj.Npcs(obj.Rooms(k).npc); pose = struct(pos=n.pos + [0 0 2], look=[NaN NaN NaN]); board = NaN(1, 6);
-            cust = find(contains(obj.Palette, ":") & ~startsWith(obj.Palette, ["minecraft:", "crs:a"]));   % 飾りの絵 (crs:a…) は板でない
+            cust = find(contains(obj.Palette, ":") & ~startsWith(obj.Palette, ["minecraft:", "crs:a", "crs:t", "crs:q"]));   % 飾りの絵 (crs:a…)・金の帽子のロゴ (crs:t…)・QR コード (crs:q…) は板でない
             lo = max(floor(n.pos) - [12 4 12] - obj.Origin + 1, 1); hi = min(floor(n.pos) + [12 16 12] - obj.Origin + 1, size(obj.Grid, 1:3));
             sub = obj.Grid(lo(1):hi(1), lo(2):hi(2), lo(3):hi(3));
             [x, y, z] = ind2sub(size(sub), find(ismember(sub, cust)));
@@ -1215,6 +1221,34 @@ classdef World < handle
                 case "water", base = [55 95 200];
                 case "oak_fence", base = [162 131 79]; pat(:, [1:5 12:16]) = 60;
                 case "sand", base = [219 207 163];
+                % 部屋の雰囲気 (crs.themes) のブロック
+                case "spruce_planks", base = [114 84 48]; pat([4 8 12 16], :) = -25;
+                case "birch_planks", base = [196 179 123]; pat([4 8 12 16], :) = -20;
+                case "dark_oak_planks", base = [66 43 20]; pat([4 8 12 16], :) = -15;
+                case "smooth_quartz", base = [236 230 223];
+                case "prismarine", base = [99 156 151]; pat(rand(n) > 0.8) = 25;
+                case "dark_prismarine", base = [51 91 75]; pat([1 8 16], :) = -15; pat(:, [1 8 16]) = -15;
+                case "sandstone", base = [216 203 155]; pat([4 12], :) = -15;
+                case "smooth_sandstone", base = [223 214 170];
+                case {"deepslate_bricks", "polished_blackstone_bricks", "mossy_stone_bricks", "end_bricks", "nether_brick", "red_nether_brick", "brick_block"}
+                    base = dictionary(["deepslate_bricks", "polished_blackstone_bricks", "mossy_stone_bricks", "end_bricks", ...
+                        "nether_brick", "red_nether_brick", "brick_block"], {[70 70 72], [48 43 52], [115 121 105], [218 224 162], ...
+                        [44 22 26], [69 7 9], [150 97 83]}); base = base{name};
+                    pat([4 8 12 16], :) = -30; pat([1:3 9:11], 8) = -30; pat([5:7 13:15], 16) = -30;
+                    if name == "mossy_stone_bricks", pat(rand(n) > 0.75) = 25; end
+                case "polished_deepslate", base = [72 72 73]; pat([1 n], :) = -15; pat(:, [1 n]) = -15;
+                case "polished_blackstone", base = [53 48 56]; pat([1 n], :) = -10; pat(:, [1 n]) = -10;
+                case "moss_block", base = [89 109 45]; pat(rand(n) > 0.7) = 20;
+                case "purpur_block", base = [169 125 169]; pat([1 n], :) = -20; pat(:, [1 n]) = -20;
+                case "copper_block", base = [192 107 79]; pat(rand(n) > 0.85) = 30;
+                case "cut_copper", base = [191 106 80]; pat([1 8 9 16], :) = -25; pat(:, [1 8 9 16]) = -25;
+                case "amethyst_block", base = [133 97 191]; pat(rand(n) > 0.8) = 35;
+                case "calcite", base = [223 224 220];
+                case "shroomlight", base = [240 146 70]; pat(rand(n) > 0.8) = 25;
+                case "ochre_froglight", base = [251 245 207]; pat([1 n], :) = -40; pat(:, [1 n]) = -40;
+                case "verdant_froglight", base = [229 244 228]; pat([1 n], :) = -40; pat(:, [1 n]) = -40;
+                case "pearlescent_froglight", base = [245 240 239]; pat([1 n], :) = -35; pat(:, [1 n]) = -35;
+                case "yellow_wool", base = [248 197 39];
                 otherwise, base = [190 120 190];        % 知らないブロック (薄い紫)
             end
             noise = randn(n) * 6;

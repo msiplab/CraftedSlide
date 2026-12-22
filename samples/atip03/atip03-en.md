@@ -25,7 +25,7 @@ Moving averages and moving differences repeat the same computation at every pixe
 # slide 6
 Welcome to the quiz room. Here is a quiz: what does a moving average repeat at every pixel? Each answer gives you a hint to a different place. Go there to find out whether you were right.
 @at room="Quiz room"
-@quiz id=q1 q="What does a moving average repeat at every pixel?" choices="Inner product with the kernel|Sorting the values|Taking the maximum" answer=1
+@quiz id=q1 q="What does a moving average repeat at every pixel?" choices="Kernel inner product|Sorting the values|Taking the maximum" answer=1
 @branch on=q1 c1=slide:9 c2=slide:7 c3=slide:8
 @art asl
 
@@ -166,6 +166,6 @@ Correct! Filling periodically with values from the opposite side is circular pad
 @art home
 
 # slide 32
-Finally, the exercise. Read moon.tif, find its ℓ1 norm, compute the Prewitt differences and the magnitude and direction of the gradient, and show them in colour. Well done! You have cleared lecture 3.
+Finally, the exercise. Read moon.tif, find its ℓ1 norm, compute the Prewitt differences and the magnitude and direction of the gradient, and show them in colour. Well done! You have cleared lecture 3. You can visit our lab's website from the QR code on the wall behind you.
 @at room="MSIPLab"
-@art home
+@qr msiplab url="https://www.eng.niigata-u.ac.jp/~msiplab/" label="Visit the lab website"

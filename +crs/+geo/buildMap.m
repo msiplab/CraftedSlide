@@ -30,7 +30,7 @@ Dr = 11; Hr = rows + 4;                                 % 建物の中の部屋�
 % --- 地点の場所 ---
 free = bid == 0;
 [I, J] = ndgrid(1:nx, 1:nz);
-nodes = struct("name", {}, "c", {}, "g", {}, "spawn", {}, "look", {}, "npc", {}, "fenced", {}, "ring", {}, "board", {}, "room", {}, "door", {}, "base", {}, "art", {});
+nodes = struct("name", {}, "c", {}, "g", {}, "spawn", {}, "look", {}, "npc", {}, "fenced", {}, "ring", {}, "board", {}, "room", {}, "door", {}, "base", {}, "art", {}, "trophy", {}, "slot", {});
 taken = zeros(0, 2);
 isBldg = false(1, n);                                   % 建物の中の部屋 (最初の部屋と続きの部屋)
 for k = 1:n
@@ -114,6 +114,11 @@ for k = 1:n
         nodes(k).board = [bx1, g + 2, bz, bx2, g + rows + 1, bz];
         nodes(k).npc = [x - 5, g + 1, z - 2];                      % 板の左前 (人の正面を塞がない。広場の柵は ±6)
         nodes(k).art = artAt(R(k).art, [x - 4, g + rows + 6, bz], [1 0]);   % 飾りの絵: 板の上 (南を向く)
+        nodes(k).slot = struct(topLeft=[x - 4, g + rows + 6, bz], right=[1 0]);   % 飾りの絵の場所 (QR コードもここ)
+        if ~isempty(R(k).trophy)                                     % エンディングの金の博士の帽子: 板の上に浮かべる
+            [cmds, nodes(k).trophy] = trophyAt(R(k).trophy, x, g + rows + 4, bz + 2);
+            plaza = [plaza; cmds]; nodes(k).art = []; nodes(k).slot = [];   %#ok<AGROW> 飾りの絵と同じ場所なので、帽子だけ
+        end
         nodes(k).spawn = [x, g + 1, z + 3];
         nodes(k).look = [x, g + 2 + floor(rows / 2), bz];
     else
@@ -127,6 +132,7 @@ for k = 1:n
         nodes(k).door = struct(npc=[x + v(1), g + 1, z + v(2)], spawn=[x - 3 * v(1), g + 1, z - 3 * v(2)], look=[x + v(1), g + 2, z + v(2)]);
         rt = [-v(2), v(1)]; gc = [x z] + v * (half - 1);             % 飾りの絵: 門の上 (建物へ向かう人の正面)
         nodes(k).art = artAt(R(k).art, [gc(1) - 4 * rt(1), g + 9, gc(2) - 4 * rt(2)], rt);
+        nodes(k).slot = struct(topLeft=[gc(1) - 4 * rt(1), g + 9, gc(2) - 4 * rt(2)], right=rt);
     end
     nodes(k).fenced = k ~= 1 && target(k);
     [rx, rz] = find(max(abs(I - c(1)), abs(J - c(2))) == half);
@@ -157,11 +163,13 @@ for b = find([nodes.base] == 1:n & strlength([nodes.room]) > 0)
     y0 = roomY - step * j; yMin = min(yMin, y0);
     if y0 < -60, error("crs:map", "建物の部屋を置く深さが足りません (y %d)。建物を減らすか、地図を小さくしてください", y0); end
     xa = x0; doors = strings(0, 1);
+    th = [R(ks).theme]; th = th(strlength(th) > 0);       % 部屋の雰囲気 (@theme): 建物のどれかのスライドに書いたもの
+    if isempty(th), th = crs.themes("stone"); else, th = crs.themes(th(1)); end
     for r = 1:numel(names)
         W = Ws(r);
-        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks hollow", xa, y0, z0, xa + W + 1, y0 + Hr + 1, z0 + Dr + 1); %#ok<AGROW>
-        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d smooth_stone", xa + 1, y0, z0 + 1, xa + W, y0, z0 + Dr); %#ok<AGROW>
-        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d sea_lantern", xa + 2, y0 + Hr + 1, z0 + 2, xa + W - 1, y0 + Hr + 1, z0 + 2); %#ok<AGROW>
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d %s hollow", xa, y0, z0, xa + W + 1, y0 + Hr + 1, z0 + Dr + 1, th.wall); %#ok<AGROW>
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d %s", xa + 1, y0, z0 + 1, xa + W, y0, z0 + Dr, th.floor); %#ok<AGROW>
+        plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d %s", xa + 2, y0 + Hr + 1, z0 + 2, xa + W - 1, y0 + Hr + 1, z0 + 2, th.light); %#ok<AGROW>
         kr = ks([nodes(ks).room] == names(r));
         for i = 1:numel(kr)
             bx1 = xa + 3 + (i - 1) * (cols + 4); k = kr(i);
@@ -172,6 +180,7 @@ for b = find([nodes.base] == 1:n & strlength([nodes.room]) > 0)
             if k ~= b                                   % 飾りの絵: 南の壁 (この板の向かい。建物の最初のスライドの絵は門の上)
                 nodes(k).art = artAt(R(k).art, [bx1 + floor(cols / 2) + 4, y0 + 6, z0 + Dr + 1], [-1 0]);
             end
+            nodes(k).slot = struct(topLeft=[bx1 + floor(cols / 2) + 4, y0 + 6, z0 + Dr + 1], right=[-1 0]);   % QR コードは建物の最初のスライドも部屋の南の壁
         end
         if r < numel(names)                             % 次の部屋への入口 (東の壁の南寄り、幅 2・高さ 3)
             doors(end+1, 1) = sprintf("fill %d %d %d %d %d %d air", xa + W + 1, y0 + 1, z0 + Dr - 2, xa + W + 1, y0 + 3, z0 + Dr - 1); %#ok<AGROW>
@@ -201,6 +210,7 @@ for b = 1:numel(M.bTop)
     top = max(top, h);
 end
 top = max([top, [nodes.g] + rows + 4]);
+for k = find(~arrayfun(@(nd) isempty(nd.trophy), nodes)), top = max(top, nodes(k).g + rows + 10); end   % 金の帽子の上まで
 % 地図の端: 見えない壁 (barrier)
 T = [T; boxes(-1, lo, -1, -1, top + 4, nz, "barrier"); boxes(nx, lo, -1, nx, top + 4, nz, "barrier"); ...
     boxes(0, lo, -1, nx - 1, top + 4, -1, "barrier"); boxes(0, lo, nz, nx - 1, top + 4, nz, "barrier")];
@@ -212,6 +222,19 @@ for z0 = -16:per * 16:nz                                % チャンクの境目�
 end
 if size(areas, 1) > 9, error("crs:map", "地図が広すぎます (ticking area が %d 個。10 個まで)", size(areas, 1)); end
 G = struct(nodes=nodes, terrain=T, plaza=plaza, open={open}, areas=areas, top=top, ground=ground, surf=surf);
+end
+
+function [c, t] = trophyAt(tr, x, yb, zc)
+% エンディングの金の博士の帽子 (@trophy): 帽子の胴 (5×5、高さ 3) の上に 9×9 の板、てっぺんにボタン、房 (黄色の羊毛) は東へ垂らす。
+% 胴の南の面 (5×3) にロゴの絵 (exportWorld がタイルにして置く)。yb = 胴の下の y、zc = 帽子の真ん中の z
+c = [sprintf("fill %d %d %d %d %d %d air", x - 5, yb, zc - 4, x + 5, yb + 5, zc + 4)
+    sprintf("fill %d %d %d %d %d %d gold_block", x - 2, yb, zc - 2, x + 2, yb + 2, zc + 2)
+    sprintf("fill %d %d %d %d %d %d gold_block", x - 4, yb + 3, zc - 4, x + 4, yb + 3, zc + 4)
+    sprintf("setblock %d %d %d glowstone", x, yb + 4, zc)
+    sprintf("fill %d %d %d %d %d %d yellow_wool", x + 1, yb + 4, zc, x + 5, yb + 4, zc)
+    sprintf("fill %d %d %d %d %d %d yellow_wool", x + 5, yb + 1, zc, x + 5, yb + 3, zc)
+    sprintf("setblock %d %d %d gold_block", x + 5, yb, zc)];
+t = struct(logo=tr.logo, topLeft=[x - 2, yb + 2, zc + 2], right=[1 0], w=5, h=3);
 end
 
 function a = artAt(name, topLeft, right)

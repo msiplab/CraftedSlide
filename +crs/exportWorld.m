@@ -138,6 +138,10 @@ artDir = string(getf(cfg, "artDir", "")); if strlength(artDir) == 0, artDir = fu
 artCmds = strings(1, 0); aw = 9; ah = 4;
 for k = 1:n
     if strlength(R(k).art) == 0, continue; end
+    if ~isempty(R(k).qr)
+        msgs(end+1) = sprintf("スライド %d: @art と @qr は同じ場所なので、QR コードだけを貼ります", k); %#ok<AGROW>
+        continue
+    end
     if layout == "map"
         a = G.nodes(k).art;
     else
@@ -162,6 +166,64 @@ for k = 1:n
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
             names_(end+1) = sprintf("tile.crs:%s.name=%s", bid, a.name); %#ok<AGROW>
             q = a.topLeft + [a.right(1), 0, a.right(2)] * (c - 1) - [0, r - 1, 0];
+            artCmds(end+1) = sprintf("setblock %d %d %d crs:%s", q, bid); %#ok<AGROW>
+        end
+    end
+end
+% --- QR コード (@qr): 飾りの絵の場所の真ん中に 4×4 ブロック (白いふち付きの絵を、点をぼかさず大きく) ---
+for k = 1:n
+    if isempty(R(k).qr), continue; end
+    if layout == "map"
+        sl = G.nodes(k).slot;
+    else
+        r = rooms(k); sl = struct(topLeft=[r.x0 + 1 + floor(W / 2) + 4, r.y0 + 6, r.z0 + D + 1], right=[-1 0]);
+    end
+    if isempty(sl), continue; end                       % 金の博士の帽子の地点: 板の上は帽子なので、ボタンだけ (QR コードはスライドに入れる)
+    f = R(k).qr.name; if ~isfile(f), f = fullfile(crs.root(), "resources", "qr", f + ".png"); end
+    if ~isfile(f), error("crs:qr", "スライド %d: QR コードの絵がありません: %s (tools/makeQr で作る)", k, f); end
+    qn = 4; [img, map] = imread(f);
+    if ~isempty(map), img = ind2rgb(img, map); end
+    img = im2uint8(img);                                % qrencode の絵は 1 ビット (logical で読まれる)
+    if size(img, 3) == 1, img = repmat(img, 1, 1, 3); end
+    img = imresize(img, [qn * px, qn * px], "nearest");
+    tl = sl.topLeft + [sl.right(1), 0, sl.right(2)] * 2.5;   % 横 9 の場所の真ん中に横 4
+    for r = 1:qn
+        for c = 1:qn
+            bid = sprintf("q%d_%d_%d", k, r, c); tn = "crs_" + bid;
+            imwrite(img((r - 1) * px + (1:px), (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
+            tex.(tn) = struct(textures="textures/blocks/" + tn);
+            comp = struct(mc_geom="minecraft:geometry.full_block", ...
+                mc_material=struct(x_=struct(texture=tn, render_method="opaque")), mc_light=15, mc_destruct=false);
+            writeJson(fullfile(bp, "blocks", bid + ".json"), struct(format_version="1.21.40", mc_block=struct( ...
+                description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
+            names_(end+1) = sprintf("tile.crs:%s.name=QR", bid); %#ok<AGROW>
+            q = round(tl + [sl.right(1), 0, sl.right(2)] * (c - 1) - [0, r - 1, 0]);
+            artCmds(end+1) = sprintf("setblock %d %d %d crs:%s", q, bid); %#ok<AGROW>
+        end
+    end
+end
+% --- エンディングの金の博士の帽子 (@trophy、地図のワールドだけ): 胴の南の面にロゴ (金の地に、縦横比のまま) ---
+for k = 1:n
+    if isempty(R(k).trophy), continue; end
+    if layout ~= "map" || isempty(G.nodes(k).trophy)
+        msgs(end+1) = sprintf("スライド %d: @trophy (金の博士の帽子) は地図のワールドの外の地点だけです", k); %#ok<AGROW>
+        continue
+    end
+    t = G.nodes(k).trophy;
+    f = t.logo; if strlength(f) == 0, f = fullfile(crs.root(), "resources", "logomsiplab.png"); end
+    if ~isfile(f), error("crs:trophy", "スライド %d: 帽子のロゴの絵がありません: %s", k, f); end
+    img = trophyImage(f, t.w * px, t.h * px);
+    for r = 1:t.h
+        for c = 1:t.w
+            bid = sprintf("t%d_%d_%d", k, r, c); tn = "crs_" + bid;
+            imwrite(img((r - 1) * px + (1:px), (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
+            tex.(tn) = struct(textures="textures/blocks/" + tn);
+            comp = struct(mc_geom="minecraft:geometry.full_block", ...
+                mc_material=struct(x_=struct(texture=tn, render_method="opaque")), mc_light=15, mc_destruct=false);
+            writeJson(fullfile(bp, "blocks", bid + ".json"), struct(format_version="1.21.40", mc_block=struct( ...
+                description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
+            names_(end+1) = sprintf("tile.crs:%s.name=MSIP Lab", bid); %#ok<AGROW>
+            q = t.topLeft + [t.right(1), 0, t.right(2)] * (c - 1) - [0, r - 1, 0];
             artCmds(end+1) = sprintf("setblock %d %d %d crs:%s", q, bid); %#ok<AGROW>
         end
     end
@@ -216,6 +278,7 @@ for k = 1:n * (layout ~= "map")
         btn{end+1} = button(L_("restart"), tp(1));
     end
     if hasVoice(k), btn{end+1} = button(L_("again"), open); end
+    btn = [btn, qrButton(R(k), L_)]; %#ok<AGROW>
     scenes{end+1} = scene(sprintf("crs_s%d", k), names(k), body, [open, wave{k}], btn); %#ok<AGROW>
     q = R(k).quiz;
     if isempty(q), continue; end
@@ -248,9 +311,10 @@ b = ["scoreboard players set built crs 1", "gamerule domobspawning false", "game
     "difficulty peaceful", "effect @a saturation 1000000 255 true"];   % 空腹で困らないよう (ピースフル + 満腹)
 for k = 1:n
     r = rooms(k); x0 = r.x0; y0 = r.y0; z0 = r.z0;
-    b(end+1) = sprintf("fill %d %d %d %d %d %d stone_bricks hollow", x0, y0, z0, x0 + W + 1, y0 + H + 1, z0 + D + 1); %#ok<AGROW>
-    b(end+1) = sprintf("fill %d %d %d %d %d %d smooth_stone", x0 + 1, y0, z0 + 1, x0 + W, y0, z0 + D); %#ok<AGROW>
-    b(end+1) = sprintf("fill %d %d %d %d %d %d sea_lantern", x0 + 2, y0 + H + 1, z0 + 2, x0 + W - 1, y0 + H + 1, z0 + 2); %#ok<AGROW>
+    th = "stone"; if strlength(R(k).theme) > 0, th = R(k).theme; end, th = crs.themes(th);   % 部屋の雰囲気 (@theme)
+    b(end+1) = sprintf("fill %d %d %d %d %d %d %s hollow", x0, y0, z0, x0 + W + 1, y0 + H + 1, z0 + D + 1, th.wall); %#ok<AGROW>
+    b(end+1) = sprintf("fill %d %d %d %d %d %d %s", x0 + 1, y0, z0 + 1, x0 + W, y0, z0 + D, th.floor); %#ok<AGROW>
+    b(end+1) = sprintf("fill %d %d %d %d %d %d %s", x0 + 2, y0 + H + 1, z0 + 2, x0 + W - 1, y0 + H + 1, z0 + 2, th.light); %#ok<AGROW>
     for rr = 1:rows
         for cc = 1:cols
             b(end+1) = sprintf("setblock %d %d %d crs:s%d_%d_%d", x0 + 2 + cc, y0 + rows - rr + 2, z0, k, rr, cc); %#ok<AGROW>
@@ -310,6 +374,7 @@ for k = 1:n
         btn{end+1} = button(L_("toFirst"), {sprintf("/tp @initiator %d %d %d facing %d %d %d", G.nodes(1).spawn, G.nodes(1).look)}); %#ok<AGROW>
     end
     if hasVoice(k), btn{end+1} = button(L_("again"), open); end %#ok<AGROW>
+    btn = [btn, qrButton(R(k), L_)]; %#ok<AGROW>
     if k == 1                                           % 地図の出典の画面 (最初の話のボタンから)
         btn{end+1} = button(L_("credits"), {"/dialogue open @e[tag=crs_npc1] @initiator crs_src"}); %#ok<AGROW>
         scenes{end+1} = scene("crs_src", names(1), strjoin(Mp.attribution, newline), {}, ...
@@ -482,6 +547,22 @@ if ent == "npc", c = sprintf("summon npc %d %d %d", p); return; end
 c = sprintf("summon %s %d %d %d 0 0 minecraft:entity_spawned", ent, p) + nameArg;
 end
 
+function img = trophyImage(f, w, h)
+% 帽子のロゴの絵: 金の地 (gold_block の色) に、ロゴを縦横比のまま真ん中へ (まわりに少し余白)
+[im, map, al] = imread(f);
+if ~isempty(map), im = ind2rgb(im, map); end
+im = im2double(im); if size(im, 3) == 1, im = repmat(im, 1, 1, 3); end
+if isempty(al), al = ones(size(im, 1), size(im, 2)); else, al = im2double(al); end
+gold = reshape([245 205 55] / 255, 1, 1, 3);
+img = repmat(gold, h, w);
+s = 0.86 * min(w / size(im, 2), h / size(im, 1));
+im = imresize(im, s); al = imresize(al, s); im = min(max(im, 0), 1); al = min(max(al, 0), 1);
+r0 = floor((h - size(im, 1)) / 2); c0 = floor((w - size(im, 2)) / 2);
+rr = r0 + (1:size(im, 1)); cc = c0 + (1:size(im, 2));
+img(rr, cc, :) = im .* al + img(rr, cc, :) .* (1 - al);
+img = im2uint8(img);
+end
+
 function writeMippy(bp, rp, model)
 % ミッピー (AnimatedSlide のキャラクター) を、話せる独自のエンティティ crs:mippy にする。姿は 2 つ:
 %   "mippy"     ブロックの体 (resources/mippy/mippy_blocky.*。tools/makeMippyBlocky で作る)。
@@ -540,6 +621,14 @@ function c = goTo(tp, t, L_)
 if t == 0, c = {"/title @initiator subtitle " + L_("clear"), "/playsound random.levelup @initiator"};
 else, c = tp(t);
 end
+end
+
+function b = qrButton(r, L_)
+% QR コードの url を開くボタン (統合版: チャットに url を出す。ブラウザ版: 新しいタブで開く)
+b = {};
+if isempty(r.qr) || strlength(r.qr.url) == 0, return; end
+lab = r.qr.label; if strlength(lab) == 0, lab = L_("website"); end
+b = {button(lab, {"/tellraw @initiator " + jsonencode(struct(rawtext={{struct(text=r.qr.url)}}))})};
 end
 
 function b = button(name, cmds)

@@ -12,6 +12,10 @@ function R = routes(T, n)
 %   R(k).at      : 地図の地点 (struct: place・lat・lon・name・room・side。無ければ [])。room があれば、地点は建物の入口で、
 %                  入口の NPC と話すと建物の中の部屋 (room の名前) へ入る。side は入口の向き (east・west・south・north)、R(k).hint : この地点へのヒント ("" = 無し)
 %   R(k).art     : 飾りの絵の名前 (@art home など。"" = 無し)。外の地点は板の上、建物の入口は門の上、建物の中・部屋は南の壁
+%   R(k).theme   : 部屋の雰囲気 (@theme ocean など。crs.themes の名前。"" = 既定の石)。地図のワールドでは建物ごと (どのスライドに書いてもよい)
+%   R(k).trophy  : 金の博士の帽子 (@trophy。エンディング): struct (logo = 絵のファイル。"" = MSIP Lab のロゴ) か []。外の地点の板の上に浮かぶ
+%   R(k).qr      : QR コード (@qr msiplab url="https://…" label="…"): struct (name・url・label) か []。絵 (resources/qr/<name>.png。
+%                  tools/makeQr で作る) を飾りの絵の場所に 4×4 ブロックで貼り、会話に url を開くボタン (統合版はチャットに url、ブラウザ版は新しいタブ)
 %   行き先の書き方: next (次) / slide:N / end (終わり) / stay (この部屋に留まる)。
 %   規則: @goto (when なし) があればそこ、無ければ次のスライド (最後のスライドの次は終わり)。
 %   クイズの正解は @branch correct= か「次へ」の行き先、間違いは @branch wrong= → @goto when=<id>.wrong → stay (もう一度)。
@@ -19,7 +23,7 @@ function R = routes(T, n)
 %   答えたときは正解・不正解を出さず、選んだ答えと行き先だけを出す (行き先のセリフで分かる。先生の決定 2026-12-22)。
 %   ただし行き先がその場 (stay) なら「ざんねん」、終わり (end) なら「正解」を出す (exportWorld)。
 
-R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, dest=zeros(1, 0), art="", says=strings(0, 1), msgs=strings(0, 1), at=[], hint=""), n, 1);
+R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, dest=zeros(1, 0), art="", says=strings(0, 1), msgs=strings(0, 1), at=[], hint="", theme="", trophy=[], qr=[]), n, 1);
 for k = 1:n
     rows = T(T.slide == k, :);
     nx = k + 1; if nx > n, nx = 0; end
@@ -42,6 +46,19 @@ for k = 1:n
                 end
             case "art"
                 if ~isempty(p), R(k).art = string(p(1)); else, R(k).art = string(getf(a, "name", "")); end
+            case "theme"
+                if ~isempty(p), v = string(p(1)); else, v = string(getf(a, "name", "")); end
+                if ~ismember(lower(v), crs.themes().name)
+                    R(k).msgs(end+1) = sprintf("スライド %d: @theme の「%s」はありません (%s)", k, v, strjoin(crs.themes().name, "・"));
+                else
+                    R(k).theme = lower(v);
+                end
+            case "qr"
+                nm = string(getf(a, "name", "")); if ~isempty(p), nm = string(p(1)); end
+                R(k).qr = struct(name=nm, url=string(getf(a, "url", "")), label=string(getf(a, "label", "")));
+                if strlength(nm) == 0, R(k).msgs(end+1) = sprintf("スライド %d: @qr に絵の名前がありません (@qr msiplab url=…)", k); R(k).qr = []; end
+            case "trophy"
+                R(k).trophy = struct(logo=string(getf(a, "logo", "")));
             case "hint"
                 R(k).hint = strjoin([p(:); string(getf(a, "text", ""))]', " "); R(k).hint = strtrim(R(k).hint);
         end
@@ -56,6 +73,10 @@ for k = 1:n
     if numel(ch) < 2 || numel(ch) > 6 || isnan(right) || right < 1 || right > numel(ch)
         R(k).msgs(end+1) = sprintf("スライド %d: クイズは choices を 2〜6 個 (| で区切る)、answer を正解の番号にしてください", k);
         continue
+    end
+    for c = ch                                          % 統合版の会話のボタンは、長い選択肢がはみ出す (2026-12-22 先生の確かめ)
+        [w, lim] = choiceWidth(c);
+        if w > lim, R(k).msgs(end+1) = sprintf("スライド %d: 選択肢「%s」が長く、統合版のボタンからはみ出すおそれがあります (幅 %d。全角なら 8 文字、英数字なら 20 文字まで)", k, c, w); end
     end
     id = string(getf(a, "id", "q" + k));
     R(k).quiz = struct(id=id, q=string(getf(a, "q", "")), choices=ch, answer=right);
@@ -88,6 +109,14 @@ for k = 1:n
         R(k).dest = repmat(R(k).wrong, 1, numel(ch)); R(k).dest(right) = R(k).correct;
     end
 end
+end
+
+function [w, lim] = choiceWidth(c)
+% 選択肢の幅: 全角 (かな・漢字・全角の記号) は 2、ほかは 1。全角を含むなら 16 まで、英数字だけなら 20 まで
+u = double(char(c));
+wide = (u >= 0x1100 & u <= 0x115F) | (u >= 0x2E80 & u <= 0xA4CF) | (u >= 0xAC00 & u <= 0xD7A3) | (u >= 0xF900 & u <= 0xFAFF) | (u >= 0xFE30 & u <= 0xFE4F) | (u >= 0xFF00 & u <= 0xFF60) | (u >= 0xFFE0 & u <= 0xFFE6);
+w = numel(u) + nnz(wide);
+if any(wide), lim = 16; else, lim = 20; end
 end
 
 function [t, ok] = target(s, k, nx, n)

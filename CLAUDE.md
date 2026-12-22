@@ -48,6 +48,7 @@ samples/mapdemo/makeMapDemo … 地図の見本 (五十嵐キャンパスの正�
 samples/atip03/makeAtip03 … 試作: 画像処理特論 (AtipSlides) 第 3 回。地図 + 建物の中の解説の広間・クイズの部屋、答えごとの行き先、32 地点、@art 23 枚、Language="ja"/"en"、PDF 2 つ (ハンドアウト + クイズ集) と cfg.pages、dict.csv
 samples/atip03/guide/  … 受講者の手引き (atip03-guide-ja.tex、latexmk。図は makeGuideFigures、gate.png は Windows の写真)。答え・答えごとの行き先は書かない。PDF は Drive
 samples/atipquiz/makeAtipQuiz … クイズ集 (全部の回のクイズだけ、atip-quiz-ja/en.pdf と .csv)。各回の台本の @quiz から lualatex で作る (台本が元。PDF・CSV も git に置く、Windows は lualatex が無い)
+samples/msipquest/makeMsipQuest … 特別な教材「MSIP Quest」: 画像処理特論の第 1〜13 回を 1 つの地図に (日本語、93 地点、声つき約 14 分)。正門 → 13 の建物 (要点 3 枚 + クイズ 1 問、@theme で回ごとの雰囲気、不正解は外の地点 26) → 工学部 A棟の前の金の博士の帽子 (@trophy)。台本 msipquest-ja.md、特別なスライドは makeMsipQuestSlides (台本の @quiz から lualatex。PDF も git)、ページは makeMsipQuest の keyPages、msipquest_dict.csv
 tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで・連携の握手・連携をゲームの役と・建物の続きの部屋と英語)
 ```
 
@@ -102,7 +103,11 @@ tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出�
 ## 答えごとの行き先と飾りの絵 (2026-12-22、先生の頼み)
 
 - `@branch on=q1 c1=slide:N c2=… c3=…`: 選択肢ごとの行き先 (`R(k).dest`)。答えたときの title は、どのクイズも「「…」を選んだ」(`crs.ui("chose")`、先生の決定。行き先が stay なら「ざんねん」、end なら「正解」、`answerTitle`)。地図の出典は最初の話から別の画面 `crs_src` (［地図の出典］のボタン) へ (枠の下で切れたため)。正解・不正解は行き先のセリフで伝える。間違いの行き先から `@goto` で問題の所へ戻す (建物の続きへは `intoBuilding` が入口に直す。注意が出るのは想定どおり)。`correct`・`wrong` は `dest` から作り直して残す (古い台本・テストのため)。
-- `@art <名前>`: `cfg.artDir` (既定 `resources/msiplab-featured`、MSIP Lab のアイキャッチ 40 枚、MIT、作者は先生) の `<名前>.png` か `<名前>_featured.png` を 9×4 ブロック (`crs:a<k>_<r>_<c>`、光る) に。外の地点は板の上 (`[x-4, g+rows+6, bz]`、右 = +x)、建物の入口は門の上 (y g+6〜g+9)、建物の続き・部屋のワールドは南の壁 (右 = -x、北を向いて読む)。`World.boardPose` は `crs:a` を板と数えない。床は未実装 (上の面の絵の向きが分からないため)。
+- `@art <名前>`: `cfg.artDir` (既定 `resources/msiplab-featured`、MSIP Lab のアイキャッチ 40 枚、MIT、作者は先生) の `<名前>.png` か `<名前>_featured.png` を 9×4 ブロック (`crs:a<k>_<r>_<c>`、光る) に。外の地点は板の上 (`[x-4, g+rows+6, bz]`、右 = +x)、建物の入口は門の上 (y g+6〜g+9)、建物の続き・部屋のワールドは南の壁 (右 = -x、北を向いて読む)。`World.boardPose` は `crs:a`・`crs:t`・`crs:q` を板と数えない。床は未実装 (上の面の絵の向きが分からないため)。
+- `@theme <名前>`: 部屋の壁・床・明かり (`crs.themes`、16 種。ブロックは公式サーバーで確かめ、`World.KnownBlocks` と `vanillaTexture` にも足す)。地図は建物ごと (建物のどのスライドでも)。
+- `@trophy`: 金の博士の帽子 (地図の外の地点だけ)。板の上に浮かべ (`buildMap` の `trophyAt`、胴の下 = g+rows+4)、胴の南の面に `resources/logomsiplab.png` を 5×3 (`crs:t<k>_<r>_<c>`)。板の上の `@art` は出さない。
+- `@qr <名前> url=… label=…`: `resources/qr/<名前>.png` (tools/makeQr、qrencode。Windows には無いので PNG を git に) を飾りの絵の場所 (`nodes(k).slot`) の真ん中に 4×4 (`crs:q…`)。会話に url のボタン (`/tellraw` で url。player.html の `linkOf` が新しいタブで開く)。帽子の地点はボタンだけ。
+- 選択肢の長さ: 全角を含むなら幅 16 (全角 8 文字)、英数字だけなら 20 を越えると `routes` が注意 (統合版のボタンからはみ出す。先生の確かめ 2026-12-22)。
 - exportWorld の `lang` (言葉) を .lang の行に使い回していて、辞書を言葉で選ぶ所 (`D_.lang == lang`) が効いていなかったのを直した (`names_`)。
 
 ## これから
