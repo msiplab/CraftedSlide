@@ -66,7 +66,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \item[本物の地図を歩く] 部屋の代わりに、本物の場所（既定は新潟大学 五十嵐キャンパス）の地図の上に地点を置き、ヒントを頼りに歩いて回るワールドも作れます（\ref{sec:map} 章）。
   \item[建物の中の部屋] 地図の地点を建物の入口にして、入口の人と話すと建物の中（たとえば MSIPLab）に入れます。建物の中では、解説のスライドを広間の壁に並べて歩いて見て回り、隣のクイズの部屋へ歩いて進めます。正門から研究室までを 1 つのワールドで歩けます（\ref{sec:map} 章）。
   \item[日本語と英語] ボタン・ヒントなどワールドの中の言葉を、日本語か英語にできます（\code{cfg.language}）。PDF をいくつかつないだり、ページを選んだり、同じページを何度も使ったりもできます（\code{cfg.pdfFile}・\code{cfg.pages}）。
-  \item[アプリの窓] PDF と台本を選んで［▶ 書き出す］を押すだけで、ワールドとブラウザ版ができます。設定はすべて窓のタブにあり、MATLAB を持たない人のための単独アプリにもできます（\ref{sec:app} 章）。
+  \item[アプリの窓] PDF と台本を選んで［▶ ワールドを書き出す］を押すだけで、ワールドとブラウザ版ができます。設定はすべて窓のタブにあり、MATLAB を持たない人のための単独アプリにもできます（\ref{sec:app} 章）。
   \item[MATLAB の中で下見] 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先を、Minecraft を開かずに確かめられます（\ref{sec:preview} 章）。
   \item[ブラウザ版] 同じワールドを、Minecraft なしでブラウザで遊べる 1 つの HTML ファイルにもできます。3D の中を歩き、人に話しかけ、クイズに答えて進めます（\ref{sec:html} 章）。
   \item[MATLAB とつなぐ（試作）] 遊んでいるゲームを \code{/connect} で MATLAB とつなぎ、チャットの命令で MATLAB が計算した画像をワールドの壁に描けます。ワールドだけでも遊べ（簡易版）、つなぐと実験ができます（完全版、\ref{sec:link} 章）。
@@ -142,44 +142,54 @@ SlideCore を探す順は、\code{CraftedSlide/SlideCore} → 隣の \code{../Sl
 \section{アプリで作る}\label{sec:app}
 %=============================================================
 
-窓のアプリ \code{CraftedSlideApp} で、PDF と台本からワールドを書き出します（先生の依頼、2026-12-22）。MATLAB のコマンドで書き出すのと同じ中身です（中で \code{crs.make} を呼びます）。
+窓のアプリ \code{CraftedSlideApp} で、PDF と台本からワールドを書き出します（先生の依頼、2026-12-22）。MATLAB のコマンドで書き出すのと同じ中身です（中で \code{crs.make} を呼びます）。窓の作りと色は AnimatedSlide に合わせてあります。
 
 \begin{Verbatim}
 >> crsSetup
 >> CraftedSlideApp                    % 前に使った設定で開く
->> CraftedSlideApp("project.json")    % 設定のファイルを開く
+>> CraftedSlideApp("project.json")    % プロジェクトのファイルを開く
 \end{Verbatim}
 
 \begin{center}
-  \includegraphics[width=0.85\linewidth]{app-make.png}\\[1mm]
-  {\small アプリの窓（［作る］のタブ）。見本の PDF と台本を選んで［▶ 書き出す］と［下見］を押したところ}
+  \includegraphics[width=0.95\linewidth]{app-make.png}\\[1mm]
+  {\small アプリの窓。見本の PDF と台本を選び、［▶ ワールドを書き出す］と［下見］を押したところ}
 \end{center}
 
+窓は上から、次のように並んでいます。
+
+\begin{description}
+  \item[上の帯] アプリの名前と版、画面の言語、［↻ 開き直す］、［プロジェクトを開く…］、［プロジェクトを保存］、［終了］。
+  \item[3 つのカード] 「スライド (PDF)」［選ぶ…］（いくつでも選べ、選んだ順につなぎます）、「台本 (.md)」［開く…］、「出力先」［変更…］（空なら台本の隣の \code{<台本の名前>_out}）。
+  \item[手順の帯] ①スライド ②台本 ③ワールド ④書き出し ⑤下見。済んだ手順は緑、次の手順は太字になり、右に「次は: …」が出ます。
+  \item[スライドの一覧] 台本の各スライドの番号・場所（\code{@at} の名前や部屋の種類）・行き先（「→ 2」、クイズは「クイズ → 9/7/8」の選択肢ごとの行き先、最後は「ゴール」）・セリフ。行を選ぶと、右の［スライド］のタブにセリフと、そのスライドの \code{@} の行が出ます。［台本を開く (エディタ)］で台本を直し、［台本を読み直す］で一覧を新しくします。
+  \item[［設定］のタブ] 書き出し・ワールド・地図・声とツール・画面の 5 つのタブ（下の表）。各項目の右に短い説明があります（付録 \ref{app:config} の表と同じ項目です）。
+  \item[左下のボタン] ［▶ ワールドを書き出す］、［下見 (中を歩く)］、［Minecraft で開く］、［ブラウザ版を開く］、［出力先を開く］。書き出す前は、下の 3 つは押せません。
+  \item[右下の欄] 時刻つきで、できたファイルと下見の結果（エラー・注意の数）が出ます。
+\end{description}
+
 \begin{enumerate}
-  \item ［作る］のタブで、スライドの PDF を［足す…］（いくつでも。上から順につなぐ）、台本（\code{.md}）を［選ぶ…］。
-  \item ほかのタブで、ワールドの言葉・形（部屋か地図）・声などを決めます（既定のままでも書き出せます）。
-  \item ［▶ 書き出す］。書き出す先（空なら台本の隣の \code{<台本の名前>_out}）に \code{.mcworld} と、ブラウザ版の \code{.html}（\ref{sec:html} 章）ができます。下の欄に、できたファイルと注意が出ます。
-  \item ［下見］で、書き出したワールドを MATLAB の中で動かして確かめ（\ref{sec:preview} 章）、中を歩ける窓が開きます。［書き出した先を開く］でフォルダを開きます。
+  \item スライドの PDF と台本を選びます。一覧にスライドと行き先が並ぶので、台本の書き間違いに気づけます。
+  \item ［設定］のタブで、ワールドの言葉・形（部屋か地図）・声などを決めます（既定のままでも書き出せます）。
+  \item ［▶ ワールドを書き出す］。出力先に \code{.mcworld} と、ブラウザ版の \code{.html}（\ref{sec:html} 章）ができます。
+  \item ［下見］で、書き出したワールドを MATLAB の中で動かして確かめ（\ref{sec:preview} 章）、中を歩ける窓が開きます。［Minecraft で開く］［ブラウザ版を開く］で、そのまま遊べます。
 \end{enumerate}
 
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.16\linewidth}X@{}}
   \toprule
   タブ & 設定 \\
   \midrule
-  作る & スライドの PDF・台本・読みの辞書・ワールドの名前・書き出す先・ブラウザ版も書くか \\
+  書き出し & ワールドの名前・読みの辞書・ブラウザ版も書くか \\
   ワールド & ワールドの中の言葉・形（部屋／地図）・使う PDF のページ・スライドの横のブロック数・ブロック 1 つの絵の画素・話すキャラクターの姿と名前・飾りの絵のフォルダ・部屋の間隔・1 列の部屋の数・床の高さ \\
   地図 & 地図の真ん中（緯度・経度）・大きさ（東西・南北）・1 ブロックの長さ・地図のデータを取っておく所 \\
   声とツール & 声を作るか・音声合成（Windows の声・Open JTalk・Kokoro・外部コマンド）と声の名前・ffmpeg・PDF を画像にする方法と pdftoppm \\
+  画面 & 画面の明るさ（OS・MATLAB に合わせる／ライト／ダーク） \\
   \bottomrule
 \end{tabularx}
 
-\medskip
-各項目の右に短い説明があります（付録 \ref{app:config} の表と同じ項目です）。
-
 \begin{description}
-  \item[設定のファイル] ［設定を保存…］で、今の設定を \code{project.json} に書きます。PDF や台本が同じフォルダの下なら相対パスで書くので、フォルダごと別の PC に写しても開けます。［設定を開く…］で読み戻します。
+  \item[プロジェクトのファイル] ［プロジェクトを保存］で、今の設定を \code{project.json} に書きます。PDF や台本が同じフォルダの下なら相対パスで書くので、フォルダごと別の PC に写しても開けます。［プロジェクトを開く…］で読み戻します。
   \item[前に使った設定] 窓を閉じたときと書き出したときの設定を、MATLAB の設定のフォルダ（\code{prefdir} の \code{CraftedSlide/last.json}）に残し、次に開いたときに使います。
-  \item[画面の言語] 右上の言語の切り替え（\ui{日本語}／\ui{English}）で、窓の言葉を変えます（AnimatedSlide・VoicedSlide と共通の設定）。ワールドの中の言葉は［ワールド］のタブの「ワールドの中の言葉」で、別の設定です。
+  \item[画面の言語] 右上の言語の切り替え（\ui{日本語}／\ui{English}）を選び、［↻ 開き直す］で窓の言葉が変わります（AnimatedSlide・VoicedSlide と共通の設定。設定はそのまま）。ワールドの中の言葉は［ワールド］のタブの「ワールドの中の言葉」で、別の設定です。
 \end{description}
 
 \subsection{単独アプリ（MATLAB を持たない人へ）}\label{sec:app-standalone}
@@ -739,6 +749,7 @@ P = crs.preview(mcworld); crs.exportHtml(P.world, "x.html");   % プレビュー
   \code{ojtVoice} & \code{"mei"} & Open JTalk の声（\code{"mei"}・\code{"m001"}） \\
   \code{kokoroVoice} & \code{"af\_heart"} & Kokoro の声 \\
   \code{ttsCommand} & \code{""} & 外部コマンドの音声合成（\code{\{in\}}・\code{\{out\}} を含める） \\
+  \code{theme} & \code{"auto"} & アプリの窓の明るさ: \code{"auto"}（OS・MATLAB に合わせる）／\code{"light"}／\code{"dark"} \\
   \bottomrule
 \end{tabularx}
 

@@ -26,7 +26,7 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
 
 ```matlab
 crsSetup
-CraftedSlideApp                    % 窓: PDF と台本を選んで［▶ 書き出す］→ .mcworld とブラウザ版の .html
+CraftedSlideApp                    % 窓: PDF と台本を選んで［▶ ワールドを書き出す］→ .mcworld とブラウザ版の .html
 ```
 
 設定はすべて窓のタブ（作る・ワールド・地図・声とツール）にあります。MATLAB を持たない人には、MATLAB Compiler で単独アプリとインストーラーを作れます（`addpath tools; buildApp`。Windows 版は Windows で）。

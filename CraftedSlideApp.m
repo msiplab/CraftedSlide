@@ -2,86 +2,108 @@ classdef CraftedSlideApp < handle
     % CRAFTEDSLIDEAPP  CraftedSlide のアプリ (窓): PDF と台本から Minecraft のワールドとブラウザ版を書き出す
     %
     %   CraftedSlideApp                       % 前に使った設定で開く
-    %   CraftedSlideApp("project.json")       % 設定のファイルを開く
+    %   CraftedSlideApp("project.json")       % 設定のファイル (プロジェクト) を開く
     %   app = CraftedSlideApp(cfg)            % 設定 (crs.defaultConfig の形) を渡して開く
     %
+    %   見た目と並びは AnimatedSlide に合わせる: 上の帯 (ロゴ・題名・版・画面の言語・開き直す・プロジェクト・終了)、
+    %   スライド・台本・出力先のカード、工程のボタン (①〜⑤ と「次は」)、左にスライドの一覧 (場所・行き先)、右にタブ
+    %   (スライド・設定。設定は見出しごとの小さなタブ)、下に操作のボタンと記録。配色は slc.uiTheme。
     %   設定はすべてこの窓から変える (項目の一覧は Spec。新しい設定はここと crs.defaultConfig と
     %   resources/i18n_en.csv とマニュアルに同時に足す)。最後に使った設定は prefdir の CraftedSlide/last.json に残る。
     %   単独アプリ (tools/buildApp) の入口は tools/crsAppMain。
 
     properties
         Fig matlab.ui.Figure
-        Fields struct = struct()      % 設定の名前 → 部品
+        Fields struct = struct()      % 設定の名前 → 部品 (カードの項目は CardVal)
+        CardVal struct = struct(pdfFile=strings(1, 0), scriptFile="", outDir="")
+        Cards struct = struct()       % カードの値の表示 (pdfFile・scriptFile・outDir)
         LogArea
         Last struct = struct(mcworld="", html="", outDir="")   % 最後に書き出したもの
+        Previewed logical = false
         ProjectFile string = ""
         LangDrop
+        Steps
+        NextHint
+        Table
+        TabGroup
+        SlideText
+        SlideInfo
+        Btn struct = struct()
+        Rows struct = struct("no", {}, "place", {}, "text", {}, "dest", {}, "lines", {})   % スライドの一覧
         Remember logical = true       % 最後に使った設定を残す (テストは false)
     end
 
     properties (Constant)
-        % 設定の項目: 名前・タブ・見出し・種類・種類の引数・説明 (見出しと説明は日本語。crs.tr で訳す)
+        % 設定の項目: 名前・置き場所・見出し・種類・種類の引数・説明 (見出しと説明は日本語。crs.tr で訳す)
+        % 置き場所 card = 上のカード、ほかは［設定］の中の小さなタブ (Tabs の 1 行目)
         Spec = {
-            "pdfFile",     "make",  "スライドの PDF",            "pdfs",  {},  "いくつでも。上から順につなぎ、ページの番号は通し番号になる"
-            "scriptFile",  "make",  "台本 (.md)",                "file",  {"*.md", "台本 (*.md)"},  "# slide N の下にセリフ。@quiz・@branch・@goto・@at など"
-            "dictFile",    "make",  "読みの辞書 (.csv)",         "file",  {"*.csv", "辞書 (*.csv)"},  "列は from,to,lang。声の読みだけを直す (無くてよい)"
-            "title",       "make",  "ワールドの名前",            "text",  {},  "空なら台本の名前"
-            "outDir",      "make",  "書き出す先のフォルダ",      "dir",   {},  "空なら台本の隣の <台本の名前>_out"
-            "html",        "make",  "ブラウザ版 (HTML) も書く",  "check", {},  "Minecraft なしで遊べる 1 つの HTML。.mcworld の隣に書く"
-            "language",    "world", "ワールドの中の言葉",        "drop",  {["日本語", "English"], ["ja", "en"]},  "ボタン・title・ヒントの言葉"
-            "layout",      "world", "ワールドの形",              "drop",  {["部屋 (ボタンで移る)", "地図 (本物の場所を歩く)"], ["rooms", "map"]},  "地図は［地図］のタブの設定と、Mapping Toolbox・インターネットが要る"
-            "pages",       "world", "使う PDF のページ",         "vec",   {},  "空なら全部。例: 1 3 5 5 (台本のスライド k に、k 番目のページ。同じページを何度でも)"
-            "slideCols",   "world", "スライドの横のブロック数",  "int",   {[2 64]},  "縦は PDF の縦横比から"
-            "tilePixels",  "world", "ブロック 1 つの絵の画素",   "drop",  {["64", "128", "256"], [64 128 256]},  "大きいほどスライドの字がきれい。ワールドも大きくなる"
-            "npcModel",    "world", "話すキャラクターの姿",      "drop",  {["ミッピー", "標準の NPC"], ["mippy", "npc"]},  "ミッピーは最初・問題・最後のスライドに立ち、ほかはガイド (標準の NPC)"
-            "npcName",     "world", "キャラクターの名前",        "text",  {},  "英語のワールドで「ミッピー」のままなら Mippy"
-            "artDir",      "world", "飾りの絵 (@art) のフォルダ", "dir",  {},  "空なら同梱の MSIP Lab のアイキャッチ (40 枚)"
-            "roomGap",     "world", "部屋の間隔 (ブロック)",     "int",   {[4 200]},  "部屋の形のとき"
-            "roomsPerRow", "world", "1 列に並べる部屋の数",      "int",   {[1 50]},  "部屋の形のとき"
-            "baseY",       "world", "部屋の床の高さ",            "int",   {[-50 300]},  "部屋の形のとき"
-            "mapCenter",   "map",   "地図の真ん中 (緯度・経度)", "pair",  {"緯度", "経度"},  "既定は新潟大学 五十嵐キャンパス"
-            "mapSize",     "map",   "地図の大きさ (東西・南北)", "pair",  {"東西", "南北"},  "ブロックの数"
-            "mapScale",    "map",   "1 ブロックの長さ (m)",      "num",   {[0.25 20]},  "2 なら 480 ブロックで 960 m"
-            "mapCache",    "map",   "地図のデータを取っておく所", "dir",  {},  "OpenStreetMap と国土地理院の標高を、2 回目からはここから読む"
-            "speech",      "voice", "セリフの声を作る",          "check", {},  "音声合成が使えるとき。切ると字幕だけ"
-            "ttsEngine",   "voice", "音声合成",                  "drop",  {["Windows の標準の声", "Windows の新しい声 (WinRT)", "Open JTalk (日本語)", "Kokoro (英語)", "外部コマンド"], ["windows", "winrt", "pyopenjtalk", "kokoro", "command"]},  "日本語は Open JTalk か Windows の声、英語は Kokoro がよい"
-            "voice",       "voice", "Windows の声の名前",        "text",  {},  "Windows の声のとき。空なら既定の声"
-            "ojtVoice",    "voice", "Open JTalk の声",           "drop",  {["mei (女性)", "m001 (男性)"], ["mei", "m001"]},  "Open JTalk のとき"
-            "kokoroVoice", "voice", "Kokoro の声",               "text",  {},  "Kokoro のとき。例: af_heart"
-            "ttsCommand",  "voice", "外部コマンド",              "text",  {},  "外部コマンドのとき。{in} (UTF-8 の文) と {out} (WAV) を含める"
-            "ffmpeg",      "voice", "ffmpeg",                    "text",  {},  "声を .ogg にする。PATH にあれば ffmpeg のまま"
-            "converter",   "voice", "PDF を画像にする方法",      "drop",  {["Poppler (pdftoppm)", "Adobe Photoshop (Windows)"], ["pdftoppm", "photoshop"]},  "Photoshop で変換できないときは、自動で pdftoppm を使う"
-            "pdftoppm",    "voice", "pdftoppm",                  "text",  {},  "Poppler のとき。PATH にあれば pdftoppm のまま"
+            "pdfFile",     "card",   "スライド (PDF)",            "pdfs",  {},  "いくつでも。上から順につなぎ、ページの番号は通し番号になる"
+            "scriptFile",  "card",   "台本 (.md)",                "file",  {"*.md", "台本 (*.md)"},  "# slide N の下にセリフ。@quiz・@branch・@goto・@at など"
+            "outDir",      "card",   "出力先",                    "dir",   {},  "空なら台本の隣の <台本の名前>_out"
+            "title",       "out",    "ワールドの名前",            "text",  {},  "空なら台本の名前"
+            "dictFile",    "out",    "読みの辞書 (.csv)",         "file",  {"*.csv", "辞書 (*.csv)"},  "列は from,to,lang。声の読みだけを直す (無くてよい)"
+            "html",        "out",    "ブラウザ版 (HTML) も書く",  "check", {},  "Minecraft なしで遊べる 1 つの HTML。.mcworld の隣に書く"
+            "language",    "world",  "ワールドの中の言葉",        "drop",  {["日本語", "English"], ["ja", "en"]},  "ボタン・title・ヒントの言葉"
+            "layout",      "world",  "ワールドの形",              "drop",  {["部屋 (ボタンで移る)", "地図 (本物の場所を歩く)"], ["rooms", "map"]},  "地図は［地図］のタブの設定と、Mapping Toolbox・インターネットが要る"
+            "pages",       "world",  "使う PDF のページ",         "vec",   {},  "空なら全部。例: 1 3 5 5 (台本のスライド k に、k 番目のページ。同じページを何度でも)"
+            "slideCols",   "world",  "スライドの横のブロック数",  "int",   {[2 64]},  "縦は PDF の縦横比から"
+            "tilePixels",  "world",  "ブロック 1 つの絵の画素",   "drop",  {["64", "128", "256"], [64 128 256]},  "大きいほどスライドの字がきれい。ワールドも大きくなる"
+            "npcModel",    "world",  "話すキャラクターの姿",      "drop",  {["ミッピー", "標準の NPC"], ["mippy", "npc"]},  "ミッピーは最初・問題・最後のスライドに立ち、ほかはガイド (標準の NPC)"
+            "npcName",     "world",  "キャラクターの名前",        "text",  {},  "英語のワールドで「ミッピー」のままなら Mippy"
+            "artDir",      "world",  "飾りの絵 (@art) のフォルダ", "dir",  {},  "空なら同梱の MSIP Lab のアイキャッチ (40 枚)"
+            "roomGap",     "world",  "部屋の間隔 (ブロック)",     "int",   {[4 200]},  "部屋の形のとき"
+            "roomsPerRow", "world",  "1 列に並べる部屋の数",      "int",   {[1 50]},  "部屋の形のとき"
+            "baseY",       "world",  "部屋の床の高さ",            "int",   {[-50 300]},  "部屋の形のとき"
+            "mapCenter",   "map",    "地図の真ん中 (緯度・経度)", "pair",  {"緯度", "経度"},  "既定は新潟大学 五十嵐キャンパス"
+            "mapSize",     "map",    "地図の大きさ (東西・南北)", "pair",  {"東西", "南北"},  "ブロックの数"
+            "mapScale",    "map",    "1 ブロックの長さ (m)",      "num",   {[0.25 20]},  "2 なら 480 ブロックで 960 m"
+            "mapCache",    "map",    "地図のデータを取っておく所", "dir",  {},  "OpenStreetMap と国土地理院の標高を、2 回目からはここから読む"
+            "speech",      "voice",  "セリフの声を作る",          "check", {},  "音声合成が使えるとき。切ると字幕だけ"
+            "ttsEngine",   "voice",  "音声合成",                  "drop",  {["Windows の標準の声", "Windows の新しい声 (WinRT)", "Open JTalk (日本語)", "Kokoro (英語)", "外部コマンド"], ["windows", "winrt", "pyopenjtalk", "kokoro", "command"]},  "日本語は Open JTalk か Windows の声、英語は Kokoro がよい"
+            "voice",       "voice",  "Windows の声の名前",        "text",  {},  "Windows の声のとき。空なら既定の声"
+            "ojtVoice",    "voice",  "Open JTalk の声",           "drop",  {["mei (女性)", "m001 (男性)"], ["mei", "m001"]},  "Open JTalk のとき"
+            "kokoroVoice", "voice",  "Kokoro の声",               "text",  {},  "Kokoro のとき。例: af_heart"
+            "ttsCommand",  "voice",  "外部コマンド",              "text",  {},  "外部コマンドのとき。{in} (UTF-8 の文) と {out} (WAV) を含める"
+            "ffmpeg",      "voice",  "ffmpeg",                    "text",  {},  "声を .ogg にする。PATH にあれば ffmpeg のまま"
+            "converter",   "voice",  "PDF を画像にする方法",      "drop",  {["Poppler (pdftoppm)", "Adobe Photoshop (Windows)"], ["pdftoppm", "photoshop"]},  "Photoshop で変換できないときは、自動で pdftoppm を使う"
+            "pdftoppm",    "voice",  "pdftoppm",                  "text",  {},  "Poppler のとき。PATH にあれば pdftoppm のまま"
+            "theme",       "screen", "画面の明るさ",              "drop",  {["OS・MATLAB に合わせる", "ライト", "ダーク"], ["auto", "light", "dark"]},  "AnimatedSlide と同じ配色"
             }
-        Tabs = ["make", "world", "map", "voice"; "作る", "ワールド", "地図", "声とツール"]
+        Tabs = ["out", "world", "map", "voice", "screen"; "書き出し", "ワールド", "地図", "声とツール", "画面"]
     end
 
     methods
         function app = CraftedSlideApp(arg)
             if isempty(which("crs.version")), run(fullfile(fileparts(mfilename("fullpath")), "crsSetup.m")); end
             slc.uiLang(getpref("VoicedSlide", "uiLang", "ja"));     % 画面の言語 (AnimatedSlide・VoicedSlide と共通の設定)
-            app.Fig = uifigure(Name="CraftedSlide " + crs.version(), Position=[80 60 1040 720], ...
-                Icon=fullfile(crs.root(), "resources", "logomsiplab.png"), CloseRequestFcn=@(~, ~) app.onClose());
-            cover = slc.startCover(app.Fig, App="CraftedSlide", Logo=fullfile(crs.root(), "resources", "logomsiplab.png"));
-            app.build();
-            cfg = app.lastConfig();
+            cfg = CraftedSlideApp.lastConfig();
             if nargin >= 1
                 if isstruct(arg), cfg = arg;
                 elseif strlength(string(arg)) > 0, cfg = CraftedSlideApp.readConfig(string(arg)); app.ProjectFile = string(arg);
                 end
             end
+            cfg = crs.normConfig(cfg);
+            app.Fig = uifigure(Name="CraftedSlide " + crs.version(), Position=[80 60 1280 820], ...
+                Icon=CraftedSlideApp.logoFile(), CloseRequestFcn=@(~, ~) app.onClose());
+            app.setTheme(cfg.theme);
+            app.Fig.ThemeChangedFcn = @(~, ~) app.applyTheme();
+            cover = slc.startCover(app.Fig, App="CraftedSlide", Logo=CraftedSlideApp.logoFile());
+            g = app.build();
             app.setConfig(cfg);
+            g.Visible = "on";
             slc.endCover(cover);
+            slc.guardButtons(app.Fig, ExcludeFcn="onClose");
+            if isempty(app.CardVal.pdfFile), app.log(crs.tr("PDF と台本を選んでください。")); end
         end
 
         function cfg = getConfig(app)
             % 画面の値から設定を作る
-            cfg = app.lastConfigBase();
+            cfg = crs.defaultConfig();
             for i = 1:size(app.Spec, 1)
-                [name, kind, arg] = app.Spec{i, [1 4 5]};
+                [name, place, ~, kind, ~] = app.Spec{i, 1:5};
+                if place == "card", cfg.(name) = app.CardVal.(name); continue; end
                 h = app.Fields.(name);
                 switch kind
-                    case "pdfs", v = string(h.Items); if isempty(h.Items), v = strings(1, 0); end
                     case {"file", "dir", "text"}, v = string(h.Value);
                     case {"int", "num"}, v = h.Value;
                     case "check", v = logical(h.Value);
@@ -99,10 +121,11 @@ classdef CraftedSlideApp < handle
             % 設定を画面に入れる
             cfg = crs.normConfig(cfg);
             for i = 1:size(app.Spec, 1)
-                [name, kind, arg] = app.Spec{i, [1 4 5]};
-                h = app.Fields.(name); v = cfg.(name);
+                [name, place, ~, kind, arg] = app.Spec{i, 1:5};
+                v = cfg.(name);
+                if place == "card", app.CardVal.(name) = v; continue; end
+                h = app.Fields.(name);
                 switch kind
-                    case "pdfs", h.Items = cellstr(v(strlength(v) > 0));
                     case {"file", "dir", "text"}, h.Value = char(v);
                     case {"int", "num"}, h.Value = double(v);
                     case "check", h.Value = logical(v);
@@ -115,10 +138,12 @@ classdef CraftedSlideApp < handle
                         h(1).Value = v(1); h(2).Value = v(2);
                 end
             end
+            app.setTheme(cfg.theme);
+            app.refreshCards(); app.loadSlides(); app.refreshSteps();
         end
 
         function out = make(app)
-            % ［書き出す］: ワールド (とブラウザ版) を書き出す
+            % ［▶ ワールドを書き出す］: ワールド (とブラウザ版) を書き出す
             cfg = app.getConfig(); app.saveLast(cfg);
             out = [];
             dlg = uiprogressdlg(app.Fig, Title=crs.tr("書き出し"), Message=crs.tr("ワールドを書き出しています…"), Indeterminate="on");
@@ -131,116 +156,159 @@ classdef CraftedSlideApp < handle
                 uialert(app.Fig, e.message, crs.tr("書き出せませんでした"));
                 return
             end
-            app.Last = struct(mcworld=out.mcworld, html=out.html, outDir=out.outDir);
+            app.Last = struct(mcworld=out.mcworld, html=out.html, outDir=out.outDir); app.Previewed = false;
             app.log(sprintf(crs.tr("書き出しました (%d 秒): %s"), round(toc(t0)), out.mcworld));
             if strlength(out.html) > 0, app.log(crs.tr("ブラウザ版: ") + out.html); end
             for m = reshape(string(out.info.msgs), 1, []), app.log("  " + crs.tr("注意: ") + m); end
+            app.refreshSteps();
         end
 
         function P = preview(app, show)
             % ［下見］: 書き出したワールドを MATLAB の中で動かして確かめ、歩ける窓を開く
             if nargin < 2, show = true; end
             P = [];
-            if strlength(app.Last.mcworld) == 0 || ~isfile(app.Last.mcworld)
-                uialert(app.Fig, crs.tr("先に［書き出す］を押してください。"), crs.tr("下見")); return
-            end
+            if ~app.hasWorld(), uialert(app.Fig, crs.tr("先に［▶ ワールドを書き出す］を押してください。"), crs.tr("下見")); return; end
             dlg = uiprogressdlg(app.Fig, Title=crs.tr("下見"), Message=crs.tr("ワールドを動かして確かめています…"), Indeterminate="on");
             c = onCleanup(@() close(dlg));
             P = crs.preview(app.Last.mcworld);
             I = P.issues;
             app.log(sprintf(crs.tr("下見: エラー %d・注意 %d"), nnz(I.Level == "エラー"), nnz(I.Level == "注意")));
             for k = find(I.Level ~= "情報")', app.log("  " + I.Level(k) + " " + I.Where(k) + ": " + I.Message(k)); end
+            app.Previewed = true; app.refreshSteps();
             if show, delete(c); crs.previewWindow(P.world); end
         end
 
         function openProject(app, file)
             if nargin < 2
-                [f, p] = uigetfile({'*.json', char(crs.tr("設定 (*.json)"))}, char(crs.tr("設定を開く")));
+                [f, p] = uigetfile({'*.json', char(crs.tr("プロジェクト (*.json)"))}, char(crs.tr("プロジェクトを開く")));
                 figure(app.Fig); if isequal(f, 0), return; end
                 file = fullfile(p, f);
             end
             app.setConfig(CraftedSlideApp.readConfig(file)); app.ProjectFile = string(file);
-            app.log(crs.tr("設定を開きました: ") + file);
+            app.log(crs.tr("プロジェクトを開きました: ") + file);
         end
 
         function saveProject(app, file)
             if nargin < 2
-                start = app.ProjectFile; if strlength(start) == 0, start = "project.json"; end
-                [f, p] = uiputfile({'*.json', char(crs.tr("設定 (*.json)"))}, char(crs.tr("設定を保存")), char(start));
+                start = app.ProjectFile;
+                if strlength(start) == 0 && strlength(app.CardVal.scriptFile) > 0, start = fullfile(fileparts(app.CardVal.scriptFile), "project.json"); end
+                if strlength(start) == 0, start = "project.json"; end
+                [f, p] = uiputfile({'*.json', char(crs.tr("プロジェクト (*.json)"))}, char(crs.tr("プロジェクトを保存")), char(start));
                 figure(app.Fig); if isequal(f, 0), return; end
                 file = fullfile(p, f);
             end
             slc.saveProject(file, app.getConfig()); app.ProjectFile = string(file);
-            app.log(crs.tr("設定を保存しました: ") + file);
+            app.log(crs.tr("プロジェクトを保存しました: ") + file);
         end
 
         function log(app, msg)
             v = string(app.LogArea.Value); if isscalar(v) && v == "", v = strings(0, 1); end
-            app.LogArea.Value = [v; string(msg)];
+            app.LogArea.Value = [v; string(datetime("now", Format="HH:mm:ss")) + "  " + string(msg)];
             scroll(app.LogArea, "bottom");
         end
     end
 
     methods (Access = private)
-        function build(app)
+        function g = build(app)
             tr = @crs.tr;
-            g = uigridlayout(app.Fig, [3 1], RowHeight={36, "1x", 130}, Padding=[8 8 8 8], RowSpacing=6);
-            % 上の帯: 設定のファイル・書き出す・下見・開く・画面の言語
-            top = uigridlayout(g, [1 8], ColumnWidth={"fit", "fit", 18, "fit", "fit", "fit", "1x", 130}, Padding=[0 0 0 0]);
-            uibutton(top, Text=tr("設定を開く…"), ButtonPushedFcn=@(~, ~) app.openProject());
-            uibutton(top, Text=tr("設定を保存…"), ButtonPushedFcn=@(~, ~) app.saveProject());
-            uilabel(top, Text="");
-            uibutton(top, Text="▶ " + tr("書き出す"), FontWeight="bold", ButtonPushedFcn=@(~, ~) app.make(), ...
-                Tooltip=tr("ワールド (.mcworld) と、ブラウザ版 (.html) を書き出す"));
-            uibutton(top, Text=tr("下見"), ButtonPushedFcn=@(~, ~) app.preview(), Tooltip=tr("書き出したワールドを MATLAB の中で動かして確かめ、中を歩ける窓を開く"));
-            uibutton(top, Text=tr("書き出した先を開く"), ButtonPushedFcn=@(~, ~) app.openFolder());
-            uilabel(top, Text="");
+            g = uigridlayout(app.Fig, [4 1], RowHeight={"fit", 46, "1x", 174}, Padding=[12 10 12 10], RowSpacing=8, Visible="off");
+            % --- 上の帯 (AnimatedSlide と同じ並び) ---
+            hd = uigridlayout(g, [2 1], RowHeight={30, 58}, Padding=0, RowSpacing=8);
+            top = uigridlayout(hd, [1 8], ColumnWidth={30, "fit", "1x", "fit", "fit", "fit", "fit", "fit"}, Padding=0, ColumnSpacing=8);
+            uiimage(top, ImageSource=CraftedSlideApp.logoFile(), ScaleMethod="fit", Tooltip=tr("MSIP Lab (新潟大学)"), Tag="logo");
+            uilabel(top, Text="CraftedSlide", FontSize=18, FontWeight="bold", Tag="primary");
+            uilabel(top, Text=crs.version() + tr("  ・  スライドとクイズで進む Minecraft のワールドを作ります"), Tag="muted", FontSize=11);
             app.LangDrop = uidropdown(top, Items=["🌐 日本語", "🌐 English"], ItemsData=["ja", "en"], Value=slc.uiLang(), ...
-                ValueChangedFcn=@(s, ~) app.onUiLang(s.Value), Tooltip="画面の言語 / Language");
-            tg = uitabgroup(g);
-            grids = struct();
+                Tooltip=tr("画面の言語 (選んだら［↻ 開き直す］)"), ValueChangedFcn=@(~, e) app.onUiLang(e.Value));
+            uibutton(top, Text=tr("↻ 開き直す"), Tooltip=tr("選んだ言語でアプリを開き直します (設定はそのまま)"), ButtonPushedFcn=@(~, ~) app.restartApp());
+            uibutton(top, Text=tr("プロジェクトを開く…"), ButtonPushedFcn=@(~, ~) app.openProject());
+            uibutton(top, Text=tr("プロジェクトを保存"), ButtonPushedFcn=@(~, ~) app.saveProject());
+            uibutton(top, Text=tr("終了"), ButtonPushedFcn=@(~, ~) app.onClose(), Tooltip=tr("CraftedSlide を閉じます (設定は次に開いたときに使います)"));
+            cards = uigridlayout(hd, [1 3], Padding=0, ColumnSpacing=10);
+            app.Cards.pdfFile    = app.card(cards, tr("スライド (PDF)"), tr("選ぶ…"), @() app.onChoosePdf());
+            app.Cards.scriptFile = app.card(cards, tr("台本 (.md)"), tr("開く…"), @() app.onChooseScript());
+            app.Cards.outDir     = app.card(cards, tr("出力先"), tr("変更…"), @() app.onChooseOut());
+            % --- 工程 ---
+            names = tr(["① スライド", "② 台本", "③ ワールド", "④ 書き出し", "⑤ 下見"]);
+            sg = uigridlayout(g, [1 numel(names) + 1], ColumnWidth=[repmat({"1x"}, 1, numel(names)), {"2x"}], Padding=0, ColumnSpacing=6);
+            app.Steps = gobjects(1, numel(names));
+            for i = 1:numel(names), app.Steps(i) = uibutton(sg, Text=names(i), Tag="step", ButtonPushedFcn=@(~, ~) app.gotoStep(i)); end
+            app.NextHint = uilabel(sg, Text="", Tag="hint", FontSize=12);
+            % --- 真ん中: スライドの一覧とタブ ---
+            mid = uigridlayout(g, [1 2], ColumnWidth={420, "1x"}, Padding=0, ColumnSpacing=10);
+            app.Table = uitable(mid, ColumnName={"No", tr("場所"), tr("行き先"), tr("セリフ")}, ColumnWidth={36, 110, 110, "auto"}, ...
+                RowName={}, SelectionType="row", Multiselect="off", SelectionChangedFcn=@(~, e) app.onSelectSlide(e));
+            app.TabGroup = uitabgroup(mid);
+            app.buildSlideTab(uitab(app.TabGroup, Title=tr("スライド")));
+            app.buildSettingsTab(uitab(app.TabGroup, Title=tr("設定")));
+            % --- 下: 操作のボタンと記録 ---
+            bot = uigridlayout(g, [1 2], ColumnWidth={210, "1x"}, Padding=0, ColumnSpacing=10);
+            btns = uigridlayout(bot, [5 1], RowSpacing=5, Padding=0);
+            app.Btn.make = uibutton(btns, Text="▶ " + tr("ワールドを書き出す"), FontWeight="bold", FontSize=13, Tag="primaryFill", ...
+                Tooltip=tr("ワールド (.mcworld) と、ブラウザ版 (.html) を書き出す"), ButtonPushedFcn=@(~, ~) app.make());
+            app.Btn.preview = uibutton(btns, Text=tr("🔍 下見 (中を歩く)"), ButtonPushedFcn=@(~, ~) app.preview(), ...
+                Tooltip=tr("書き出したワールドを MATLAB の中で動かして確かめ、中を歩ける窓を開く"));
+            app.Btn.minecraft = uibutton(btns, Text=tr("🎮 Minecraft で開く"), ButtonPushedFcn=@(~, ~) app.openFile(app.Last.mcworld), ...
+                Tooltip=tr(".mcworld を開きます (Minecraft Education か統合版に取り込まれます)"));
+            app.Btn.browser = uibutton(btns, Text=tr("🌐 ブラウザ版を開く"), ButtonPushedFcn=@(~, ~) app.openFile(app.Last.html), ...
+                Tooltip=tr("書き出した HTML をブラウザで開きます"));
+            app.Btn.folder = uibutton(btns, Text=tr("📁 出力先を開く"), ButtonPushedFcn=@(~, ~) app.openFolder());
+            app.LogArea = uitextarea(bot, Editable="off", FontName="monospace", FontSize=11, Value="");
+            app.applyTheme();
+        end
+
+        function lbl = card(~, parent, caption, btnText, fcn)
+            p = uipanel(parent, BorderType="none", Tag="card");
+            gg = uigridlayout(p, [2 2], RowHeight={"fit", "fit"}, ColumnWidth={"1x", "fit"}, Padding=[8 6 8 6], RowSpacing=4);
+            uilabel(gg, Text=caption, FontSize=11, Tag="muted");
+            uibutton(gg, Text=btnText, ButtonPushedFcn=@(~, ~) fcn());
+            lbl = uilabel(gg, Text=crs.tr("(未選択)"), FontWeight="bold");
+            lbl.Layout.Row = 2; lbl.Layout.Column = [1 2];
+        end
+
+        function buildSlideTab(app, tab)
+            g = uigridlayout(tab, [5 1], RowHeight={20, "1x", 20, 110, 26}, Padding=8, RowSpacing=4);
+            uilabel(g, Text=crs.tr("セリフ"), Tag="muted", FontSize=11);
+            app.SlideText = uitextarea(g, Editable="off");
+            uilabel(g, Text=crs.tr("このスライドの @ 行と行き先"), Tag="muted", FontSize=11);
+            app.SlideInfo = uitextarea(g, Editable="off", FontName="monospace", FontSize=11);
+            bb = uigridlayout(g, [1 3], Padding=0, ColumnSpacing=6);
+            uibutton(bb, Text=crs.tr("台本を開く (エディタ)"), ButtonPushedFcn=@(~, ~) app.editScript(), ...
+                Tooltip=crs.tr("台本 (.md) をエディタで開きます。直したら［台本を読み直す］"));
+            uibutton(bb, Text=crs.tr("台本を読み直す"), ButtonPushedFcn=@(~, ~) app.loadSlides());
+            uilabel(bb, Text="");
+        end
+
+        function buildSettingsTab(app, tab)
+            % 設定: 見出しごとの小さなタブ (AnimatedSlide と同じ)。列: 名前・欄・説明
+            g = uigridlayout(tab, [1 1], Padding=6);
+            sub = uitabgroup(g);
             for t = 1:size(app.Tabs, 2)
-                tab = uitab(tg, Title=tr(app.Tabs(2, t)));
+                st = uitab(sub, Title=crs.tr(app.Tabs(2, t)));
                 rows = find(string(app.Spec(:, 2)) == app.Tabs(1, t));
-                extra = double(app.Tabs(1, t) == "make") + 1;
-                gg = uigridlayout(tab, [numel(rows) + extra, 3], ColumnWidth={210, "1x", 330}, RowHeight=repmat({"fit"}, 1, numel(rows) + extra), ...
-                    Scrollable="on", RowSpacing=8);
-                grids.(app.Tabs(1, t)) = gg;
+                gg = uigridlayout(st, [numel(rows) + 1, 3], ColumnWidth={220, "1x", 280}, RowHeight=[repmat({"fit"}, 1, numel(rows)), {"1x"}], ...
+                    Scrollable="on", RowSpacing=8, Padding=[12 10 12 10]);
                 for r = 1:numel(rows), app.addRow(gg, r, rows(r)); end
+                if app.Tabs(1, t) == "map"
+                    note = uilabel(gg, WordWrap="on", Tag="muted", FontSize=11, VerticalAlignment="top", Text=crs.tr("地図のデータ: © OpenStreetMap contributors (ODbL)・国土地理院の標高タイル。配るときは出典を示してください (ワールドの中にも出ます)。"));
+                    note.Layout.Row = numel(rows) + 1; note.Layout.Column = [1 3];
+                elseif app.Tabs(1, t) == "screen"
+                    v = uilabel(gg, Tag="muted", FontSize=11, VerticalAlignment="top", Text="CraftedSlide " + crs.version() + " / SlideCore " + slc.version());
+                    v.Layout.Row = numel(rows) + 1; v.Layout.Column = [1 3];
+                end
             end
-            % 「作る」のタブの下: 使い方の短い説明
-            n = nnz(string(app.Spec(:, 2)) == "make");
-            hint = uilabel(grids.make, WordWrap="on", FontColor=[0.35 0.35 0.35], Text=tr("PDF と台本を選んで［▶ 書き出す］。できた .mcworld をダブルクリックすると Minecraft Education (または統合版) に入ります。HTML はブラウザで開きます。"));
-            hint.Layout.Row = n + 1; hint.Layout.Column = [1 3];
-            % 地図のタブ: 出典
-            m = nnz(string(app.Spec(:, 2)) == "map");
-            note = uilabel(grids.map, WordWrap="on", FontColor=[0.35 0.35 0.35], Text=tr("地図のデータ: © OpenStreetMap contributors (ODbL)・国土地理院の標高タイル。配るときは出典を示してください (ワールドの中にも出ます)。"));
-            note.Layout.Row = m + 1; note.Layout.Column = [1 3];
-            % 声とツール: 版
-            v = nnz(string(app.Spec(:, 2)) == "voice");
-            ver = uilabel(grids.voice, FontColor=[0.35 0.35 0.35], Text="CraftedSlide " + crs.version() + " / SlideCore " + slc.version());
-            ver.Layout.Row = v + 1; ver.Layout.Column = [1 3];
-            app.LogArea = uitextarea(g, Editable="off", FontName="monospace", Value="");
         end
 
         function addRow(app, gg, r, i)
             tr = @crs.tr;
             [name, ~, label, kind, arg, help] = app.Spec{i, :};
             lb = uilabel(gg, Text=tr(label), WordWrap="on"); lb.Layout.Row = r; lb.Layout.Column = 1;
-            hp = uilabel(gg, Text=tr(help), WordWrap="on", FontColor=[0.4 0.4 0.4], FontSize=11); hp.Layout.Row = r; hp.Layout.Column = 3;
+            hp = uilabel(gg, Text=tr(help), WordWrap="on", Tag="muted", FontSize=11); hp.Layout.Row = r; hp.Layout.Column = 3;
             switch kind
-                case "pdfs"
-                    p = uigridlayout(gg, [3 2], ColumnWidth={"1x", 90}, RowHeight={28, 28, 28}, Padding=[0 0 0 0], RowSpacing=4);
-                    h = uilistbox(p, Items={}, Multiselect="on"); h.Layout.Row = [1 3]; h.Layout.Column = 1;
-                    b = [uibutton(p, Text=tr("足す…"), ButtonPushedFcn=@(~, ~) app.addPdf())
-                        uibutton(p, Text=tr("外す"), ButtonPushedFcn=@(~, ~) app.removePdf())
-                        uibutton(p, Text=tr("上へ"), ButtonPushedFcn=@(~, ~) app.movePdf())];
-                    for k = 1:3, b(k).Layout.Row = k; b(k).Layout.Column = 2; end
-                    ctl = p;
                 case {"file", "dir"}
-                    p = uigridlayout(gg, [1 2], ColumnWidth={"1x", 90}, Padding=[0 0 0 0]);
+                    p = uigridlayout(gg, [1 2], ColumnWidth={"1x", 40}, Padding=[0 0 0 0]);
                     h = uieditfield(p);
-                    uibutton(p, Text=tr("選ぶ…"), ButtonPushedFcn=@(~, ~) app.browse(name, kind, arg));
+                    uibutton(p, Text="…", Tooltip=tr("選ぶ…"), ButtonPushedFcn=@(~, ~) app.browse(name, kind, arg));
                     ctl = p;
                 case "text", h = uieditfield(gg); ctl = h;
                 case {"int", "num"}
@@ -256,9 +324,176 @@ classdef CraftedSlideApp < handle
             end
             ctl.Layout.Row = r; ctl.Layout.Column = 2;
             for x = h(:)', if isprop(x, "Tooltip"), x.Tooltip = tr(help); end, end
+            if name == "theme", h.ValueChangedFcn = @(s, ~) app.setTheme(s.Value); end
+            if name == "pages", h.ValueChangedFcn = @(~, ~) app.loadSlides(); end
             app.Fields.(name) = h;
         end
 
+        % ------------------------------------------------------------ カード・工程
+        function onChoosePdf(app)
+            [f, p] = uigetfile({'*.pdf', 'PDF (*.pdf)'}, char(crs.tr("スライドの PDF を選ぶ (いくつでも)")), MultiSelect="on");
+            figure(app.Fig); if isequal(f, 0), return; end
+            app.CardVal.pdfFile = reshape(string(fullfile(p, string(f))), 1, []);
+            app.refreshCards(); app.loadSlides(); app.refreshSteps();
+        end
+
+        function onChooseScript(app)
+            start = app.CardVal.scriptFile;
+            if strlength(start) == 0 && ~isempty(app.CardVal.pdfFile), start = fileparts(app.CardVal.pdfFile(1)); end
+            [f, p] = uigetfile({'*.md', char(crs.tr("台本 (*.md)"))}, char(crs.tr("台本を開く")), char(start));
+            figure(app.Fig); if isequal(f, 0), return; end
+            app.CardVal.scriptFile = string(fullfile(p, f));
+            app.refreshCards(); app.loadSlides(); app.refreshSteps();
+        end
+
+        function onChooseOut(app)
+            start = app.CardVal.outDir; if strlength(start) == 0, start = fileparts(app.CardVal.scriptFile); end
+            d = uigetdir(char(start), char(crs.tr("出力先のフォルダを選ぶ")));
+            figure(app.Fig); if isequal(d, 0), return; end
+            app.CardVal.outDir = string(d); app.refreshCards();
+        end
+
+        function refreshCards(app)
+            v = app.CardVal;
+            pdf = crs.tr("(未選択)");
+            if ~isempty(v.pdfFile)
+                [~, n, e] = fileparts(v.pdfFile(1)); pdf = n + e;
+                if numel(v.pdfFile) > 1, pdf = sprintf(crs.tr("%s ほか %d 個"), pdf, numel(v.pdfFile) - 1); end
+            end
+            app.Cards.pdfFile.Text = pdf; app.Cards.pdfFile.Tooltip = strjoin(v.pdfFile, newline);
+            s = crs.tr("(未選択)"); if strlength(v.scriptFile) > 0, [~, n, e] = fileparts(v.scriptFile); s = n + e; end
+            app.Cards.scriptFile.Text = s; app.Cards.scriptFile.Tooltip = v.scriptFile;
+            o = v.outDir;
+            if strlength(o) == 0
+                o = crs.tr("(台本の隣)");
+                if strlength(v.scriptFile) > 0, [sd, n] = fileparts(v.scriptFile); o = fullfile(sd, n + "_out"); end
+            end
+            app.Cards.outDir.Text = o; app.Cards.outDir.Tooltip = o;
+        end
+
+        function gotoStep(app, k)
+            switch k
+                case 1, app.onChoosePdf();
+                case 2, app.onChooseScript();
+                case 3, app.TabGroup.SelectedTab = app.TabGroup.Children(2);
+                case 4, app.make();
+                case 5, app.preview();
+            end
+        end
+
+        function refreshSteps(app)
+            v = app.CardVal;
+            done = [~isempty(v.pdfFile) && all(isfile(v.pdfFile)), strlength(v.scriptFile) > 0 && isfile(v.scriptFile), ...
+                true, app.hasWorld(), app.Previewed];
+            cur = find(~done, 1); if isempty(cur), cur = numel(done); end
+            th = app.theme();
+            for i = 1:numel(app.Steps)
+                b = app.Steps(i);
+                if done(i) && i ~= cur
+                    b.BackgroundColor = th.okFill; b.FontColor = th.okText; b.FontWeight = "normal";
+                elseif i == cur
+                    b.BackgroundColor = th.fill; b.FontColor = th.onPrimary; b.FontWeight = "bold";
+                else
+                    b.BackgroundColor = app.cardColor(); b.FontColor = th.muted; b.FontWeight = "normal";
+                end
+            end
+            if cur == 3, cur = 4; end                         % ③ は既定のままでもよいので、①② が済めば ④ を勧める
+            hints = crs.tr(["PDF を選んでください", "台本 (.md) を開いてください", "［設定］でワールドの形や声を決めます (既定のままでも可)", ...
+                "［▶ ワールドを書き出す］で .mcworld とブラウザ版を作ります", "［🔍 下見］で確かめ、［🎮 Minecraft で開く］で遊べます"]);
+            app.NextHint.Text = crs.tr("次は: ") + hints(cur);
+            w = app.hasWorld();
+            app.Btn.preview.Enable = w; app.Btn.minecraft.Enable = w; app.Btn.folder.Enable = w;
+            app.Btn.browser.Enable = strlength(app.Last.html) > 0 && isfile(app.Last.html);
+        end
+
+        function tf = hasWorld(app)
+            tf = strlength(app.Last.mcworld) > 0 && isfile(app.Last.mcworld);
+        end
+
+        % ------------------------------------------------------------ スライドの一覧
+        function loadSlides(app)
+            % 台本を読んで、スライドごとの場所・行き先・セリフを一覧にする (PDF は読まない)
+            app.Rows = app.Rows([]); app.Table.Data = {}; app.showSlide(0);
+            md = app.CardVal.scriptFile;
+            if strlength(md) == 0 || ~isfile(md), return; end
+            try
+                txt = string(fileread(md, Encoding="UTF-8"));
+                pg = str2num(char(app.Fields.pages.Value)); %#ok<ST2NM>
+                tok = regexp(txt, '(?m)^#\s*slide\s+(\d+)', "tokens");
+                nums = cellfun(@(c) str2double(c{1}), tok);
+                n = max([nums(:); 0]); if ~isempty(pg), n = numel(pg); end
+                if n == 0, return; end
+                tmp = tempname; mkdir(tmp); c = onCleanup(@() rmdir(tmp, "s"));
+                [S, T] = crs.readScript(md, n, tmp);
+                R = crs.routes(T, n);
+                for k = 1:n
+                    r = R(k);
+                    place = "";
+                    if ~isempty(r.at)
+                        place = r.at.name; if strlength(place) == 0, place = r.at.place; end
+                        if strlength(r.at.room) > 0
+                            if strlength(place) > 0, place = place + " / " + r.at.room; else, place = r.at.room; end
+                        end
+                    end
+                    if strlength(place) == 0 && app.Fields.layout.Value == "rooms"   % 部屋の形: 部屋の番号と種類
+                        if isempty(r.quiz), place = crs.tr("部屋") + " " + k; else, place = crs.tr("クイズの部屋") + " " + k; end
+                    end
+                    text = ""; if any(S.slide == k), text = string(S.text(find(S.slide == k, 1))); end
+                    idx = find(T.slide == k)';
+                    lines = strings(0, 1);
+                    for i = idx
+                        a = T.args{i}; kv = "";
+                        if isstruct(a) && ~isempty(fieldnames(a))
+                            f = string(fieldnames(a))';
+                            kv = strjoin(arrayfun(@(x) x + "=" + strjoin(string(a.(x)), ","), f), " ");
+                        end
+                        lines(end+1, 1) = strtrim("@" + T.kind(i) + " " + strjoin([reshape(string(T.pos{i}), 1, []), kv], " ")); %#ok<AGROW>
+                    end
+                    app.Rows(k) = struct(no=k, place=place, text=text, dest=app.destText(r), lines=lines);
+                end
+                short = arrayfun(@(r) extractBefore(r.text + " ", min(61, strlength(r.text) + 1)), app.Rows);
+                app.Table.Data = [num2cell((1:n)'), cellstr([app.Rows.place]'), cellstr([app.Rows.dest]'), cellstr(short(:))];
+                for m = unique(vertcat(R.msgs))', app.log(crs.tr("台本: ") + m); end
+                app.Table.Selection = 1; app.showSlide(1);
+            catch e
+                app.Table.Data = {}; app.log(crs.tr("台本を読めませんでした: ") + e.message);
+            end
+        end
+
+        function s = destText(~, r)
+            lab = @(t) string(t);
+            if ~isempty(r.quiz)
+                d = strings(1, numel(r.dest));
+                for i = 1:numel(r.dest), if r.dest(i) == 0, d(i) = crs.tr("ゴール"); else, d(i) = lab(r.dest(i)); end, end
+                s = crs.tr("クイズ → ") + strjoin(d, "/");
+            elseif r.next == 0
+                s = crs.tr("ゴール");
+            else
+                s = "→ " + r.next;
+            end
+        end
+
+        function onSelectSlide(app, e)
+            if isempty(e.Selection), return; end
+            app.showSlide(e.Selection(1));
+        end
+
+        function showSlide(app, k)
+            if k < 1 || k > numel(app.Rows), app.SlideText.Value = ""; app.SlideInfo.Value = ""; return; end
+            r = app.Rows(k);
+            app.SlideText.Value = r.text;
+            info = sprintf(crs.tr("スライド %d  行き先: %s"), k, r.dest);
+            if strlength(r.place) > 0, info = info + "  " + crs.tr("場所: ") + r.place; end
+            app.SlideInfo.Value = [info; r.lines(:)];
+        end
+
+        function editScript(app)
+            f = app.CardVal.scriptFile;
+            if strlength(f) == 0 || ~isfile(f), uialert(app.Fig, crs.tr("台本 (.md) を開いてください。"), crs.tr("台本")); return; end
+            if isdeployed, app.openFile(f); else, edit(f); end
+        end
+
+        % ------------------------------------------------------------ ファイル・フォルダ
         function browse(app, name, kind, arg)
             h = app.Fields.(name); start = string(h.Value);
             if kind == "dir"
@@ -272,58 +507,67 @@ classdef CraftedSlideApp < handle
             end
         end
 
-        function addPdf(app)
-            [f, p] = uigetfile({'*.pdf', 'PDF (*.pdf)'}, char(crs.tr("PDF を選ぶ")), MultiSelect="on");
-            figure(app.Fig); if isequal(f, 0), return; end
-            h = app.Fields.pdfFile;
-            h.Items = [h.Items, cellstr(fullfile(p, string(f)))];
-        end
-
-        function removePdf(app)
-            h = app.Fields.pdfFile;
-            if isempty(h.Value), return; end
-            h.Items = setdiff(h.Items, h.Value, "stable");
-        end
-
-        function movePdf(app)
-            h = app.Fields.pdfFile;
-            if isempty(h.Value), return; end
-            it = string(h.Items); k = find(it == string(h.Value(1)), 1);
-            if k > 1, it([k - 1 k]) = it([k k - 1]); h.Items = cellstr(it); h.Value = cellstr(it(k - 1)); end
-        end
-
         function openFolder(app)
             d = app.Last.outDir;
-            if strlength(d) == 0, d = string(app.Fields.outDir.Value); end
-            if strlength(d) == 0 || ~isfolder(d), uialert(app.Fig, crs.tr("まだ書き出していません。"), crs.tr("書き出した先")); return; end
-            if ispc, winopen(d); elseif ismac, system("open """ + d + """"); else, system("xdg-open """ + d + """ >/dev/null 2>&1 &"); end
+            if strlength(d) == 0 || ~isfolder(d), uialert(app.Fig, crs.tr("まだ書き出していません。"), crs.tr("出力先")); return; end
+            app.openFile(d);
         end
 
-        function onUiLang(app, v)
+        function openFile(app, f)
+            f = string(f);
+            if strlength(f) == 0 || ~(isfile(f) || isfolder(f)), uialert(app.Fig, crs.tr("まだ書き出していません。"), "CraftedSlide"); return; end
+            if ispc, winopen(f); elseif ismac, system("open """ + f + """"); else, system("xdg-open """ + f + """ >/dev/null 2>&1 &"); end
+        end
+
+        % ------------------------------------------------------------ 画面
+        function th = theme(app)
+            mode = "light";
+            try %#ok<TRYNC>
+                if app.Fig.Theme.BaseColorStyle == "dark", mode = "dark"; end
+            end
+            th = slc.uiTheme(mode);
+        end
+
+        function setTheme(app, v)
+            try %#ok<TRYNC>
+                theme(app.Fig, v);
+            end
+            if ~isempty(app.Steps), app.applyTheme(); end
+        end
+
+        function c = cardColor(app)
+            try, base = app.Fig.Color; catch, base = [1 1 1]; end
+            if mean(base) < 0.5, c = min(1, base + 0.06); else, c = [1 1 1]; end
+        end
+
+        function applyTheme(app)
+            th = app.theme();
+            for h = findall(app.Fig, Tag="primary")', h.FontColor = th.primary; end
+            for h = findall(app.Fig, Tag="muted")', h.FontColor = th.muted; end
+            for h = findall(app.Fig, Tag="hint")', h.FontColor = th.muted; end
+            for h = findall(app.Fig, Tag="primaryFill")', h.BackgroundColor = th.fill; h.FontColor = th.onPrimary; end
+            for h = findall(app.Fig, Tag="logo")'
+                if isempty(th.logoBg), h.BackgroundColor = "none"; else, h.BackgroundColor = th.logoBg; end
+            end
+            for h = findall(app.Fig, Tag="card")', h.BackgroundColor = app.cardColor(); end
+            if isfield(app.Btn, "make"), app.refreshSteps(); end
+        end
+
+        function onUiLang(~, v)
             setpref("VoicedSlide", "uiLang", v);
-            if v == slc.uiLang(), return; end
-            slc.uiLang(v);
-            cfg = app.getConfig(); pos = app.Fig.Position; last = app.Last; pf = app.ProjectFile;
+        end
+
+        function restartApp(app)
+            v = app.LangDrop.Value; setpref("VoicedSlide", "uiLang", v); slc.uiLang(v);
+            cfg = app.getConfig(); pos = app.Fig.Position; last = app.Last; pf = app.ProjectFile; rem = app.Remember;
             app.saveLast(cfg); delete(app.Fig);
             clear crs.tr                                      % 訳の表を読み直す
-            a = CraftedSlideApp(cfg); a.Fig.Position = pos; a.Last = last; a.ProjectFile = pf;
+            a = CraftedSlideApp(cfg); a.Fig.Position = pos; a.Last = last; a.ProjectFile = pf; a.Remember = rem; a.refreshSteps();
         end
 
         function onClose(app)
             try, app.saveLast(app.getConfig()); catch, end
             delete(app.Fig);
-        end
-
-        function cfg = lastConfigBase(~)
-            cfg = crs.defaultConfig();
-        end
-
-        function cfg = lastConfig(app)
-            cfg = crs.defaultConfig();
-            f = CraftedSlideApp.lastFile();
-            if isfile(f)
-                try, cfg = CraftedSlideApp.readConfig(f); catch, end
-            end
         end
 
         function saveLast(app, cfg)
@@ -354,8 +598,20 @@ classdef CraftedSlideApp < handle
             cfg = crs.normConfig(cfg);
         end
 
+        function cfg = lastConfig()
+            cfg = crs.defaultConfig();
+            f = CraftedSlideApp.lastFile();
+            if isfile(f)
+                try, cfg = CraftedSlideApp.readConfig(f); catch, end
+            end
+        end
+
         function f = lastFile()
             f = fullfile(prefdir, "CraftedSlide", "last.json");
+        end
+
+        function f = logoFile()
+            f = fullfile(crs.root(), "resources", "logomsiplab.png");
         end
     end
 end

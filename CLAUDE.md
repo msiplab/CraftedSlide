@@ -24,7 +24,7 @@ crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../Slid
 +crs/World              … プレビューの本体: 書き出したワールドを読み、関数を tick ごとに真似て動かし (命令の小さな解釈器)、問題・部屋・行き先を出す
 +crs/Render             … World を描く (3D の面・向く壁の正面・上から見た図・会話の画面)
 +crs/preview            … World + Render で絵と index.html を書く。Show=true で previewWindow
-CraftedSlideApp.m       … アプリの窓。設定の項目は Spec の表 (名前・タブ・見出し・種類・説明) から作る。**設定を足すときは crs.defaultConfig・Spec・resources/i18n_en.csv・マニュアルの付録の表を同じコミットで** (テスト appSettings が、画面に無い設定と訳の無い文を見つける)。最後の設定は prefdir/CraftedSlide/last.json (テストは Remember=false)
+CraftedSlideApp.m       … アプリの窓 (AnimatedSlide に合わせた作り: 上の帯・3 つのカード・手順の帯・スライドの一覧・［スライド］［設定］のタブ・左下のボタンと記録。色は slc.uiTheme)。設定の項目は Spec の表 (名前・置き場所 (card か設定のタブ)・見出し・種類・引数・説明) から作る。**設定を足すときは crs.defaultConfig・Spec・resources/i18n_en.csv・マニュアルの付録の表を同じコミットで** (テスト appSettings が、画面に無い設定と訳の無い文を見つける)。最後の設定は prefdir/CraftedSlide/last.json (テストは Remember=false)
 +crs/make               … アプリの［書き出す］の本体: exportWorld + (cfg.html なら) exportHtml。cfg.outDir が空なら台本の隣の <名前>_out
 +crs/normConfig         … 設定の形をそろえる (project.json・画面から)
 +crs/tr                 … アプリの画面の文の訳 (resources/i18n_en.csv → slc.tr)。ワールドの中の言葉は crs.ui
