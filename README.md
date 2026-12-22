@@ -16,7 +16,7 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
 - 地図のワールド: 部屋の代わりに、本物の場所の地図（OpenStreetMap の道・建物・川と、国土地理院の標高）を Mapping Toolbox で作り、スライドごとの地点をヒントを頼りに歩いて回る。クイズの答えで行き先（正解なら近道、間違いなら遠回り）が変わり、行き先の地点の柵だけが開く（`cfg.layout = "map"`、見本は `makeMapDemo`）
 - 話すキャラクターは AnimatedSlide のミッピー（独自のエンティティ `crs:mippy`）。Minecraft のキャラクターのようなブロックの体（からだはロゴの立方体、顔は M・S・I・P）で、相手を見て、話しかけると杖を振る。最初・問題・最後のスライドに立ち、ほかの解説にはガイド（標準の NPC）。`cfg.npcModel="npc"` でどれも標準の NPC
 - 日本語と英語: ボタン・ヒントの言葉を `cfg.language`（`"ja"`/`"en"`）で。`cfg.pages` で PDF のページを選ぶ・使い直す
-- クイズ集（全部の回のクイズだけのスライド）: `samples/atipquiz/makeAtipQuiz`（第 3 回の試作 `samples/atip03` は 2026-12-23 に管理から外した）
+- 第 3 回の試作 `samples/atip03` とクイズ集 `samples/atipquiz` は 2026-12-23 に管理から外した（MSIP Quest にまとめた）
 - 特別な教材「MSIP Quest」: `addpath samples/msipquest; makeMsipQuest`。画像処理特論の第 1〜13 回を 1 つのワールドに（13 の建物をめぐり、回ごとに部屋の雰囲気が変わる。スライドは CraftedSlide 用に整理して作り直した 93 枚。行き先に光の柱と名前の板、正解は入口の人が知らせる。ゴールは MSIP Lab のロゴの入った金の博士の帽子）
 - MATLAB との連携（試作）: ゲームの `/connect` で MATLAB (`crs.Link`、MATLAB だけで書いた WebSocket のサーバー) とつなぎ、チャットの命令で MATLAB が画像を処理して壁にブロックで描く（`crs.linkDemo`）。ワールドは MATLAB 無しでも遊べる（簡易版）。統合版 1.26.71 でつながった（Minecraft の設定「暗号化された WebSocket を必須にする」をオフ、Windows はループバックの許可、MATLAB は Instrument Control Toolbox が要る）。Education は未確認
 - アプリ: 窓の `CraftedSlideApp` で、PDF と台本を選んで書き出す（設定はすべてタブに。前の設定を覚える・`project.json` に保存）。MATLAB Compiler で単独アプリにもできる（`tools/buildApp`）

@@ -561,11 +561,9 @@ mcworld = crs.exportWorld(cfg, "talk_out");
   地図のデータは OpenStreetMap（© OpenStreetMap contributors、ODbL）と国土地理院の標高タイルです。ワールドの中では、最初の地点の NPC の話の \ui{地図の出典} のボタン（別の画面。最初の話に入れると長くて枠の下で切れたため）と、建ったときのチャットに出典を出します。配るときの資料にも出典を書いてください。地図のデータは初めて書き出すときにネットから取り、\code{cfg.mapCache} のフォルダに取っておきます。
 \end{warn}
 
-\subsection{第 3 回の試作（管理から外した）}\label{sec:atip}
+\subsection{第 3 回の試作とクイズ集（管理から外した）}\label{sec:atip}
 
-講義「画像処理特論」の第 3 回だけを 1 つのワールドにした試作（\code{samples/atip03}）は、先生の決定（2026-12-23）で不要になり、git の管理から外しました（前の版は履歴に残り、手元のフォルダは \code{.gitignore} に入れて残しています）。第 3 回の内容は MSIP Quest（\ref{sec:quest} 節）の生協の建物にあります。
-
-\paragraph{クイズ集} 全部の回のクイズだけを集めたスライド（日本語版 \code{samples/atipquiz/atip-quiz-ja.pdf}、英語版 \code{atip-quiz-en.pdf}）です。\code{addpath samples/atipquiz; makeAtipQuiz} で、各回の台本（\code{samples/atipNN/atipNN-ja.md}）の \code{@quiz} 行から作ります（台本が元なので、クイズ集を手で直さない）。1 ページ目が表紙、クイズ 1 問が 1 ページ（問題と選択肢）、最後に答えの一覧です（クイズのページには「答えを選び、その行き先へ行ってみよう」）。どの問題が何ページかは \code{atip-quiz-ja.csv} に書き、各回のワールドの \code{cfg.pages} に使います。PDF にするには lualatex（luatexja・beamer）が要ります。lualatex の無い所（Windows など）では、置いてある PDF と CSV を使います。今は第 3 回の 4 問です。第 3 回の台本（\code{samples/atip03}）は管理から外したので、手元にそのフォルダが無いと作り直せません（置いてある PDF はそのまま使えます）。MSIP Quest のクイズは、MSIP Quest のスライド（\ref{sec:quest} 節）にあります。
+講義「画像処理特論」の第 3 回だけを 1 つのワールドにした試作（\code{samples/atip03}）は、先生の決定（2026-12-23）で不要になり、git の管理から外しました（前の版は履歴に残り、手元のフォルダは \code{.gitignore} に入れて残しています）。第 3 回の内容は MSIP Quest（\ref{sec:quest} 節）の生協の建物にあります。全部の回のクイズだけを集めたクイズ集（\code{samples/atipquiz}、第 3 回の 4 問）も、同じ日に管理から外しました。MSIP Quest のクイズは、MSIP Quest のスライド（\ref{sec:quest} 節）の各建物のクイズのページにあります。
 
 \subsection{特別な教材: MSIP Quest}\label{sec:quest}
 

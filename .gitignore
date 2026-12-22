@@ -30,3 +30,4 @@ samples/atip03/guide/*.pdf
 dist/
 # 第 03 回の単独のワールド (2026-12-23 先生の決定で管理から外した。手元の見本として残す)
 samples/atip03/
+samples/atipquiz/
