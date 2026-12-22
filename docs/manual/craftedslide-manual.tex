@@ -74,7 +74,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
 
 \begin{warn}{まだできないこと・確かめていないこと}
   \begin{itemize}
-    \item アプリの単独版（MATLAB なしで動く形）は、Linux で組み立てて動かしました（2026-12-22）。Windows 版はまだ組み立てていません。
+    \item アプリの単独版（MATLAB なしで動く形）は、Linux と Windows（11、Snapdragon X）で組み立てて動かしました（2026-12-22）。インストーラー（MATLAB Runtime をネットから入れる）はまだ試していません。
     \item ミッピーのブロックの体（2026-12-22）は、MATLAB の下見とブラウザ版で確かめましたが、ゲームの画面ではまだ見ていません（箱の回し方・面の向き・相手を見る・杖を振る・会話の画面の顔）。うまく見えないときは、絵の板の姿（\code{npcModel = "mippyFlat"}）に戻せます。
     \item ミッピーの絵の板の姿（独自のエンティティ）は、Windows の統合版の画面で、名札・会話の画面の顔まで確かめました（2026-12-22）。部屋に入っても会話は自動では開きません（ミッピーに話しかけて開きます）。
     \item 建物の中の広間とクイズの部屋（歩いて移る作り）、選択肢ごとの行き先、飾りの絵（2026-12-22）は、公式サーバーとプレビューで確かめましたが、ゲームの画面ではまだ見ていません（特に、部屋の南の壁の絵が裏返らずに読めるか）。
@@ -206,8 +206,9 @@ MATLAB Compiler で、MATLAB なしで動くアプリとインストーラーを
 \begin{itemize}
   \item \code{installer/} の \code{CraftedSlideInstaller} を受け取った人に渡します。MATLAB Runtime（無料）もネットから入ります。
   \item 横に、見本の PDF と台本（\code{samples/}）、\code{はじめに.txt}、マニュアルの PDF（\code{docs/manual} で組版してあるとき）が入ります。
-  \item MATLAB Compiler は、動かしている OS のものだけ作れます（Windows 版は Windows で）。Linux 版は組み立てて、窓・書き出し・下見の窓まで動きました（2026-12-22）。
-  \item 窓を開かずに書き出すこともできます: \code{CraftedSlide --make project.json}（確かめや、まとめての書き出し用）。
+  \item MATLAB Compiler は、動かしている OS のものだけ作れます（Windows 版は Windows で）。Linux 版と Windows 版を組み立てて、窓・書き出し・下見の窓まで動きました（2026-12-22。Windows の組み立ては約 1 分、\code{CraftedSlide.exe} は 4.4 MB、インストーラーは 5.8 MB）。
+  \item 窓を開かずに書き出すこともできます: \code{CraftedSlide --make project.json}（確かめや、まとめての書き出し用）。Windows の \code{CraftedSlide.exe} は窓のアプリなので、コマンドの画面に字が出ません。進み具合とできたファイルは設定のファイルの隣の \code{project.make.log} に書き、終わりのコードは 0（できた）か 1（エラー）です。
+  \item 単独アプリでは、［台本を開く (エディタ)］は OS の既定のアプリ（メモ帳など）で台本を開きます（MATLAB のエディタは無いため）。
   \item Poppler（\code{pdftoppm}）・ffmpeg・音声合成（Open JTalk・Kokoro の Python）は、MATLAB 版と同じく、その PC に入れたものを使います。地図のワールドにはインターネットが要ります。
 \end{itemize}
 
@@ -689,11 +690,16 @@ P = crs.preview(mcworld); crs.exportHtml(P.world, "x.html");   % プレビュー
   \item[操作] \ui{W}・\ui{A}・\ui{S}・\ui{D}（矢印）で歩く、\ui{Shift} で走る、\ui{スペース} で跳ぶ。画面をクリックするとマウスで見回せます（\ui{Esc} で戻る）。人に向いてクリック・\ui{E}・右クリックで話します。タッチの端末は、左下の円で歩き、画面をなぞって見回し、人をタップして話します。
   \item[会話と命令] 会話のボタンの命令（\code{dialogue}・\code{playsound}・\code{title}・\code{tellraw}・\code{tp}・\code{setblock}・\code{fill}・\code{function}）を HTML の中で動かします。答えで柵が開き、title とヒントが出て、行き先は Minecraft と同じです。［もう一度聞く］では会話を開いたままにします。
   \item[画面の左上の座標] ヒントの「広場は x …、z …」と比べられるように、左上に位置を出します。
+  \item[始めの画面の商標の 1 行] 受講者が見るのはこの画面だけなので、「Minecraft は Mojang・Microsoft の商標で、このブラウザ版は公式のものではありません。」（英語版は “Minecraft is a trademark of Mojang and Microsoft. This browser edition is not official.”）を出します（先生の決定、2026-12-22）。
 \end{description}
+
+\begin{note}{ブラウザ版の呼び方}
+  ブラウザ版は「Minecraft 用に作ったワールドを、ブラウザで歩けるようにしたもの」です。「Minecraft の簡易版」とは呼びません。ブロックの絵も Minecraft の物ではなく、CraftedSlide が描いた絵です（\code{crs.World} の標準のブロックの絵）。\ref{sec:link} 章の「簡易版」は、Minecraft だけで遊ぶワールド（MATLAB とつながない形）のことで、ブラウザ版とは別です。
+\end{note}
 
 \begin{warn}{ブラウザ版でできないこと}
   \begin{itemize}
-    \item 見た目は近い絵です（標準のブロックは色と簡単な模様。光・影・空の動きはありません）。
+    \item ブロックの絵は CraftedSlide が描いた簡単な絵です（標準のブロックは色と簡単な模様。光・影・空の動きはありません）。
     \item 進み具合は残りません。ページを開き直すと最初からです。
     \item 声は \code{.ogg} のままです。Chrome・Edge・Firefox で鳴ります。古い Safari（18.3 まで）では声が出ません。
     \item 確かめたのは Linux の Firefox（画面を撮る自動の確かめ）だけです。Windows のブラウザ・タブレットでの動き（重さ・タッチ）はまだ確かめていません。

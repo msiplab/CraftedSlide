@@ -236,7 +236,7 @@ classdef CraftedSlideApp < handle
             app.NextHint = uilabel(sg, Text="", Tag="hint", FontSize=12);
             % --- 真ん中: スライドの一覧とタブ ---
             mid = uigridlayout(g, [1 2], ColumnWidth={420, "1x"}, Padding=0, ColumnSpacing=10);
-            app.Table = uitable(mid, ColumnName={"No", tr("場所"), tr("行き先"), tr("セリフ")}, ColumnWidth={36, 110, 110, "auto"}, ...
+            app.Table = uitable(mid, ColumnName={"No", tr("場所"), tr("行き先"), tr("セリフ")}, ColumnWidth={34, 110, 104, 150}, ...
                 RowName={}, SelectionType="row", Multiselect="off", SelectionChangedFcn=@(~, e) app.onSelectSlide(e));
             app.TabGroup = uitabgroup(mid);
             app.buildSlideTab(uitab(app.TabGroup, Title=tr("スライド")));
@@ -248,7 +248,7 @@ classdef CraftedSlideApp < handle
                 Tooltip=tr("ワールド (.mcworld) と、ブラウザ版 (.html) を書き出す"), ButtonPushedFcn=@(~, ~) app.make());
             app.Btn.preview = uibutton(btns, Text=tr("🔍 下見 (中を歩く)"), ButtonPushedFcn=@(~, ~) app.preview(), ...
                 Tooltip=tr("書き出したワールドを MATLAB の中で動かして確かめ、中を歩ける窓を開く"));
-            app.Btn.minecraft = uibutton(btns, Text=tr("🎮 Minecraft で開く"), ButtonPushedFcn=@(~, ~) app.openFile(app.Last.mcworld), ...
+            app.Btn.minecraft = uibutton(btns, Text=tr("🧱 Minecraft で開く"), ButtonPushedFcn=@(~, ~) app.openFile(app.Last.mcworld), ...
                 Tooltip=tr(".mcworld を開きます (Minecraft Education か統合版に取り込まれます)"));
             app.Btn.browser = uibutton(btns, Text=tr("🌐 ブラウザ版を開く"), ButtonPushedFcn=@(~, ~) app.openFile(app.Last.html), ...
                 Tooltip=tr("書き出した HTML をブラウザで開きます"));
@@ -368,7 +368,10 @@ classdef CraftedSlideApp < handle
                 o = crs.tr("(台本の隣)");
                 if strlength(v.scriptFile) > 0, [sd, n] = fileparts(v.scriptFile); o = fullfile(sd, n + "_out"); end
             end
-            app.Cards.outDir.Text = o; app.Cards.outDir.Tooltip = o;
+            app.Cards.outDir.Tooltip = o; t = o;               % 長いパスは右が切れるので、末尾 (親と自分のフォルダ) だけ
+            parts = split(strip(o, "right", filesep), filesep);
+            if numel(parts) > 2, t = "…" + filesep + strjoin(parts(end - 1:end), filesep); end
+            app.Cards.outDir.Text = t;
         end
 
         function gotoStep(app, k)
@@ -399,7 +402,7 @@ classdef CraftedSlideApp < handle
             end
             if cur == 3, cur = 4; end                         % ③ は既定のままでもよいので、①② が済めば ④ を勧める
             hints = crs.tr(["PDF を選んでください", "台本 (.md) を開いてください", "［設定］でワールドの形や声を決めます (既定のままでも可)", ...
-                "［▶ ワールドを書き出す］で .mcworld とブラウザ版を作ります", "［🔍 下見］で確かめ、［🎮 Minecraft で開く］で遊べます"]);
+                "［▶ ワールドを書き出す］で .mcworld とブラウザ版を作ります", "［🔍 下見］で確かめ、［🧱 Minecraft で開く］で遊べます"]);
             app.NextHint.Text = crs.tr("次は: ") + hints(cur);
             w = app.hasWorld();
             app.Btn.preview.Enable = w; app.Btn.minecraft.Enable = w; app.Btn.folder.Enable = w;
@@ -490,7 +493,7 @@ classdef CraftedSlideApp < handle
         function editScript(app)
             f = app.CardVal.scriptFile;
             if strlength(f) == 0 || ~isfile(f), uialert(app.Fig, crs.tr("台本 (.md) を開いてください。"), crs.tr("台本")); return; end
-            if isdeployed, app.openFile(f); else, edit(f); end
+            if isdeployed, app.openFile(f); else, feval("edit", f); end   % 単独アプリでは OS の既定のアプリで開く (edit は Runtime に無い。feval で組み立ての依存から外す)
         end
 
         % ------------------------------------------------------------ ファイル・フォルダ
@@ -546,8 +549,10 @@ classdef CraftedSlideApp < handle
             for h = findall(app.Fig, Tag="muted")', h.FontColor = th.muted; end
             for h = findall(app.Fig, Tag="hint")', h.FontColor = th.muted; end
             for h = findall(app.Fig, Tag="primaryFill")', h.BackgroundColor = th.fill; h.FontColor = th.onPrimary; end
-            for h = findall(app.Fig, Tag="logo")'
-                if isempty(th.logoBg), h.BackgroundColor = "none"; else, h.BackgroundColor = th.logoBg; end
+            dark = mean(app.Fig.Color) < 0.5;
+            for h = findall(app.Fig, Tag="logo")'     % ダークでは、文字を白くしたロゴを下地なしで (白い四角が目立たないように)
+                h.BackgroundColor = "none";
+                if dark, h.ImageSource = CraftedSlideApp.logoFile(true); else, h.ImageSource = CraftedSlideApp.logoFile(); end
             end
             for h = findall(app.Fig, Tag="card")', h.BackgroundColor = app.cardColor(); end
             if isfield(app.Btn, "make"), app.refreshSteps(); end
@@ -610,8 +615,20 @@ classdef CraftedSlideApp < handle
             f = fullfile(prefdir, "CraftedSlide", "last.json");
         end
 
-        function f = logoFile()
+        function f = logoFile(dark)
+            % ロゴの絵。dark = true なら、黒い文字と白いふちの灰色だけ明るさを逆にした絵 (一時フォルダに作る。色の部分はそのまま)
             f = fullfile(crs.root(), "resources", "logomsiplab.png");
+            if nargin < 1 || ~dark, return; end
+            out = fullfile(tempdir, "craftedslide-logo-dark.png");
+            if isfile(out), f = out; return; end
+            try
+                [im, ~, a] = imread(f); x = double(im) / 255;
+                gray = max(x, [], 3) - min(x, [], 3) < 0.12;      % 色の少ない画素 (文字・ふち)
+                y = x; v = 1 - mean(x, 3);
+                for k = 1:3, ch = y(:, :, k); ch(gray) = 0.08 + 0.87 * v(gray); y(:, :, k) = ch; end
+                imwrite(y, out, Alpha=a); f = out;
+            catch
+            end
         end
     end
 end

@@ -50,11 +50,13 @@ const JA = D.lang !== "en";
 const L = JA ? {
   start: "はじめる", loading: "読み込み中…", talk: "クリック・E で話す", pos: "位置",
   how: "W・A・S・D (矢印) で歩く、Shift で走る、スペースで跳ぶ。<br>画面をクリックするとマウスで見回せます (Esc で戻る)。<br>人に向いてクリック・E・右クリックで話す。<br>タッチ: 左下で歩く、画面をなぞって見回す、人をタップで話す。",
-  note: "CraftedSlide のブラウザ版 (Minecraft なしで動く HTML)。見た目は近い絵です。", jump: "跳ぶ", nogl: "このブラウザは WebGL2 が使えません。"
+  note: "CraftedSlide のブラウザ版: Minecraft 用に作ったワールドを、ブラウザで歩けるようにしたものです。",
+  tm: "Minecraft は Mojang・Microsoft の商標で、このブラウザ版は公式のものではありません。", jump: "跳ぶ", nogl: "このブラウザは WebGL2 が使えません。"
 } : {
   start: "Start", loading: "Loading…", talk: "Click or E to talk", pos: "Position",
   how: "W/A/S/D (arrows) to walk, Shift to run, Space to jump.<br>Click the screen to look around with the mouse (Esc to release).<br>Face a person and click, press E or right-click to talk.<br>Touch: walk with the pad at the bottom left, drag to look, tap a person to talk.",
-  note: "CraftedSlide browser edition (an HTML file that runs without Minecraft). The look is an approximation.", jump: "Jump", nogl: "This browser does not support WebGL2."
+  note: "CraftedSlide browser edition: a world made for Minecraft, made walkable in your browser.",
+  tm: "Minecraft is a trademark of Mojang and Microsoft. This browser edition is not official.", jump: "Jump", nogl: "This browser does not support WebGL2."
 };
 const $ = s => document.querySelector(s);
 const O = D.origin, S = D.size, SX = S[0], SY = S[1], SZ = S[2];
@@ -568,7 +570,8 @@ async function load() {
   for (let cz = 0; cz < NCZ; cz++) for (let cx = 0; cx < NCX; cx++) chunks.push({ cx, cz, dirty: true, parts: [] });
 }
 (async function main() {
-  $("#start h1").textContent = D.title; $("#start .how").innerHTML = L.how; $("#start .small").textContent = L.note;
+  $("#start h1").textContent = D.title; $("#start .how").innerHTML = L.how; $("#start .small").innerHTML = "";
+  for (const t of [L.note, L.tm]) { const e = document.createElement("div"); e.textContent = t; $("#start .small").appendChild(e); }   // 商標の 1 行は受講者が見る画面に出す (先生の決定)
   const btn = $("#start button"); btn.textContent = L.loading; btn.disabled = true;
   if (!gl) return;
   // パレットの名前 (setblock・fill で使う名前 → 番号) は種類の表に無いので、関数の中の名前は air と既にある物だけ
