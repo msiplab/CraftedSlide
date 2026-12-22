@@ -101,13 +101,18 @@ classdef Render
                 p = W.Npcs(i).pos;
                 if ~isempty(box) && any(p < box(1:3) | p > box(4:6) + 1), continue; end
                 ty = W.Npcs(i).type;
-                if isKey(W.NpcSkins, ty)                         % 独自の姿 (ミッピー): 南を向いた板に絵
+                if isKey(W.NpcSkins, ty)                         % 独自の姿 (ミッピー): 形の四角に絵を貼る (南を向いて立つ)
                     sk = W.NpcSkins{ty}; al = double(sk.alpha) / double(intmax(class(sk.alpha)));
-                    cols = find(any(al > 0, 1)); im = sk.img(:, cols, :); al = al(:, cols);
-                    h = 1.75; w = h * numel(cols) / size(im, 1);
-                    C = crs.Render.toM([p(1) - w / 2, p(2) + h, p(3); p(1) + w / 2, p(2) + h, p(3); p(1) - w / 2, p(2), p(3); p(1) + w / 2, p(2), p(3)]);
-                    surface(ax, reshape(C(:, 1), 2, 2)', reshape(C(:, 2), 2, 2)', reshape(C(:, 3), 2, 2)', im, FaceColor="texturemap", ...
-                        EdgeColor="none", CDataMapping="direct", FaceAlpha="texturemap", AlphaData=al, AlphaDataMapping="none", Clipping="off");
+                    [th, tw, ~] = size(sk.img);
+                    for q = sk.quads
+                        c = round(q.uv([1 3]) * tw); r = round(q.uv([2 4]) * th);
+                        im = sk.img(min(r) + 1:max(r), min(c) + 1:max(c), :); a = al(min(r) + 1:max(r), min(c) + 1:max(c));
+                        if c(2) < c(1), im = flip(im, 2); a = flip(a, 2); end
+                        if r(2) < r(1), im = flip(im, 1); a = flip(a, 1); end
+                        C = crs.Render.toM(p + q.P);
+                        surface(ax, reshape(C(:, 1), 2, 2)', reshape(C(:, 2), 2, 2)', reshape(C(:, 3), 2, 2)', im, FaceColor="texturemap", ...
+                            EdgeColor="none", CDataMapping="direct", FaceAlpha="texturemap", AlphaData=a, AlphaDataMapping="none", Clipping="off");
+                    end
                 else
                     parts = [-0.25 0 -0.15 0.25 0.7 0.15 0.25 0.2 0.15
                         -0.3 0.7 -0.2 0.3 1.45 0.2 0.45 0.33 0.2

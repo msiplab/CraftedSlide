@@ -86,6 +86,18 @@ classdef tCrs < matlab.unittest.TestCase
             ce = jsondecode(fileread(fullfile(rp, "entity", "crs_mippy.entity.json")));
             tc.verifyEqual(string(ce.minecraft_client_entity.description.geometry.default), "geometry.crs_mippy");
             tc.verifyTrue(isfile(fullfile(rp, "textures", "entity", "crs_mippy.png")) && isfile(fullfile(rp, "models", "entity", "crs_mippy.geo.json")));
+            % 既定はブロックの体: 骨 (頭・腕・しっぽ) と動き。会話が開くと杖を振る
+            g = jsondecode(fileread(fullfile(rp, "models", "entity", "crs_mippy.geo.json")));
+            tc.verifyTrue(all(ismember(["head" "armR" "tail" "mark"], string(cellfun(@(b) b.name, g.minecraft_geometry.bones, UniformOutput=false)))), "ブロックの体の骨");
+            tc.verifyTrue(isfile(fullfile(rp, "animations", "crs_mippy.animation.json")));
+            tc.verifyEqual(string(ce.minecraft_client_entity.description.animations.wave), "animation.crs_mippy.wave");
+            tc.verifyTrue(isfield(e.minecraft_entity.components, "minecraft_behavior_look_at_player"), "近くの人を見る");
+            s1 = d.minecraft_npc_dialogue.scenes(1);
+            tc.verifyTrue(any(contains(string(s1.on_open_commands), "playanimation @e[tag=crs_npc1] animation.crs_mippy.wave")), "会話が開くと杖を振る");
+            Q = crs.entityQuads(g.minecraft_geometry);
+            tc.verifyGreaterThan(numel(Q), 50, "形を四角にできる (下見・ブラウザ版)");
+            P = vertcat(Q.P);
+            tc.verifyLessThan(abs(min(P(:, 2))), 1e-9, "足もとが 0"); tc.verifyLessThan(max(P(:, 2)), 2.1, "高さはおよそ 2 ブロックまで");
             tc.verifyTrue(any(startsWith(build, "setworldspawn")));
             L = crs.nbt.readLevelDat(fullfile(w, "level.dat"));
             tc.verifyEqual(crs.nbt.get(L, "LevelName"), "CraftedSlide見本");
@@ -93,6 +105,23 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyEqual(double(crs.nbt.get(L, "SpawnX")), info.rooms(1).spawn(1));
             z = unzip(mcworld, fullfile(tc.Dir, "unz"));
             tc.verifyTrue(any(endsWith(string(z), filesep + "level.dat")) && isfile(fullfile(tc.Dir, "unz", "level.dat")), ".mcworld の一番上に level.dat");
+        end
+
+        function mippyFlat(tc)
+            % ミッピーの絵の板 (npcModel = "mippyFlat"): 板 1 枚の形で、動きは無い。下見の形も作れる
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            cfg = makeDemo(Dir=tc.Dir, Speech=false);
+            cfg.npcModel = "mippyFlat";
+            [~, info] = crs.exportWorld(cfg, fullfile(tc.Dir, "flat"));
+            rp = fullfile(info.worldDir, "resource_packs", "crs_rp");
+            g = jsondecode(fileread(fullfile(rp, "models", "entity", "crs_mippy.geo.json")));
+            tc.verifyEqual(numel(g.minecraft_geometry.bones), 1, "板 1 枚");
+            tc.verifyFalse(isfolder(fullfile(rp, "animations")), "絵の板は動かない");
+            d = jsondecode(fileread(fullfile(info.worldDir, "behavior_packs", "crs_bp", "dialogue", "crs.diag.json")));
+            tc.verifyFalse(any(contains(string(d.minecraft_npc_dialogue.scenes(1).on_open_commands), "playanimation")));
+            W = crs.World(info.worldDir, Ticks=40);
+            sk = W.NpcSkins{"crs:mippy"};
+            tc.verifyEqual(numel(sk.quads), 2, "表と裏 (透明な横の面は省く)");
         end
 
         function worldOnServer(tc)

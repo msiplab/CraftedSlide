@@ -99,12 +99,16 @@ writeJson(fullfile(wd, "world_resource_packs.json"), {struct(pack_id=id.rp, vers
 
 % --- 話すキャラクターの姿: ミッピー (独自のエンティティ crs:mippy) は最初・問題・最後のスライド、ほかは標準の NPC (ガイド) ---
 ents = repmat("npc", 1, n); names = repmat(string(cfg.npcName), 1, n);
-if string(getf(cfg, "npcModel", "mippy")) == "mippy"
+model = string(getf(cfg, "npcModel", "mippy"));
+if ismember(model, ["mippy", "mippyFlat"])
     main = false(1, n); main(1) = true;
     for k = 1:n, main(k) = main(k) || ~isempty(R(k).quiz) || (R(k).next <= 0 && isempty(R(k).quiz)); end
     ents(main) = "crs:mippy"; names(~main) = L_("guide");
-    writeMippy(bp, rp);
+    writeMippy(bp, rp, model);
 end
+% ブロックの体のミッピーは、会話が開くと杖を振る (会話を開いたときの命令。声の playsound と別に、もう一度聞くのボタンには入れない)
+wave = cell(1, n);
+for k = find(model == "mippy" & ents == "crs:mippy"), wave{k} = {sprintf("/playanimation @e[tag=crs_npc%d] animation.crs_mippy.wave", k)}; end
 ent = "crs:mippy";
 nameArg = " " + jsonencode(string(cfg.npcName));          % summon の名札 (引用符つき)
 
@@ -195,7 +199,7 @@ writeJson(fullfile(rp, "sounds", "sound_definitions.json"), sd, ["""crs_s", """c
 
 % --- NPC の会話 ---
 scenes = {};
-if layout == "map", scenes = mapScenes(R, G, Mp, texts, hasVoice, names, L_); end
+if layout == "map", scenes = mapScenes(R, G, Mp, texts, hasVoice, names, L_, wave); end
 tp = @(t) tpCmd(rooms, t);
 for k = 1:n * (layout ~= "map")
     body = texts(k);
@@ -212,7 +216,7 @@ for k = 1:n * (layout ~= "map")
         btn{end+1} = button(L_("restart"), tp(1));
     end
     if hasVoice(k), btn{end+1} = button(L_("again"), open); end
-    scenes{end+1} = scene(sprintf("crs_s%d", k), names(k), body, open, btn); %#ok<AGROW>
+    scenes{end+1} = scene(sprintf("crs_s%d", k), names(k), body, [open, wave{k}], btn); %#ok<AGROW>
     q = R(k).quiz;
     if isempty(q), continue; end
     qb = {};
@@ -287,7 +291,7 @@ info = struct(rooms=rooms, routes=R, msgs=msgs, worldDir=wd, rows=rows, cols=col
     layout=layout, map=G);
 end
 
-function scenes = mapScenes(R, G, Mp, texts, hasVoice, names, L_)
+function scenes = mapScenes(R, G, Mp, texts, hasVoice, names, L_, wave)
 % 地図のワールドの会話: ボタンで移らず、行き先の柵を開け、ヒント (方角・距離・座標) を出す。
 % 同じ建物の中の部屋へは、ボタンでその部屋へ移る
 n = numel(R); scenes = {};
@@ -311,7 +315,7 @@ for k = 1:n
         scenes{end+1} = scene("crs_src", names(1), strjoin(Mp.attribution, newline), {}, ...
             {button(L_("firstTalk"), {"/dialogue open @e[tag=crs_npc1] @initiator crs_s1"})}); %#ok<AGROW>
     end
-    scenes{end+1} = scene(sprintf("crs_s%d", k), names(k), body, open, btn); %#ok<AGROW>
+    scenes{end+1} = scene(sprintf("crs_s%d", k), names(k), body, [open, wave{k}], btn); %#ok<AGROW>
     q = R(k).quiz;
     dests = [];
     if ~isempty(q)
@@ -478,15 +482,14 @@ if ent == "npc", c = sprintf("summon npc %d %d %d", p); return; end
 c = sprintf("summon %s %d %d %d 0 0 minecraft:entity_spawned", ent, p) + nameArg;
 end
 
-function writeMippy(bp, rp)
-% ミッピー (AnimatedSlide のキャラクター) を、話せる独自のエンティティ crs:mippy にする。
-% 姿は板 (厚さ 1/16) の表と裏にミッピーの絵 (resources/mippy/mippy.png。tools/makeMippyTexture で作る)
-src = fullfile(crs.root(), "resources", "mippy", "mippy.png");
-[~, ~, al] = imread(src); n = size(al, 1);
-cols = find(any(al > 0, 1)); u0 = cols(1) - 1; uw = numel(cols);
-H = 28; Wd = round(H * uw / n);                          % 高さ 28/16 = 1.75 ブロック
+function writeMippy(bp, rp, model)
+% ミッピー (AnimatedSlide のキャラクター) を、話せる独自のエンティティ crs:mippy にする。姿は 2 つ:
+%   "mippy"     ブロックの体 (resources/mippy/mippy_blocky.*。tools/makeMippyBlocky で作る)。
+%               からだはロゴの立方体、顔は M・S・I・P。相手を見る・待つあいだ揺れる・話しかけると杖を振る
+%   "mippyFlat" 絵の板 (厚さ 1/16) の表と裏にミッピーの絵 (resources/mippy/mippy.png。tools/makeMippyTexture で作る)
+mdir = fullfile(crs.root(), "resources", "mippy");
 mkdir(fullfile(bp, "entities")); mkdir(fullfile(rp, "entity")); mkdir(fullfile(rp, "models", "entity")); mkdir(fullfile(rp, "textures", "entity"));
-copyfile(src, fullfile(rp, "textures", "entity", "crs_mippy.png"));
+blocky = model == "mippy";
 % 振る舞い: 標準の npc に近い (動かない・押されない・壊れない・名札を出す)
 npcData = struct(portrait_offsets=struct(translate=[-7 50 0], scale=[1.75 1.75 1.75]), ...
     picker_offsets=struct(translate=[0 20 0], scale=[1.7 1.7 1.7]), skin_list={{struct(variant=0)}});
@@ -494,20 +497,39 @@ comp = struct(mc_npc=struct(npc_data=npcData), mc_collision=struct(width=0.8, he
     mc_physics=struct(), mc_pushable=struct(is_pushable=false, is_pushable_by_piston=false), ...
     mc_damage=struct(triggers=struct(cause="all", deals_damage="no")), mc_nameable=struct(always_show=true, allow_name_tag_renaming=false), ...
     mc_persistent=struct(), mc_fireimmune=struct());
+extra = strings(0, 2);
+if blocky   % 近くの人のほうを向く (動かない。向きだけ)
+    comp.mc_lookat = struct(priority=1, look_distance=8, probability=0.6);
+    extra = ["""mc_lookat""", """minecraft:behavior.look_at_player"""];
+end
 writeJson(fullfile(bp, "entities", "crs_mippy.json"), struct(format_version="1.21.40", mc_entity=struct( ...
-    description=struct(identifier="crs:mippy", is_spawnable=false, is_summonable=true), components=comp)));
-% 見た目: 形・絵・描き方 (標準の render controller)
-face = @(u, w) struct(uv=[u 0], uv_size=[w n]);
-none = struct(uv=[0 0], uv_size=[1 1]);                  % 透明な隅
-cube = struct(origin=[-Wd / 2, 0, -0.5], size=[Wd, H, 1], uv=struct(north=face(u0, uw), south=face(u0 + uw, -uw), ...
-    east=none, west=none, up=none, down=none));
-geo = struct(format_version="1.12.0", mc_geometry={{struct(description=struct(identifier="geometry.crs_mippy", ...
-    texture_width=n, texture_height=n, visible_bounds_width=2, visible_bounds_height=3, visible_bounds_offset=[0 1.5 0]), ...
-    bones={{struct(name="body", pivot=[0 0 0], cubes={{cube}})}})}});
-writeJson(fullfile(rp, "models", "entity", "crs_mippy.geo.json"), geo);
-writeJson(fullfile(rp, "entity", "crs_mippy.entity.json"), struct(format_version="1.10.0", mc_client=struct(description=struct( ...
-    identifier="crs:mippy", materials=struct(default="entity_alphatest"), textures=struct(default="textures/entity/crs_mippy"), ...
-    geometry=struct(default="geometry.crs_mippy"), render_controllers={{"controller.render.default"}}))));
+    description=struct(identifier="crs:mippy", is_spawnable=false, is_summonable=true), components=comp)), extra);
+% 見た目: 形・絵・動き・描き方 (標準の render controller)
+desc = struct(identifier="crs:mippy", materials=struct(default="entity_alphatest"), textures=struct(default="textures/entity/crs_mippy"), ...
+    geometry=struct(default="geometry.crs_mippy"), render_controllers={{"controller.render.default"}});
+if blocky
+    copyfile(fullfile(mdir, "mippy_blocky.png"), fullfile(rp, "textures", "entity", "crs_mippy.png"));
+    copyfile(fullfile(mdir, "mippy_blocky.geo.json"), fullfile(rp, "models", "entity", "crs_mippy.geo.json"));
+    mkdir(fullfile(rp, "animations"));
+    copyfile(fullfile(mdir, "mippy_blocky.animation.json"), fullfile(rp, "animations", "crs_mippy.animation.json"));
+    desc.animations = struct(look="animation.crs_mippy.look_at_target", idle="animation.crs_mippy.idle", wave="animation.crs_mippy.wave");
+    desc.scripts = struct(animate={{"look", "idle"}});
+else
+    src = fullfile(mdir, "mippy.png");
+    [~, ~, al] = imread(src); n = size(al, 1);
+    cols = find(any(al > 0, 1)); u0 = cols(1) - 1; uw = numel(cols);
+    H = 28; Wd = round(H * uw / n);                      % 高さ 28/16 = 1.75 ブロック
+    copyfile(src, fullfile(rp, "textures", "entity", "crs_mippy.png"));
+    face = @(u, w) struct(uv=[u 0], uv_size=[w n]);
+    none = struct(uv=[0 0], uv_size=[1 1]);              % 透明な隅
+    cube = struct(origin=[-Wd / 2, 0, -0.5], size=[Wd, H, 1], uv=struct(north=face(u0, uw), south=face(u0 + uw, -uw), ...
+        east=none, west=none, up=none, down=none));
+    geo = struct(format_version="1.12.0", mc_geometry={{struct(description=struct(identifier="geometry.crs_mippy", ...
+        texture_width=n, texture_height=n, visible_bounds_width=2, visible_bounds_height=3, visible_bounds_offset=[0 1.5 0]), ...
+        bones={{struct(name="body", pivot=[0 0 0], cubes={{cube}})}})}});
+    writeJson(fullfile(rp, "models", "entity", "crs_mippy.geo.json"), geo);
+end
+writeJson(fullfile(rp, "entity", "crs_mippy.entity.json"), struct(format_version="1.10.0", mc_client=struct(description=desc)));
 end
 
 function c = tpCmd(rooms, t)
@@ -557,7 +579,7 @@ keys = ["""mc_block""", """minecraft:block"""; """mc_geom""", """minecraft:geome
     """mc_pushable""", """minecraft:pushable"""; """mc_damage""", """minecraft:damage_sensor"""; """mc_nameable""", """minecraft:nameable"""; ...
     """mc_persistent""", """minecraft:persistent"""; """mc_fireimmune""", """minecraft:fire_immune"""; """mc_geometry""", """minecraft:geometry"""; ...
     """mc_client""", """minecraft:client_entity"""];
-if nargin >= 3, keys = [keys; reshape(extra, 1, 2)]; end
+if nargin >= 3 && ~isempty(extra), keys = [keys; reshape(extra, 1, 2)]; end
 for i = 1:size(keys, 1), t = replace(t, keys(i, 1), keys(i, 2)); end
 fid = fopen(file, "w", "n", "UTF-8"); fprintf(fid, "%s", t); fclose(fid);
 end

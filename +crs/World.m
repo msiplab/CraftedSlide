@@ -28,7 +28,7 @@ classdef World < handle
         Origin double = [0 0 0]         % Grid(1,1,1) の座標
         Npcs struct = struct("pos", {}, "tags", {}, "scene", {}, "tick", {}, "type", {})
         NpcTypes string = "npc"         % 話せるエンティティ (標準の npc と、パックの minecraft:npc を持つ独自のエンティティ)
-        NpcSkins = dictionary(string.empty, {})   % 独自のエンティティの姿の絵 (RGBA。type → {img, alpha})
+        NpcSkins = dictionary(string.empty, {})   % 独自のエンティティの姿 (type → {img・alpha (絵) と quads (crs.entityQuads の四角)})
         Scenes struct = struct("tag", {}, "npc", {}, "text", {}, "open", {}, "buttons", {}, "file", {})
         Sounds struct = struct("id", {}, "file", {}, "exists", {})
         Functions struct = struct("name", {}, "lines", {}, "broken", {}, "why", {})
@@ -307,17 +307,19 @@ classdef World < handle
                         c = jsondecode(fileread(fullfile(g.folder, g.name))); c = c.minecraft_client_entity.description;
                         if string(c.identifier) ~= id, continue; end
                         tf = fullfile(obj.Rp, string(c.textures.default) + ".png");
-                        geo = string(c.geometry.default); hasGeo = false;
+                        geo = string(c.geometry.default); hasGeo = false; theGeo = [];
                         for m = dir(fullfile(obj.Rp, "models", "entity", "*.json"))'
                             G = jsondecode(fileread(fullfile(m.folder, m.name))); G = G.minecraft_geometry;
-                            if iscell(G), G = [G{:}]; end
-                            hasGeo = hasGeo || any(arrayfun(@(x) string(x.description.identifier) == geo, G));
+                            if ~iscell(G), G = num2cell(G); end
+                            hit = find(cellfun(@(x) string(x.description.identifier) == geo, G), 1);
+                            if ~isempty(hit), hasGeo = true; theGeo = G{hit}; end
                         end
                         if ~isfile(tf), obj.issue("注意", where, id + " の絵 " + c.textures.default + ".png がありません (ゲームでは見えない)");
                         elseif ~hasGeo, obj.issue("注意", where, id + " の形 " + geo + " がありません (ゲームでは見えない)");
                         else
                             [im, ~, al] = imread(tf); ok = true;
-                            obj.NpcSkins(id) = {struct(img=im, alpha=al)};
+                            quads = crs.entityQuads(theGeo, al > 0);   % 形 (箱) を、絵を貼った四角の並びに
+                            obj.NpcSkins(id) = {struct(img=im, alpha=al, quads=quads)};
                         end
                     end
                 end

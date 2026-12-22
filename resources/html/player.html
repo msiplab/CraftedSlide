@@ -101,14 +101,14 @@ function initGl() {
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 }
 function loadImage(src) { return new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = src; }); }
-function makeTexture(img, mip) {
+function makeTexture(img, mip, nearest) {   // nearest: ドット絵 (ぼかさない)
   const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
   if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 3);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
-  else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   if (gl.getExtension("EXT_texture_filter_anisotropic")) gl.texParameterf(gl.TEXTURE_2D, 0x84FE, 4);
   return t;
@@ -216,14 +216,24 @@ function drawNpcs(mvp) {
     gl.bindTexture(gl.TEXTURE_2D, pages[0]); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0);
     gl.deleteVertexArray(g.vao); gl.deleteBuffer(g.vb); gl.deleteBuffer(g.ib);
   }
-  // 独自の姿 (ミッピー): いつもこちらを向く板
+  // 独自の姿 (ミッピー): 形の四角 (南を向いて立つ向き) を、こちらを向くように回して描く。待つあいだ少し弾む
   gl.disable(gl.CULL_FACE); gl.uniform1f(U.uCut, 0.5);
+  const t = performance.now() / 1000;
   for (const [n, sk] of bills) {
-    const p = n.pos, h = 1.75, w = h * sk.aspect;
-    const dx = me.pos[0] - p[0], dz = me.pos[2] - p[2], l = Math.hypot(dx, dz) || 1;
-    const R = [dz / l, 0, -dx / l];
+    const p = n.pos, dx = me.pos[0] - p[0], dz = me.pos[2] - p[2], th = Math.atan2(dx, dz), c = Math.cos(th), s = Math.sin(th);
+    const bob = Math.abs(Math.sin(t * 120 * Math.PI / 180)) * 0.4 / 16;
     const a = { v: [], i: [] };
-    pushQuad(a, [p[0], p[1] + h / 2, p[2]], R, [0, 1, 0], w, h, [0, 0, 1, 1], [1, 1, 1]);
+    for (const q of sk.quads) {
+      const P = [0, 1, 2, 3].map(k => { const x = q.p[3 * k], y = q.p[3 * k + 1], z = q.p[3 * k + 2];
+        return [p[0] + x * c + z * s, p[1] + y + bob, p[2] - x * s + z * c]; });
+      // 明るさ: 面の向き (上は明るく、横はやや暗く)
+      const e1 = P[1].map((v, k) => v - P[0][k]), e2 = P[2].map((v, k) => v - P[0][k]);
+      const nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+      const L = Math.hypot(nx, ny, nz) || 1, sh = 0.8 + 0.2 * Math.abs(ny / L);
+      const base = a.v.length / 8, uv = q.uv, U = [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]];
+      [P[0], P[1], P[3], P[2]].forEach((pt, k) => a.v.push(...pt, ...U[k], sh, sh, sh));   // 左上・右上・右下・左下
+      a.i.push(base, base + 3, base + 2, base, base + 2, base + 1);
+    }
     const g = upload({ ...a, page: 0, alpha: 0 });
     gl.bindTexture(gl.TEXTURE_2D, sk.tex); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0);
     gl.deleteVertexArray(g.vao); gl.deleteBuffer(g.vb); gl.deleteBuffer(g.ib);
@@ -554,7 +564,7 @@ async function load() {
   G = new Uint16Array(buf);
   pages = [];
   for (const src of [].concat(D.atlas.pages)) pages.push(makeTexture(await loadImage(src), true));
-  for (const s of Object.values(D.skins)) skins[s.type] = { tex: makeTexture(await loadImage(s.src), false), aspect: s.aspect };
+  for (const s of Object.values(D.skins)) skins[s.type] = { tex: makeTexture(await loadImage(s.src), false, true), quads: [].concat(s.quads) };
   for (let cz = 0; cz < NCZ; cz++) for (let cx = 0; cx < NCX; cx++) chunks.push({ cx, cz, dirty: true, parts: [] });
 }
 (async function main() {

@@ -32,7 +32,9 @@ tools/buildApp          … MATLAB Compiler で単独アプリ (dist/app-<arch>/
 +crs/exportHtml         … ブラウザ版: World で動かしたワールド (ブロック・NPC・会話・関数・声) を 1 つの HTML に (resources/html/player.html に差し込む。WebGL2 を自前で、外のファイル無し)。HTML の中の小さな命令の解釈器は dialogue・playsound・title・tellraw・tp・setblock・fill・function だけ。会話のボタンに新しい命令を使うときは player.html の run() にも足す
 +crs/previewWindow      … 中を歩く窓 (WASD・T で話す・ボタンで World.exec)。様子は f.UserData とベースの crsPreview
 +crs/Link              … MATLAB との連携: WebSocket のサーバー (tcpserver、MATLAB だけ。SHA-1 も自前)。/connect でゲームがつなぐ
-resources/mippy/mippy.png … ミッピーの姿の絵 (256×256 RGBA。tools/makeMippyTexture で AnimatedSlide の characters/msip から作る)
+resources/mippy/mippy_blocky.{png,geo.json,animation.json} … ミッピーのブロックの体 (npcModel="mippy"、既定)。tools/makeMippyBlocky で AnimatedSlide の characters/msip の顔の部品から作る。形は右手系 (Blockbench と同じ、前 = -z、見て左 = +x) で組み、.geo.json に書くとき x を反転 (原点 x → -(x+幅)、軸 x → -x、回転 → [-x -y z])
+resources/mippy/mippy.png … ミッピーの絵の板 (npcModel="mippyFlat") の絵 (256×256 RGBA。tools/makeMippyTexture で作る)
++crs/entityQuads.m … .geo.json の形を、絵を貼った四角の並び (南向き、ブロック単位) にする。World.NpcSkins の quads → 下見 (crs.Render) とブラウザ版が同じ形を描く
 tools/makeManualCover  … マニュアルの表紙の絵 (マニュアル用のスライドを正門の地点に置いてプレビューで描く)
 +crs/ui                … ワールドの中の言葉 (ボタン・title・ヒント) の日本語・英語 (cfg.language)
 +crs/linkDemo          … 連携の見本: チャットの !image・!filter・!noise で画像を処理して壁にコンクリートで描く
@@ -111,6 +113,7 @@ MATLAB との連携（Education の `/connect` で MATLAB の WebSocket につ�
 
 - 2026-12-22: Windows の画面でミッピー・名札・会話の顔を確かめた。先生の頼みで、ミッピーは最初・問題・最後のスライドだけ (`exportWorld` の `ents`・`names`)、ほかは標準の NPC「ガイド」(`crs.ui("guide")`)。入口の人も標準の NPC。
 
+- 先生の決定 (2026-12-22): ミッピーは Minecraft のキャラクターのようなブロックの体に (からだ = ロゴの立方体、顔 = M・S・I・P、角は外へ開く、杖の先は人差し指の手)。npcModel="mippy" は振る舞いに minecraft:behavior.look_at_player、RP に animations (look_at_target・idle・wave)、会話の on_open に playanimation … wave。前の板は "mippyFlat"。
 - 先生の決定: AnimatedSlide のミッピーの姿 (人の形のスキンではない)。`cfg.npcModel="mippy"` (既定) で独自のエンティティ `crs:mippy` (BP `entities/crs_mippy.json`: minecraft:npc・collision・pushable なし・damage_sensor・nameable・persistent。RP `entity/crs_mippy.entity.json`・`models/entity/crs_mippy.geo.json` (厚さ 1 の板、north に絵・south に左右反転、高さ 28/16)・`textures/entity/crs_mippy.png`、material `entity_alphatest`、`controller.render.default`)。入口の人は標準の npc のまま (区別)。
 - 選び方の selector は `@e[tag=crs_npcK]` (type を書かない)。tag を付けるときだけ `@e[type=crs:mippy,x=…,r=1]`。
 - **公式サーバーで分かった決まり** (World と previewFindsKnownMistakes に入れた): `summon <種類> <x y z> <出来事> <名札>` は 1.26.30 では読めない (「Unexpected minecraft:entity_spawned」で関数がまるごと動かない)。`summon <種類> <x y z> 0 0 minecraft:entity_spawned "名前"` と向きを入れる。`minecraft:damage_sensor` の `deals_damage` は文字 ("no")。真偽値は `[Json] … unknown child schema option type` のエラー。

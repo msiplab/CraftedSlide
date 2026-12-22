@@ -58,7 +58,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
 
 \begin{description}
   \item[スライドを部屋の壁に] PDF の各ページを、光る独自のブロックを並べて部屋の北の壁に貼ります（既定は横 8 ブロック、縦はページの縦横比から）。
-  \item[ミッピーが話す] AnimatedSlide のキャラクター「ミッピー」が、最初・問題・最後のスライドの横に立っています（ほかの解説のスライドの横にはガイド）。話しかけると、セリフが会話の画面（字幕）に出て、音声合成の声が鳴ります。
+  \item[ミッピーが話す] AnimatedSlide のキャラクター「ミッピー」が、最初・問題・最後のスライドの横に立っています（ほかの解説のスライドの横にはガイド）。姿は Minecraft のキャラクターのようなブロックの体で、からだは MSIP Lab のロゴの立方体、顔は M・S・I・P です。近くの人のほうを向き、話しかけると杖を振ります。セリフが会話の画面（字幕）に出て、音声合成の声が鳴ります。
   \item[クイズで行き先が変わる] 選択肢のボタン（2〜6 個）で答えると、正解・間違いに応じて別の部屋へ移ります。選択肢ごとに行き先を変え、正解かどうかを行き先で分かるようにもできます（\code{@branch c1=…}）。最後の問題に正解するとクリアです。
   \item[飾りの絵] MSIP Lab のアイキャッチの絵（40 枚）を、地点の板の上・建物の門の上・部屋の壁に飾れます（\code{@art home}）。
   \item[部屋は自動で建つ] ワールドを初めて開いたときに、部屋・スライド・NPC が自動で作られます。
@@ -75,7 +75,8 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
 \begin{warn}{まだできないこと・確かめていないこと}
   \begin{itemize}
     \item アプリの単独版（MATLAB なしで動く形）は、Linux で組み立てて動かしました（2026-12-22）。Windows 版はまだ組み立てていません。
-    \item ミッピーの姿（独自のエンティティ）は、Windows の統合版の画面で、名札・会話の画面の顔まで確かめました（2026-12-22）。部屋に入っても会話は自動では開きません（ミッピーに話しかけて開きます）。
+    \item ミッピーのブロックの体（2026-12-22）は、MATLAB の下見とブラウザ版で確かめましたが、ゲームの画面ではまだ見ていません（箱の回し方・面の向き・相手を見る・杖を振る・会話の画面の顔）。うまく見えないときは、絵の板の姿（\code{npcModel = "mippyFlat"}）に戻せます。
+    \item ミッピーの絵の板の姿（独自のエンティティ）は、Windows の統合版の画面で、名札・会話の画面の顔まで確かめました（2026-12-22）。部屋に入っても会話は自動では開きません（ミッピーに話しかけて開きます）。
     \item 建物の中の広間とクイズの部屋（歩いて移る作り）、選択肢ごとの行き先、飾りの絵（2026-12-22）は、公式サーバーとプレビューで確かめましたが、ゲームの画面ではまだ見ていません（特に、部屋の南の壁の絵が裏返らずに読めるか）。
     \item Windows の統合版で、部屋・会話の画面・字幕・声・ボタンでの移動・クリアまでを確かめました（2026-12-20）。スライドの絵が「?」のブロックになる不具合を 0.1.1 で直しました（ブロックに形を指定）。直した見本のスライドの見え方は確かめ中です。Minecraft Education と、Windows 以外の端末では、まだ確かめていません。
   \end{itemize}
@@ -385,16 +386,33 @@ disp(info.msgs)                          % 台本の注意 (あれば)
 
 \subsection{ミッピー（話すキャラクター）}
 
-主な所（最初のスライド・問題のスライド・最後のスライド）で話すキャラクターは、AnimatedSlide のミッピーです（\code{cfg.npcModel = "mippy"}、既定）。ほかの解説のスライドの横には、標準の NPC の「ガイド」（英語版は Guide）が立ちます。Minecraft の中では、ミッピーの絵を表と裏に貼った板（高さ 1.75 ブロック）の独自のエンティティ \code{crs:mippy} で、標準の NPC と同じように話しかけると会話の画面が開きます。南（人が来る側）を向いて立ち、動きません。頭の上に名札（\code{cfg.npcName}）が出ます。建物の入口の人は、ミッピーと区別するため標準の NPC のままです。
+主な所（最初のスライド・問題のスライド・最後のスライド）で話すキャラクターは、AnimatedSlide のミッピーです（\code{cfg.npcModel = "mippy"}、既定）。ほかの解説のスライドの横には、標準の NPC の「ガイド」（英語版は Guide）が立ちます。Minecraft の中では独自のエンティティ \code{crs:mippy} で、標準の NPC と同じように話しかけると会話の画面が開きます。頭の上に名札（\code{cfg.npcName}）が出ます。建物の入口の人は、ミッピーと区別するため標準の NPC のままです。
+
+姿は、Minecraft のキャラクターのような\textbf{ブロックの体}です（高さはおよそ 1.9 ブロック）。AnimatedSlide のミッピーの特徴（MANUAL 9 章）をブロックで表しています。
 \begin{itemize}
-  \item 絵は \code{resources/mippy/mippy.png}（AnimatedSlide の \code{characters/msip} の部品を「happy」の顔で重ねたもの。\code{tools/makeMippyTexture} で作り直せます）。
-  \item どのスライドも標準の NPC（人の形）にするときは \code{cfg.npcModel = "npc"}（名前はどれも \code{cfg.npcName}）。
+  \item からだは MSIP Lab のロゴのマーク（立方体の 3 面）。ロゴの「閉じた箱」のとおり、角を前に向けた立方体で、上が青、見て左が緑、見て右が橙です。
+  \item 顔は M（まゆ）・横にした S（両目とひとみ）・I（鼻）・横にした P（口とベロ）。AnimatedSlide の顔の部品の絵を縮めたドット絵です。
+  \item 大きな白い頭（首なし）に、外へ開いた小さな角。キャラクターの右手（見て左）に、先が人差し指の手の杖。反対側に、先がハートのしっぽ。
+  \item 近くの人のほうを向き（頭も相手を見ます）、待つあいだは少し弾んでしっぽを振ります。話しかけると、杖を振ってうなずきます。
 \end{itemize}
 
 \begin{center}
-  \includegraphics[width=0.6\linewidth]{mippy-room.png}\\[1mm]
-  {\small 部屋の左手前に立つミッピー（プレビューの絵）}
+  \includegraphics[width=\linewidth]{mippy-block.png}\\[1mm]
+  {\small 左: AnimatedSlide のミッピー。右: ブロックの体（正面・人の目の高さ・斜め前・斜め後ろ）}
 \end{center}
+
+\begin{center}
+  \includegraphics[width=0.6\linewidth]{mippy-html.png}\\[1mm]
+  {\small ブラウザ版（\ref{sec:html} 章）の部屋に立つミッピー}
+\end{center}
+
+\begin{itemize}
+  \item 絵・形・動きは \code{resources/mippy/mippy\_blocky.png}・\code{.geo.json}・\code{.animation.json}（\code{tools/makeMippyBlocky} で、AnimatedSlide の部品から作り直せます）。
+  \item 前の姿（ミッピーの絵を表と裏に貼った板、高さ 1.75 ブロック。動かない）にするときは \code{cfg.npcModel = "mippyFlat"}。絵は \code{resources/mippy/mippy.png}（\code{tools/makeMippyTexture} で作り直せます）。
+  \item どのスライドも標準の NPC（人の形）にするときは \code{cfg.npcModel = "npc"}（名前はどれも \code{cfg.npcName}）。
+  \item アプリでは［設定］→［ワールド］の「話すキャラクターの姿」で選びます。
+\end{itemize}
+
 
 \subsection{会話とボタン}
 
@@ -724,7 +742,7 @@ P = crs.preview(mcworld); crs.exportHtml(P.world, "x.html");   % プレビュー
   \code{slideCols} & 8 & スライドの横のブロックの数（縦はページの縦横比から） \\
   \code{tilePixels} & 128 & ブロック 1 つの絵の画素 \\
   \code{pages} & \code{[]} & 使う PDF のページ（空なら全部）。台本のスライド $k$ は \code{pages(k)} ページ。同じページを何度使ってもよい \\
-  \code{npcModel} & \code{"mippy"} & 話すキャラクターの姿。\code{"mippy"}（最初・問題・最後のスライドはミッピー（独自のエンティティ \code{crs:mippy}）、ほかはガイド（標準の NPC））か \code{"npc"}（どれも標準の NPC） \\
+  \code{npcModel} & \code{"mippy"} & 話すキャラクターの姿。\code{"mippy"}（最初・問題・最後のスライドはミッピーのブロックの体（独自のエンティティ \code{crs:mippy}）、ほかはガイド（標準の NPC））・\code{"mippyFlat"}（ミッピーを絵の板で）・\code{"npc"}（どれも標準の NPC） \\
   \code{artDir} & \code{""} & 飾りの絵（\code{@art}）のフォルダ。\code{""} なら \code{resources/msiplab-featured}（MSIP Lab のアイキャッチ、MIT） \\
   \code{language} & \code{"ja"} & ワールドの中の言葉（ボタン・title・ヒント）。\code{"ja"} か \code{"en"}。辞書（\code{dictFile}）もこの言葉の行だけ使う \\
   \code{roomGap} & 20 & 部屋の間隔（ブロック） \\
@@ -793,8 +811,9 @@ P = crs.preview(mcworld); crs.exportHtml(P.world, "x.html");   % プレビュー
   \midrule
   \code{scriptAndRoutes} & 台本の読み込みと行き先（正解・間違い・\code{@goto}・終わり・もう一度） \\
   \code{levelDatRoundTrip} & \code{level.dat} を読んで書くと、元とまったく同じバイト列になる \\
-  \code{exportFiles} & 書き出したファイル（パック・ブロックの数・会話の場面・部屋を作る関数・設定・\code{.mcworld} の中身） \\
+  \code{exportFiles} & 書き出したファイル（パック・ブロックの数・会話の場面・部屋を作る関数・設定・\code{.mcworld} の中身）。ミッピーのブロックの体の骨・動き・相手を見る振る舞い・会話が開くと杖を振る命令、形を四角にできること \\
   \code{worldOnServer} & 統合版の公式サーバーで実際にワールドを開き、部屋の壁・スライドのブロック・ミッピー（\code{crs:mippy}）ができていること、会話のボタンの移り先がどれも部屋の床の上であること \\
+  \code{mippyFlat} & ミッピーの絵の板の姿（\code{npcModel = "mippyFlat"}）: 板 1 枚の形で動きが無いこと、下見で表と裏の 2 面になること \\
   \code{previewDemo} & プレビュー（\ref{sec:preview} 章）で見本に問題が無いこと、ボタンの行き先が台本どおりなこと、向く壁のタイルが書き出す前のスライドの画像と画素まで同じこと（向き・並び） \\
   \code{previewFinds}\allowbreak\code{KnownMistakes} & わざと壊したワールドで、プレビューが「?」になるブロック・まるごと動かない関数・ticking area を足した tick に置く間違い・統合版に無いブロック・\code{summon} の出来事の前の向きの抜け・\code{deals_damage} の真偽値・定義や見た目の無い独自のエンティティを見つけること \\
   \code{mapWorld} & 地図のワールド（作り物の東西に長い地図）で、地点・柵・ヒントの場面ができ、どのボタンの行き先にも柵を開けた後に歩いて行けること。建物の入口の人から中の部屋に入れること \\

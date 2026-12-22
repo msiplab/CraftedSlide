@@ -92,11 +92,11 @@ for s = W.Sounds
 end
 skins = struct();
 for ty = keys(W.NpcSkins)'
-    sk = W.NpcSkins{ty};
-    al = sk.alpha; cols = find(any(al > 0, 1));
+    sk = W.NpcSkins{ty};                                 % 絵と、形の四角 (crs.entityQuads。南を向いて立つ向き)
     f = fullfile(tmp, "skin.png");
-    imwrite(sk.img(:, cols, :), f, Alpha=al(:, cols));
-    skins.(matlab.lang.makeValidName(ty)) = struct(type=ty, src="data:image/png;base64," + b64(f), aspect=numel(cols) / size(al, 1));
+    imwrite(sk.img, f, Alpha=sk.alpha);
+    q = arrayfun(@(x) struct(p=reshape(x.P', 1, []), uv=x.uv, bone=x.bone), sk.quads);
+    skins.(matlab.lang.makeValidName(ty)) = struct(type=ty, src="data:image/png;base64," + b64(f), quads={num2cell(q)});
 end
 look = W.Player.look; if any(isnan(look)), look = W.Player.pos + [0 1.62 -1]; end
 D = struct(title=W.Name, lang=opts.Lang, origin=W.Origin, size=size(W.Grid, 1:3), kind=kind, tile=tileOf, names={cellstr(pal)}, ...
