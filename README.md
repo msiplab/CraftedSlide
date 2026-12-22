@@ -18,6 +18,7 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
 - 日本語と英語: ボタン・ヒントの言葉を `cfg.language`（`"ja"`/`"en"`）で。`cfg.pages` で PDF のページを選ぶ・使い直す
 - 試作「画像処理特論 第 3 回」: `addpath samples/atip03; makeAtip03`（英語版は `Language="en"`）。正門 → 4 つの建物（解説の広間を歩いて見て回り、隣のクイズの部屋で問題 1 問。答えごとに行き先が違い、正解かどうかは行き先で分かる。間違いなら解説を聞いて戻る）→ 工学部 A棟 MSIPLab。主な場所に MSIP Lab のアイキャッチの絵（`@art`）。クイズ集（全部の回のクイズだけのスライド）は `samples/atipquiz/makeAtipQuiz`
 - MATLAB との連携（試作）: ゲームの `/connect` で MATLAB (`crs.Link`、MATLAB だけで書いた WebSocket のサーバー) とつなぎ、チャットの命令で MATLAB が画像を処理して壁にブロックで描く（`crs.linkDemo`）。ワールドは MATLAB 無しでも遊べる（簡易版）。統合版 1.26.71 でつながった（Minecraft の設定「暗号化された WebSocket を必須にする」をオフ、Windows はループバックの許可、MATLAB は Instrument Control Toolbox が要る）。Education は未確認
+- ブラウザ版: 同じワールドを、Minecraft なしでブラウザで遊べる 1 つの HTML に（`crs.exportHtml`。3D の中を歩き、人と話し、クイズに答えて進む。外のファイルを使わないので、そのまま配れる）
 - プレビュー: 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先・統合版で分かった間違い（「?」になるブロックなど）を、Minecraft を開かずに確かめる（`crs.preview`、中を歩ける窓も）
 
 ## 使い方（MATLAB）
@@ -48,6 +49,7 @@ mcworld = crs.exportWorld(cfg, "talk_out");
 ```matlab
 P = crs.preview(mcworld, "talk_preview");   % 問題の一覧 (P.issues) と talk_preview/index.html
 crs.preview(mcworld, Show=true);             % 中を歩ける窓 (W・S・A・D、T で NPC と話す)
+crs.exportHtml(mcworld);                     % ブラウザ版 (Minecraft なしで遊べる 1 つの HTML)
 ```
 
 ## 台本の例

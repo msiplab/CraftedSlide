@@ -207,6 +207,34 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyTrue(any(contains(W.Issues.Message, "定義の無いエンティティ crs:mippy")));
         end
 
+        function htmlExport(tc)
+            % 簡易版の HTML: 1 つのファイルに、ブロック・絵・NPC・会話・関数・声が入り、読み戻すと元のワールドと同じ
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            [~, mcworld] = makeDemo(Dir=tc.Dir, Speech=false);
+            P = crs.preview(mcworld); W = P.world;
+            f = crs.exportHtml(W, fullfile(tc.Dir, "demo.html"), Lang="ja");
+            html = string(fileread(f, Encoding="UTF-8"));
+            tc.verifyFalse(contains(html, "{{"), "差し込み口が残っていない");
+            tc.verifyFalse(contains(html, ["src=""http", "href=""http"]), "外のファイルを読まない");
+            js = extractBetween(html, "id=""crs-data"">", "</script>");
+            D = jsondecode(replace(js, "<\/", "</"));
+            tc.verifyEqual(D.size', size(W.Grid, 1:3));
+            tc.verifyEqual(string(D.names), W.Palette(:));
+            gz = fullfile(tc.Dir, "g.gz");
+            fid = fopen(gz, "w"); fwrite(fid, matlab.net.base64decode(extractAfter(D.grid, ",")), "uint8"); fclose(fid);
+            g = gunzip(gz, tc.Dir); fid = fopen(g{1}, "r", "ieee-le"); v = fread(fid, Inf, "*uint16"); fclose(fid);
+            tc.verifyEqual(reshape(v, size(W.Grid)), uint16(W.Grid) - 1, "ブロックが同じ");
+            tc.verifyEqual(numel(D.npcs), numel(W.Npcs));
+            tags = string(struct2cell(structfun(@(s) string(s.tag), D.scenes, UniformOutput=false)));
+            tc.verifyEqual(sort(tags), sort(string({W.Scenes.tag})'));
+            tc.verifyTrue(isfield(D.skins, "crs_mippy"), "ミッピーの姿");
+            vis = find(D.kind > 0 & D.kind ~= 4);
+            used = intersect(vis, double(unique(W.Grid(:)))');
+            tc.verifyTrue(all(D.tile(used) >= 1), "見えるブロックに絵");
+            tc.verifyGreaterThanOrEqual(numel(D.atlas.pages), 1);
+            tc.verifyTrue(startsWith(string(D.atlas.pages{1}), "data:image/jpeg;base64,"));
+        end
+
         function mapWorld(tc)
             % 地図のワールド (作り物の地図、東西に長い): 地点・柵・ヒント。ボタンを押すと柵が開き、歩いて次の地点へ行ける。
             % 最後の地点は建物の入口で、入口の NPC と話すと建物の中の部屋 (MSIPLab) に入る

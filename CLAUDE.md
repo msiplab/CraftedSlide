@@ -24,6 +24,7 @@ crsSetup.m              … パス (SlideCore を探す: ./SlideCore → ../Slid
 +crs/World              … プレビューの本体: 書き出したワールドを読み、関数を tick ごとに真似て動かし (命令の小さな解釈器)、問題・部屋・行き先を出す
 +crs/Render             … World を描く (3D の面・向く壁の正面・上から見た図・会話の画面)
 +crs/preview            … World + Render で絵と index.html を書く。Show=true で previewWindow
++crs/exportHtml         … ブラウザ版: World で動かしたワールド (ブロック・NPC・会話・関数・声) を 1 つの HTML に (resources/html/player.html に差し込む。WebGL2 を自前で、外のファイル無し)。HTML の中の小さな命令の解釈器は dialogue・playsound・title・tellraw・tp・setblock・fill・function だけ。会話のボタンに新しい命令を使うときは player.html の run() にも足す
 +crs/previewWindow      … 中を歩く窓 (WASD・T で話す・ボタンで World.exec)。様子は f.UserData とベースの crsPreview
 +crs/Link              … MATLAB との連携: WebSocket のサーバー (tcpserver、MATLAB だけ。SHA-1 も自前)。/connect でゲームがつなぐ
 resources/mippy/mippy.png … ミッピーの姿の絵 (256×256 RGBA。tools/makeMippyTexture で AnimatedSlide の characters/msip から作る)

@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>{{TITLE}}</title>
+<!-- CraftedSlide のブラウザ版 (crs.exportHtml)。Minecraft なしで、ブラウザの WebGL2 で歩く。外のファイルは使わない -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Noto Sans CJK JP","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000}
+#pos{position:absolute;left:8px;top:6px;font-size:15px;background:rgba(0,0,0,.35);padding:2px 8px;border-radius:3px}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;opacity:.85}
+#cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{top:8px;left:0;width:18px;height:2px}
+#prompt{position:absolute;left:50%;top:calc(50% + 22px);transform:translateX(-50%);font-size:15px;background:rgba(0,0,0,.45);padding:2px 10px;border-radius:3px;display:none}
+#title{position:absolute;left:0;right:0;top:26%;text-align:center;font-size:54px;font-weight:bold;opacity:0;transition:opacity .4s}
+#subtitle{position:absolute;left:0;right:0;top:calc(26% + 74px);text-align:center;font-size:24px;opacity:0;transition:opacity .4s}
+#actionbar{position:absolute;left:0;right:0;bottom:90px;text-align:center;font-size:19px;opacity:0;transition:opacity .4s}
+#chat{position:absolute;left:8px;bottom:60px;width:min(560px,70vw);font-size:15px}
+#chat div{background:rgba(0,0,0,.45);padding:3px 8px;margin-top:2px;transition:opacity 1s}
+.name{position:absolute;transform:translate(-50%,-100%);font-size:14px;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:2px;white-space:nowrap}
+#dlg{position:fixed;left:50%;bottom:4%;transform:translateX(-50%);width:min(820px,94vw);max-height:70vh;display:none;background:rgba(32,32,32,.93);color:#fff;border:2px solid #777;border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.6)}
+#dlg .hd{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid #555;font-weight:bold;font-size:18px}
+#dlg .hd span{flex:1}#dlg .x{cursor:pointer;font-size:22px;padding:0 6px;background:none;border:none;color:#ccc}
+#dlg .tx{padding:12px 16px;font-size:17px;line-height:1.6;white-space:pre-wrap;overflow:auto;max-height:40vh}
+#dlg .bt{display:flex;flex-wrap:wrap;gap:8px;padding:6px 14px 14px}
+#dlg .bt button{flex:1 1 220px;font:inherit;font-size:16px;padding:9px 10px;background:#6b6b6b;color:#fff;border:2px solid #9a9a9a;border-bottom-color:#3b3b3b;border-right-color:#3b3b3b;cursor:pointer}
+#dlg .bt button:hover{background:#7d8fb3}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;text-align:center}
+#start .box{background:rgba(30,30,30,.92);padding:26px 34px;border-radius:8px;max-width:min(640px,90vw);line-height:1.7}
+#start h1{margin:0 0 10px;font-size:26px}#start button{font:inherit;font-size:20px;margin-top:16px;padding:10px 36px;cursor:pointer}
+#start .small{font-size:13px;color:#bbb;margin-top:12px}
+#stick{position:fixed;left:24px;bottom:24px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.35);display:none;touch-action:none}
+#stick i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.5)}
+#jump{position:fixed;right:28px;bottom:36px;width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.35);color:#fff;font-size:15px;display:none;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud"><div id="pos"></div><div id="cross"></div><div id="prompt"></div><div id="title"></div><div id="subtitle"></div><div id="actionbar"></div><div id="chat"></div><div id="names"></div></div>
+<div id="dlg"><div class="hd"><span></span><button class="x">✕</button></div><div class="tx"></div><div class="bt"></div></div>
+<div id="stick"><i></i></div><button id="jump"></button>
+<div id="start"><div class="box"><h1></h1><div class="how"></div><button></button><div class="small"></div></div></div>
+<script type="application/json" id="crs-data">{{DATA}}</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("crs-data").textContent);
+const JA = D.lang !== "en";
+const L = JA ? {
+  start: "はじめる", loading: "読み込み中…", talk: "クリック・E で話す", pos: "位置",
+  how: "W・A・S・D (矢印) で歩く、Shift で走る、スペースで跳ぶ。<br>画面をクリックするとマウスで見回せます (Esc で戻る)。<br>人に向いてクリック・E・右クリックで話す。<br>タッチ: 左下で歩く、画面をなぞって見回す、人をタップで話す。",
+  note: "CraftedSlide のブラウザ版 (Minecraft なしで動く HTML)。見た目は近い絵です。", jump: "跳ぶ", nogl: "このブラウザは WebGL2 が使えません。"
+} : {
+  start: "Start", loading: "Loading…", talk: "Click or E to talk", pos: "Position",
+  how: "W/A/S/D (arrows) to walk, Shift to run, Space to jump.<br>Click the screen to look around with the mouse (Esc to release).<br>Face a person and click, press E or right-click to talk.<br>Touch: walk with the pad at the bottom left, drag to look, tap a person to talk.",
+  note: "CraftedSlide browser edition (an HTML file that runs without Minecraft). The look is an approximation.", jump: "Jump", nogl: "This browser does not support WebGL2."
+};
+const $ = s => document.querySelector(s);
+const O = D.origin, S = D.size, SX = S[0], SY = S[1], SZ = S[2];
+let G = null;                         // ブロック (パレットの番号 - 1。0 = 空気)
+const kind = D.kind, tileOf = D.tile; // 0 見えない 1 箱 2 透ける 3 柵 4 barrier
+const k1 = v => kind[v] ?? 0;         // v は 0 起点 (パレット番号 - 1)
+function idx(x, y, z) { return (x - O[0]) + SX * ((y - O[1]) + SY * (z - O[2])); }
+function inside(x, y, z) { return x >= O[0] && y >= O[1] && z >= O[2] && x < O[0] + SX && y < O[1] + SY && z < O[2] + SZ; }
+function block(x, y, z) { return inside(x, y, z) ? G[idx(x, y, z)] : 0; }
+const palIndex = new Map();
+// ---------------------------------------------------------------- 名前 → パレット (setblock・fill で使う)
+function paletteOf(name) {
+  name = name.replace(/^minecraft:/, "").replace(/\[.*$/, "");
+  if (palIndex.has(name)) return palIndex.get(name);
+  return -1;
+}
+
+// ---------------------------------------------------------------- WebGL
+const cv = $("#cv");
+const gl = cv.getContext("webgl2", { antialias: true });
+if (!gl) { $("#start .how").textContent = L.nogl; }
+const VS = `#version 300 es
+in vec3 aPos; in vec2 aUv; in vec3 aCol;
+uniform mat4 uMvp; uniform vec3 uEye;
+out vec2 vUv; out vec3 vCol; out float vDist;
+void main(){ gl_Position = uMvp * vec4(aPos,1.0); vUv=aUv; vCol=aCol; vDist=distance(aPos,uEye); }`;
+const FS = `#version 300 es
+precision highp float;
+in vec2 vUv; in vec3 vCol; in float vDist;
+uniform sampler2D uTex; uniform float uAlpha; uniform vec3 uFog; uniform vec2 uFogR; uniform float uCut;
+out vec4 o;
+void main(){ vec4 c = texture(uTex, vUv); if (c.a < uCut) discard;
+  vec3 col = c.rgb * vCol; float f = clamp((vDist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0);
+  o = vec4(mix(col,uFog,f), c.a*uAlpha); }`;
+function compile(t, s) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(h); return h; }
+let prog, U = {};
+function initGl() {
+  prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.bindAttribLocation(prog, 0, "aPos"); gl.bindAttribLocation(prog, 1, "aUv"); gl.bindAttribLocation(prog, 2, "aCol");
+  gl.linkProgram(prog); gl.useProgram(prog);
+  for (const n of ["uMvp", "uEye", "uTex", "uAlpha", "uFog", "uFogR", "uCut"]) U[n] = gl.getUniformLocation(prog, n);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+}
+function loadImage(src) { return new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = src; }); }
+function makeTexture(img, mip) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+  if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 3);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
+  else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  if (gl.getExtension("EXT_texture_filter_anisotropic")) gl.texParameterf(gl.TEXTURE_2D, 0x84FE, 4);
+  return t;
+}
+let pages = [], skinTex = {};
+const A = D.atlas, PER2 = A.per * A.per;
+function uvRect(slot) {                       // 枠の中の絵 (縁を除く) の uv
+  const s = slot % PER2, r = Math.floor(s / A.per), q = s % A.per, z = A.size;
+  return [(q * A.cell + A.border) / z, (r * A.cell + A.border) / z, (q * A.cell + A.cell - A.border) / z, (r * A.cell + A.cell - A.border) / z];
+}
+const pageOf = slot => Math.floor(slot / PER2);
+
+// ---------------------------------------------------------------- 面を作る (16×16 の区画ごと)
+const CH = 16, NCX = Math.ceil(SX / CH), NCZ = Math.ceil(SZ / CH);
+const chunks = [];                    // {cx, cz, dirty, parts: [{page, alpha, vao, n}]}
+const DIRS = D.dirs, RIGHT = D.right, UPV = D.up, SHADE = D.shade;
+function opaqueAt(x, y, z) { const b = block(x, y, z); return b > 0 && k1(b) === 1; }
+function pushQuad(arr, c, R, Uu, w, h, uv, col) {
+  // c: 面の中心、R・Uu: 右・上 (単位)、w・h: 幅・高さ。絵の上が Uu
+  const base = arr.v.length / 8;
+  const P = (a, b) => [c[0] + R[0] * a * w / 2 + Uu[0] * b * h / 2, c[1] + R[1] * a * w / 2 + Uu[1] * b * h / 2, c[2] + R[2] * a * w / 2 + Uu[2] * b * h / 2];
+  const pts = [P(-1, 1), P(1, 1), P(1, -1), P(-1, -1)];
+  const uvs = [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]];
+  for (let i = 0; i < 4; i++) arr.v.push(...pts[i], ...uvs[i], ...col);
+  // 外から見て反時計回り (TL, BL, BR / TL, BR, TR)
+  arr.i.push(base, base + 3, base + 2, base, base + 2, base + 1);
+}
+function pushBox(arr, lo, hi, uv, rgb) {
+  const c = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], e = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+  for (let d = 0; d < 6; d++) {
+    const N = DIRS[d], R = RIGHT[d], Uu = UPV[d];
+    const fc = [c[0] + N[0] * e[0] / 2, c[1] + N[1] * e[1] / 2, c[2] + N[2] * e[2] / 2];
+    const w = Math.abs(R[0]) * e[0] + Math.abs(R[1]) * e[1] + Math.abs(R[2]) * e[2];
+    const h = Math.abs(Uu[0]) * e[0] + Math.abs(Uu[1]) * e[1] + Math.abs(Uu[2]) * e[2];
+    const s = SHADE[d]; pushQuad(arr, fc, R, Uu, w, h, uv, [rgb[0] * s, rgb[1] * s, rgb[2] * s]);
+  }
+}
+function buildChunk(ch) {
+  const groups = new Map();           // key: page*2 + alpha
+  const get = (page, alpha) => { const k = page * 2 + alpha; if (!groups.has(k)) groups.set(k, { page, alpha, v: [], i: [] }); return groups.get(k); };
+  const x0 = O[0] + ch.cx * CH, z0 = O[2] + ch.cz * CH;
+  for (let z = z0; z < Math.min(z0 + CH, O[2] + SZ); z++)
+    for (let y = O[1]; y < O[1] + SY; y++)
+      for (let x = x0; x < Math.min(x0 + CH, O[0] + SX); x++) {
+        const b = G[idx(x, y, z)]; if (!b) continue;
+        const k = k1(b); if (k === 0 || k === 4) continue;
+        const slot = tileOf[b]; if (slot < 0) continue;
+        const uv = uvRect(slot), arr = get(pageOf(slot), k === 2 ? 1 : 0);
+        if (k === 3) {                // 柵: 柱と、隣の柵・箱へ横木
+          pushBox(arr, [x + .375, y, z + .375], [x + .625, y + 1.5, z + .625], uv, [1, 1, 1]);
+          const nb = (dx, dz) => { const n = block(x + dx, y, z + dz); return n && (k1(n) === 3 || k1(n) === 1); };
+          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (nb(dx, dz)) for (const yy of [.375, .8]) {
+            const lo = [x + .44, y + yy, z + .44], hi = [x + .56, y + yy + .15, z + .56];
+            if (dx > 0) hi[0] = x + 1; if (dx < 0) lo[0] = x; if (dz > 0) hi[2] = z + 1; if (dz < 0) lo[2] = z;
+            pushBox(arr, lo, hi, uv, [1, 1, 1]);
+          }
+          continue;
+        }
+        for (let d = 0; d < 6; d++) {
+          const N = DIRS[d], nb = block(x + N[0], y + N[1], z + N[2]);
+          if (nb && (k1(nb) === 1 || (k === 2 && nb === b))) continue;
+          const s = SHADE[d];
+          const top = (k === 2 && d === 2 && !nb) ? -0.1 : 0;    // 水の上の面は少し下げる
+          pushQuad(arr, [x + .5 + N[0] * .5, y + .5 + N[1] * .5 + top, z + .5 + N[2] * .5], RIGHT[d], UPV[d], 1, 1, uv, [s, s, s]);
+        }
+      }
+  for (const p of ch.parts) { gl.deleteVertexArray(p.vao); gl.deleteBuffer(p.vb); gl.deleteBuffer(p.ib); }
+  ch.parts = [];
+  for (const g of groups.values()) if (g.i.length) ch.parts.push(upload(g));
+  ch.dirty = false;
+}
+function upload(g) {
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g.v), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 32, 12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 32, 20);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(g.i), gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { page: g.page, alpha: g.alpha, vao, vb, ib, n: g.i.length };
+}
+function markDirty(x, z) {
+  for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const cx = Math.floor((x + dx - O[0]) / CH), cz = Math.floor((z + dz - O[2]) / CH);
+    if (cx >= 0 && cz >= 0 && cx < NCX && cz < NCZ) chunks[cz * NCX + cx].dirty = true;
+  }
+}
+
+// ---------------------------------------------------------------- NPC
+const npcs = D.npcs.map(n => ({ ...n, tags: [].concat(n.tags), el: null }));
+function drawNpcs(mvp) {
+  const arr = { v: [], i: [] }, white = uvRect(0);
+  const box = (p, lo, hi, rgb) => pushBox(arr, [p[0] + lo[0], p[1] + lo[1], p[2] + lo[2]], [p[0] + hi[0], p[1] + hi[1], p[2] + hi[2]], white, rgb);
+  const bills = [];
+  for (const n of npcs) {
+    const p = n.pos; if (Math.hypot(p[0] - me.pos[0], p[2] - me.pos[2]) > 90) continue;
+    const sk = skins[n.type];
+    if (sk) { bills.push([n, sk]); continue; }
+    box(p, [-.25, 0, -.15], [.25, .7, .15], [.25, .2, .15]);
+    box(p, [-.3, .7, -.2], [.3, 1.45, .2], [.45, .33, .2]);
+    box(p, [-.25, 1.45, -.25], [.25, 1.95, .25], [.85, .68, .55]);
+  }
+  if (arr.i.length) {
+    const g = upload({ ...arr, page: 0, alpha: 0 });
+    gl.bindTexture(gl.TEXTURE_2D, pages[0]); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0);
+    gl.deleteVertexArray(g.vao); gl.deleteBuffer(g.vb); gl.deleteBuffer(g.ib);
+  }
+  // 独自の姿 (ミッピー): いつもこちらを向く板
+  gl.disable(gl.CULL_FACE); gl.uniform1f(U.uCut, 0.5);
+  for (const [n, sk] of bills) {
+    const p = n.pos, h = 1.75, w = h * sk.aspect;
+    const dx = me.pos[0] - p[0], dz = me.pos[2] - p[2], l = Math.hypot(dx, dz) || 1;
+    const R = [dz / l, 0, -dx / l];
+    const a = { v: [], i: [] };
+    pushQuad(a, [p[0], p[1] + h / 2, p[2]], R, [0, 1, 0], w, h, [0, 0, 1, 1], [1, 1, 1]);
+    const g = upload({ ...a, page: 0, alpha: 0 });
+    gl.bindTexture(gl.TEXTURE_2D, sk.tex); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0);
+    gl.deleteVertexArray(g.vao); gl.deleteBuffer(g.vb); gl.deleteBuffer(g.ib);
+  }
+  gl.enable(gl.CULL_FACE); gl.uniform1f(U.uCut, 0.0);
+}
+const skins = {};
+function npcName(n) { const s = sceneOf(n.scene); return s ? s.npc : "NPC"; }
+function sceneOf(tag) { return Object.values(D.scenes).find(s => s.tag === tag); }
+
+// ---------------------------------------------------------------- 人 (歩く・ぶつかる)
+const me = { pos: [...D.player.pos], vel: [0, 0, 0], yaw: 0, pitch: 0, ground: false, spawn: null };
+function faceTo(look) {
+  const e = [me.pos[0], me.pos[1] + 1.62, me.pos[2]], d = [look[0] - e[0], look[1] - e[1], look[2] - e[2]];
+  me.yaw = Math.atan2(-d[0], -d[2]); me.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2]));
+}
+function solidTop(x, y, z) {   // その場所の固い所の高さ (0 = 通れる、柵は 1.5)
+  const b = block(x, y, z); const k = b ? k1(b) : 0;
+  return k === 1 || k === 4 ? 1 : k === 3 ? 1.5 : 0;
+}
+function collides(p) {
+  const r = 0.3, h = 1.8;
+  for (let x = Math.floor(p[0] - r); x <= Math.floor(p[0] + r - 1e-6); x++)
+    for (let z = Math.floor(p[2] - r); z <= Math.floor(p[2] + r - 1e-6); z++)
+      for (let y = Math.floor(p[1]) - 1; y <= Math.floor(p[1] + h - 1e-6); y++) {
+        const t = solidTop(x, y, z);
+        if (t && p[1] < y + t - 1e-6 && p[1] + h > y + 1e-6) return true;
+      }
+  return false;
+}
+const keys = new Set();
+let stick = [0, 0];
+function step(dt) {
+  if (dlgOpen) { me.vel[0] = me.vel[2] = 0; }
+  const f = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0) - stick[1];
+  const s = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0) + stick[0];
+  const run = keys.has("ShiftLeft") || keys.has("ShiftRight") || Math.hypot(...stick) > 0.95;
+  const sp = dlgOpen ? 0 : (run ? 7.5 : 4.3);
+  const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw), rx = Math.cos(me.yaw), rz = -Math.sin(me.yaw);
+  let mx = fx * f + rx * s, mz = fz * f + rz * s; const m = Math.hypot(mx, mz); if (m > 1) { mx /= m; mz /= m; }
+  const water = (() => { const b = block(Math.floor(me.pos[0]), Math.floor(me.pos[1] + .5), Math.floor(me.pos[2])); return b && D.kind[b] === 2 && waterIds.has(b); })();
+  const k = water ? 0.5 : 1;
+  me.vel[0] = mx * sp * k; me.vel[2] = mz * sp * k;
+  me.vel[1] -= (water ? 8 : 30) * dt; if (water) me.vel[1] = Math.max(me.vel[1], -2);
+  if ((keys.has("Space") || jumpHeld) && !dlgOpen && (me.ground || water)) { me.vel[1] = water ? 4 : 8.6; me.ground = false; }
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(me.vel[0]), Math.abs(me.vel[1]), Math.abs(me.vel[2])) * dt / 0.2));
+  for (let i = 0; i < n; i++) {
+    const h = dt / n;
+    for (const a of [0, 2]) {
+      const q = [...me.pos]; q[a] += me.vel[a] * h;
+      if (!collides(q)) me.pos = q;
+      else if (me.ground) {          // 1 段なら自動で上る
+        const u = [...q]; u[1] += 1.01;
+        const up = [...me.pos]; up[1] += 1.01;
+        if (!collides(u) && !collides(up)) { me.pos = u; }
+      }
+    }
+    const q = [...me.pos]; q[1] += me.vel[1] * h;
+    if (!collides(q)) { me.pos = q; me.ground = false; }
+    else {
+      if (me.vel[1] < 0) {            // 床の上にそろえる (固い所の上は整数か .5)
+        me.ground = true; const c = Math.ceil(q[1] * 2 - 1e-6) / 2;
+        if (c <= me.pos[1] && !collides([me.pos[0], c, me.pos[2]])) me.pos[1] = c;
+      }
+      me.vel[1] = 0;
+    }
+  }
+  if (me.pos[1] < O[1] - 10) { me.pos = [...(me.spawn ?? D.player.pos)]; me.vel = [0, 0, 0]; }
+}
+const waterIds = new Set();
+
+// ---------------------------------------------------------------- 見る先 (NPC を選ぶ)
+function eye() { return [me.pos[0], me.pos[1] + 1.62, me.pos[2]]; }
+function lookDir() { const c = Math.cos(me.pitch); return [-Math.sin(me.yaw) * c, Math.sin(me.pitch), -Math.cos(me.yaw) * c]; }
+function pickNpc(o, d, maxD = 6) {
+  let best = null, bt = maxD;
+  for (const n of npcs) {             // 縦の円柱 (半径 0.45・高さ 2)
+    const p = n.pos, ox = o[0] - p[0], oz = o[2] - p[2];
+    const a = d[0] * d[0] + d[2] * d[2], b = 2 * (ox * d[0] + oz * d[2]), c = ox * ox + oz * oz - .45 * .45;
+    const disc = b * b - 4 * a * c; if (a < 1e-9 || disc < 0) continue;
+    const t = (-b - Math.sqrt(disc)) / (2 * a); if (t < 0 || t > bt) continue;
+    const y = o[1] + d[1] * t; if (y < p[1] || y > p[1] + 2) continue;
+    if (wallBefore(o, d, t)) continue;
+    best = n; bt = t;
+  }
+  return best;
+}
+function wallBefore(o, d, t) { for (let s = 0.2; s < t; s += 0.1) { const b = block(Math.floor(o[0] + d[0] * s), Math.floor(o[1] + d[1] * s), Math.floor(o[2] + d[2] * s)); if (b && k1(b) === 1) return true; } return false; }
+function talk(n) { if (n) openScene(n.scene, n); }
+
+// ---------------------------------------------------------------- 命令
+function selectNpcs(sel) {
+  const m = /^@e\[(.*)\]$/.exec(sel); if (!m) return [];
+  const tags = m[1].split(",").map(s => s.trim()).filter(s => s.startsWith("tag=")).map(s => s.slice(4));
+  return npcs.filter(n => tags.every(t => n.tags.includes(t)));
+}
+function coord(s, base) { if (s.startsWith("~")) return base + (Number(s.slice(1)) || 0); return Number(s); }
+function run(cmd, depth = 0) {
+  cmd = cmd.trim().replace(/^\//, ""); if (!cmd || cmd.startsWith("#") || depth > 20) return;
+  const t = cmd.split(/\s+/);
+  switch (t[0]) {
+    case "dialogue":
+      if (t[1] === "change") { for (const n of selectNpcs(t[2])) n.scene = t[3]; }
+      else if (t[1] === "open") { const n = selectNpcs(t[2])[0]; if (n) pending = { tag: t[4] ?? n.scene, npc: n }; }
+      break;
+    case "playsound": play(t[1]); break;
+    case "title": {
+      const txt = cmd.split(/\s+/).slice(3).join(" ");
+      if (t[2] === "title") show("#title", txt, 3.5), $("#subtitle").style.opacity = 0;
+      else if (t[2] === "subtitle") show("#subtitle", txt, 3.5);
+      else if (t[2] === "actionbar") show("#actionbar", txt, 4);
+      else if (t[2] === "clear" || t[2] === "reset") for (const s of ["#title", "#subtitle", "#actionbar"]) $(s).style.opacity = 0;
+      break;
+    }
+    case "tellraw": {
+      try { const j = JSON.parse(cmd.slice(cmd.indexOf("{"))); chat([].concat(j.rawtext).map(r => r.text ?? "").join("")); } catch (e) { }
+      break;
+    }
+    case "tp": case "teleport": {
+      if (!["@a", "@p", "@s", "@initiator", "@r"].includes(t[1])) break;
+      const mid = (s, v) => coord(s, v) + (/^-?\d+$/.test(s) ? 0.5 : 0);   // 整数の x・z はブロックの真ん中 (統合版と同じ)
+      me.pos = [mid(t[2], me.pos[0]), coord(t[3], me.pos[1]), mid(t[4], me.pos[2])]; me.vel = [0, 0, 0];
+      if (t[5] === "facing") faceTo([coord(t[6], me.pos[0]), coord(t[7], me.pos[1]), coord(t[8], me.pos[2])]);
+      me.spawn = [...me.pos];
+      break;
+    }
+    case "function": { const f = Object.values(D.functions).find(f => f.name === t[1]); if (f) for (const l of [].concat(f.lines)) run(l, depth + 1); break; }
+    case "setblock": setBlocks([+t[1], +t[2], +t[3]], [+t[1], +t[2], +t[3]], t[4], "replace"); break;
+    case "fill": setBlocks([+t[1], +t[2], +t[3]], [+t[4], +t[5], +t[6]], t[7], t[8] ?? "replace"); break;
+    default: break;                   // scoreboard など (ここでは要らない)
+  }
+}
+function setBlocks(a, b, name, mode) {
+  let v = name === "air" ? 0 : paletteOf(name);
+  if (v < 0) return;
+  const lo = a.map((c, i) => Math.min(c, b[i])), hi = a.map((c, i) => Math.max(c, b[i]));
+  for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
+    if (!inside(x, y, z)) continue;
+    const edge = x === lo[0] || x === hi[0] || y === lo[1] || y === hi[1] || z === lo[2] || z === hi[2];
+    if (mode === "hollow") G[idx(x, y, z)] = edge ? v : 0;
+    else if (mode === "outline") { if (edge) G[idx(x, y, z)] = v; }
+    else if (mode === "keep") { if (!G[idx(x, y, z)]) G[idx(x, y, z)] = v; }
+    else G[idx(x, y, z)] = v;
+    markDirty(x, z);
+  }
+}
+
+// ---------------------------------------------------------------- 会話
+let dlgOpen = false, pending = null, curNpc = null;
+function openScene(tag, npc) {
+  const s = sceneOf(tag); if (!s) return;
+  curNpc = npc; dlgOpen = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+  keys.clear();
+  $("#dlg .hd span").textContent = s.npc; $("#dlg .tx").textContent = s.text;
+  const bt = $("#dlg .bt"); bt.innerHTML = "";
+  for (const b of [].concat(s.buttons ?? [])) {
+    const e = document.createElement("button"); e.textContent = b.name;
+    e.onclick = () => press(b); bt.appendChild(e);
+  }
+  $("#dlg").style.display = "block";
+  pending = null;
+  for (const c of [].concat(s.open ?? [])) run(c);
+  flushPending();
+}
+function press(b) {
+  const cmds = [].concat(b.cmds ?? []);
+  pending = null;
+  for (const c of cmds) run(c);
+  if (pending) { flushPending(); return; }
+  if (cmds.every(c => /^\/?playsound\b/.test(c))) return;   // もう一度聞く: 開いたまま
+  closeDlg(false);
+}
+function flushPending() { if (pending) { const p = pending; pending = null; openScene(p.tag, p.npc); } }
+function closeDlg(stopVoice = true) { dlgOpen = false; $("#dlg").style.display = "none"; if (stopVoice) stopSound(); }
+$("#dlg .x").onclick = () => closeDlg();
+
+// ---------------------------------------------------------------- 音
+let voice = null, actx = null;
+function play(id) {
+  const s = Object.values(D.sounds).find(s => s.id === id);
+  if (s) { stopSound(); voice = new Audio(s.src); voice.play().catch(() => { }); return; }
+  if (id === "random.levelup") chime();
+}
+function stopSound() { if (voice) { voice.pause(); voice = null; } }
+function chime() {
+  try {
+    actx = actx || new AudioContext(); const t0 = actx.currentTime;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(); o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t0 + i * .12); g.gain.linearRampToValueAtTime(.25, t0 + i * .12 + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + i * .12 + .5);
+      o.connect(g).connect(actx.destination); o.start(t0 + i * .12); o.stop(t0 + i * .12 + .55);
+    });
+  } catch (e) { }
+}
+
+// ---------------------------------------------------------------- 文字 (title・チャット)
+const timers = {};
+function show(sel, txt, sec) { const e = $(sel); e.textContent = txt; e.style.opacity = 1; clearTimeout(timers[sel]); timers[sel] = setTimeout(() => e.style.opacity = 0, sec * 1000); }
+function chat(txt) {
+  const c = $("#chat"), e = document.createElement("div"); e.textContent = txt; c.appendChild(e);
+  while (c.children.length > 6) c.firstChild.remove();
+  setTimeout(() => { e.style.opacity = 0; setTimeout(() => e.remove(), 1000); }, 15000);
+}
+
+// ---------------------------------------------------------------- 行列
+function perspective(fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; }
+function mul(a, b) { const o = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return o; }
+function view() {
+  const e = eye(), d = lookDir(), r = [Math.cos(me.yaw), 0, -Math.sin(me.yaw)];
+  const u = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return [r[0], u[0], -d[0], 0, r[1], u[1], -d[1], 0, r[2], u[2], -d[2], 0, -dot(r, e), -dot(u, e), dot(d, e), 1];
+}
+function project(mvp, p) {
+  const x = mvp[0] * p[0] + mvp[4] * p[1] + mvp[8] * p[2] + mvp[12], y = mvp[1] * p[0] + mvp[5] * p[1] + mvp[9] * p[2] + mvp[13];
+  const w = mvp[3] * p[0] + mvp[7] * p[1] + mvp[11] * p[2] + mvp[15];
+  if (w <= 0.1) return null; return [(x / w * .5 + .5) * innerWidth, (1 - (y / w * .5 + .5)) * innerHeight];
+}
+
+// ---------------------------------------------------------------- 描く
+const SKY = [0.62, 0.78, 1.0], FAR = 150;
+let last = performance.now(), target = null;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (G) step(dt);
+  const w = cv.clientWidth * devicePixelRatio | 0, h = cv.clientHeight * devicePixelRatio | 0;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  gl.viewport(0, 0, w, h); gl.clearColor(...SKY, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  if (G) {
+    const mvp = mul(perspective(70 * Math.PI / 180, w / h, 0.05, FAR + 20), view());
+    gl.useProgram(prog); gl.uniformMatrix4fv(U.uMvp, false, mvp); gl.uniform3fv(U.uEye, eye());
+    gl.uniform3fv(U.uFog, SKY); gl.uniform2f(U.uFogR, FAR * 0.55, FAR); gl.uniform1i(U.uTex, 0); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1f(U.uCut, 0); gl.uniform1f(U.uAlpha, 1);
+    let rebuilt = 0;
+    const near = [];
+    for (const ch of chunks) {
+      const cx = O[0] + ch.cx * CH + CH / 2, cz = O[2] + ch.cz * CH + CH / 2;
+      if (Math.hypot(cx - me.pos[0], cz - me.pos[2]) > FAR + 12) continue;
+      if (ch.dirty && (rebuilt < 6 || !ch.parts.length)) { buildChunk(ch); rebuilt++; }
+      near.push(ch);
+    }
+    gl.disable(gl.BLEND);
+    for (const ch of near) for (const p of ch.parts) if (!p.alpha) { gl.bindTexture(gl.TEXTURE_2D, pages[p.page]); gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_INT, 0); }
+    drawNpcs(mvp);
+    gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1f(U.uAlpha, 0.65); gl.disable(gl.CULL_FACE);
+    for (const ch of near) for (const p of ch.parts) if (p.alpha) { gl.bindTexture(gl.TEXTURE_2D, pages[p.page]); gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_INT, 0); }
+    gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.uniform1f(U.uAlpha, 1); gl.bindVertexArray(null);
+    // 名前・位置・話せる人
+    for (const n of npcs) {
+      const d = Math.hypot(n.pos[0] - me.pos[0], n.pos[1] - me.pos[1], n.pos[2] - me.pos[2]);
+      const q = d < 24 ? project(mvp, [n.pos[0], n.pos[1] + 2.2, n.pos[2]]) : null;
+      if (!n.el) { n.el = document.createElement("div"); n.el.className = "name"; $("#names").appendChild(n.el); }
+      if (q && !wallBefore(eye(), norm([n.pos[0] - me.pos[0], n.pos[1] + 2.2 - eye()[1], n.pos[2] - me.pos[2]]), d - 0.5)) { n.el.style.display = "block"; n.el.style.left = q[0] + "px"; n.el.style.top = q[1] + "px"; n.el.textContent = npcName(n); }
+      else n.el.style.display = "none";
+    }
+    $("#pos").textContent = `${L.pos}: ${Math.floor(me.pos[0])}, ${Math.floor(me.pos[1])}, ${Math.floor(me.pos[2])}`;
+    target = dlgOpen ? null : pickNpc(eye(), lookDir());
+    $("#prompt").style.display = target && !touchMode ? "block" : "none"; $("#prompt").textContent = target ? npcName(target) + " — " + L.talk : "";
+  }
+  requestAnimationFrame(frame);
+}
+function norm(v) { const l = Math.hypot(...v) || 1; return v.map(c => c / l); }
+
+// ---------------------------------------------------------------- 操作
+let touchMode = false, jumpHeld = false;
+addEventListener("keydown", e => {
+  if (dlgOpen) { if (e.code === "Escape") closeDlg(); return; }
+  keys.add(e.code); if (e.code === "KeyE" && target) talk(target);
+  if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
+});
+addEventListener("keyup", e => keys.delete(e.code));
+addEventListener("blur", () => keys.clear());
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("mousedown", e => {
+  if (touchMode || dlgOpen) return;
+  if (target && (e.button === 2 || document.pointerLockElement)) { talk(target); return; }
+  if (!document.pointerLockElement && e.button === 0) cv.requestPointerLock?.();
+});
+let drag = null;
+addEventListener("mousemove", e => {
+  if (document.pointerLockElement === cv) { me.yaw -= e.movementX * 0.0025; me.pitch = Math.max(-1.55, Math.min(1.55, me.pitch - e.movementY * 0.0025)); }
+});
+// タッチ: 左下の円で歩く、ほかをなぞって見回す、人をタップで話す
+const stickEl = $("#stick");
+let stickId = null, lookId = null, lookLast = null, tapStart = null;
+function stickMove(t) {
+  const r = stickEl.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let dx = (t.clientX - cx) / (r.width / 2), dy = (t.clientY - cy) / (r.height / 2); const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+  stick = [dx, dy]; stickEl.firstElementChild.style.transform = `translate(${dx * 40}px,${dy * 40}px)`;
+}
+function enableTouch() { if (touchMode) return; touchMode = true; stickEl.style.display = "block"; $("#jump").style.display = "block"; $("#cross").style.display = "none"; }
+stickEl.addEventListener("touchstart", e => { enableTouch(); stickId = e.changedTouches[0].identifier; stickMove(e.changedTouches[0]); e.preventDefault(); }, { passive: false });
+cv.addEventListener("touchstart", e => {
+  enableTouch(); const t = e.changedTouches[0]; lookId = t.identifier; lookLast = [t.clientX, t.clientY]; tapStart = [t.clientX, t.clientY, performance.now()]; e.preventDefault();
+}, { passive: false });
+addEventListener("touchmove", e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === stickId) stickMove(t);
+    else if (t.identifier === lookId) { me.yaw -= (t.clientX - lookLast[0]) * 0.005; me.pitch = Math.max(-1.55, Math.min(1.55, me.pitch - (t.clientY - lookLast[1]) * 0.005)); lookLast = [t.clientX, t.clientY]; }
+  }
+}, { passive: false });
+addEventListener("touchend", e => {
+  for (const t of e.changedTouches) {
+    if (t.identifier === stickId) { stickId = null; stick = [0, 0]; stickEl.firstElementChild.style.transform = ""; }
+    if (t.identifier === lookId) {
+      lookId = null;
+      if (tapStart && Math.hypot(t.clientX - tapStart[0], t.clientY - tapStart[1]) < 12 && !dlgOpen) talk(pickNpc(eye(), rayFrom(t.clientX, t.clientY), 8));
+    }
+  }
+});
+const jb = $("#jump"); jb.textContent = L.jump;
+jb.addEventListener("touchstart", e => { jumpHeld = true; e.preventDefault(); }, { passive: false });
+jb.addEventListener("touchend", () => jumpHeld = false);
+function rayFrom(px, py) {
+  const w = innerWidth, h = innerHeight, t = Math.tan(35 * Math.PI / 180);
+  const sx = (px / w * 2 - 1) * t * w / h, sy = (1 - py / h * 2) * t;
+  const d = lookDir(), r = [Math.cos(me.yaw), 0, -Math.sin(me.yaw)];
+  const u = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]];
+  return norm([d[0] + r[0] * sx + u[0] * sy, d[1] + r[1] * sx + u[1] * sy, d[2] + r[2] * sx + u[2] * sy]);
+}
+
+// ---------------------------------------------------------------- 読み込み
+function b64bytes(src) { const s = atob(src.slice(src.indexOf(",") + 1)); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function load() {
+  const raw = b64bytes(D.grid);
+  const buf = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  G = new Uint16Array(buf);
+  pages = [];
+  for (const src of [].concat(D.atlas.pages)) pages.push(makeTexture(await loadImage(src), true));
+  for (const s of Object.values(D.skins)) skins[s.type] = { tex: makeTexture(await loadImage(s.src), false), aspect: s.aspect };
+  for (let cz = 0; cz < NCZ; cz++) for (let cx = 0; cx < NCX; cx++) chunks.push({ cx, cz, dirty: true, parts: [] });
+}
+(async function main() {
+  $("#start h1").textContent = D.title; $("#start .how").innerHTML = L.how; $("#start .small").textContent = L.note;
+  const btn = $("#start button"); btn.textContent = L.loading; btn.disabled = true;
+  if (!gl) return;
+  // パレットの名前 (setblock・fill で使う名前 → 番号) は種類の表に無いので、関数の中の名前は air と既にある物だけ
+  palIndex.set("air", 0);
+  for (const [i, nm] of (D.names ?? []).entries()) palIndex.set(nm, i);
+  for (const [i, nm] of (D.names ?? []).entries()) if (/water/.test(nm)) waterIds.add(i);
+  initGl();
+  try { await load(); } catch (e) { $("#start .how").textContent = String(e); return; }
+  faceTo(D.player.look);
+  btn.textContent = L.start; btn.disabled = false;
+  btn.onclick = () => { $("#start").style.display = "none"; if (!matchMedia("(pointer: coarse)").matches) cv.requestPointerLock?.(); };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

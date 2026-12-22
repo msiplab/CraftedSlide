@@ -67,6 +67,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \item[建物の中の部屋] 地図の地点を建物の入口にして、入口の人と話すと建物の中（たとえば MSIPLab）に入れます。建物の中では、解説のスライドを広間の壁に並べて歩いて見て回り、隣のクイズの部屋へ歩いて進めます。正門から研究室までを 1 つのワールドで歩けます（\ref{sec:map} 章）。
   \item[日本語と英語] ボタン・ヒントなどワールドの中の言葉を、日本語か英語にできます（\code{cfg.language}）。PDF をいくつかつないだり、ページを選んだり、同じページを何度も使ったりもできます（\code{cfg.pdfFile}・\code{cfg.pages}）。
   \item[MATLAB の中で下見] 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先を、Minecraft を開かずに確かめられます（\ref{sec:preview} 章）。
+  \item[ブラウザ版] 同じワールドを、Minecraft なしでブラウザで遊べる 1 つの HTML ファイルにもできます。3D の中を歩き、人に話しかけ、クイズに答えて進めます（\ref{sec:html} 章）。
   \item[MATLAB とつなぐ（試作）] 遊んでいるゲームを \code{/connect} で MATLAB とつなぎ、チャットの命令で MATLAB が計算した画像をワールドの壁に描けます。ワールドだけでも遊べ（簡易版）、つなぐと実験ができます（完全版、\ref{sec:link} 章）。
 \end{description}
 
@@ -106,6 +107,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   もの & 説明 \\
   \midrule
   Minecraft Education 26.34 以降 & 大学の Microsoft 365 のアカウントで使います。元の統合版（Bedrock）は 26.30 で、統合版でも開けます。 \\
+  または、ブラウザ（WebGL2 の使えるもの） & ブラウザ版の HTML（\ref{sec:html} 章）で遊ぶとき。Minecraft は要りません。 \\
   \bottomrule
 \end{tabularx}
 
@@ -571,11 +573,48 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
 \end{note}
 
 %=============================================================
+\section{ブラウザ版（HTML）}\label{sec:html}
+%=============================================================
+
+書き出したワールドを、Minecraft なしでブラウザで遊べる 1 つの HTML ファイルにします（先生の依頼、2026-12-22）。Minecraft Education が使えない受講者や、授業の前にさっと見せたいときに使います。中身はワールドと同じです。ワールドを MATLAB の中で動かして（\ref{sec:preview} 章のプレビューと同じ \code{crs.World}）、建った後のブロック・NPC・会話・声・関数をそのまま HTML に入れます。
+
+\begin{lstlisting}
+file = crs.exportHtml(info.worldDir);                  % ワールドの隣に <題>.html
+file = crs.exportHtml(mcworld, "atip03.html", Lang="en");
+P = crs.preview(mcworld); crs.exportHtml(P.world, "x.html");   % プレビューで読んだワールドを使う (速い)
+\end{lstlisting}
+
+試作の \code{makeAtip03} は、\code{.mcworld} の隣に HTML も書きます（\code{Html=false} で書かない）。画像処理特論 03 では約 11 MB で、書き出しに 2〜4 分かかります（ほとんどはワールドを動かして確かめる時間です）。
+
+\begin{center}
+  \includegraphics[width=0.8\linewidth]{html-answer.png}\\[1mm]
+  {\small ブラウザ版で、図書館のクイズに答えたところ（Firefox）。選んだ答えと次の行き先が出て、広場に出る}
+\end{center}
+
+\begin{description}
+  \item[1 つのファイル] スライドの絵・声・地図・会話をすべて中に入れます。外のファイルやインターネットは使わないので、メールや Teams でそのまま配れ、ダブルクリックで開けます。
+  \item[3D で歩く] ブラウザの WebGL2 で、プレビューに近い見た目のブロックの中を歩きます。ぶつかり・段差（1 段は自動で上る）・柵（跳んでも越えられない）は Minecraft と同じです。
+  \item[操作] \ui{W}・\ui{A}・\ui{S}・\ui{D}（矢印）で歩く、\ui{Shift} で走る、\ui{スペース} で跳ぶ。画面をクリックするとマウスで見回せます（\ui{Esc} で戻る）。人に向いてクリック・\ui{E}・右クリックで話します。タッチの端末は、左下の円で歩き、画面をなぞって見回し、人をタップして話します。
+  \item[会話と命令] 会話のボタンの命令（\code{dialogue}・\code{playsound}・\code{title}・\code{tellraw}・\code{tp}・\code{setblock}・\code{fill}・\code{function}）を HTML の中で動かします。答えで柵が開き、title とヒントが出て、行き先は Minecraft と同じです。［もう一度聞く］では会話を開いたままにします。
+  \item[画面の左上の座標] ヒントの「広場は x …、z …」と比べられるように、左上に位置を出します。
+\end{description}
+
+\begin{warn}{ブラウザ版でできないこと}
+  \begin{itemize}
+    \item 見た目は近い絵です（標準のブロックは色と簡単な模様。光・影・空の動きはありません）。
+    \item 進み具合は残りません。ページを開き直すと最初からです。
+    \item 声は \code{.ogg} のままです。Chrome・Edge・Firefox で鳴ります。古い Safari（18.3 まで）では声が出ません。
+    \item 確かめたのは Linux の Firefox（画面を撮る自動の確かめ）だけです。Windows のブラウザ・タブレットでの動き（重さ・タッチ）はまだ確かめていません。
+  \end{itemize}
+\end{warn}
+
+%=============================================================
 \section{配る・遊ぶ}\label{sec:play}
 %=============================================================
 
 \begin{enumerate}
   \item 書き出した \code{.mcworld} を、受講者に配ります（学務情報システム・Teams・共有フォルダなど）。
+  \item Minecraft が使えない受講者には、ブラウザ版の HTML（\ref{sec:html} 章）を配ります。
   \item 受講者は \code{.mcworld} を開きます（ダブルクリック、または Minecraft Education の取り込み）。ワールドの一覧に加わります。
   \item ワールドを開くと、2 秒ほどで部屋が建ち、1 枚目の部屋に出ます。NPC に話しかけて始めます。
 \end{enumerate}

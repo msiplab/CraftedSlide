@@ -17,6 +17,7 @@ function [cfg, mcworld, info] = makeAtip03(opts)
 %   スライドは 2 つの PDF をつなぐ: 英語のハンドアウト (24 ページから 22 枚、回り道で 4 枚を使い直す) と、
 %   クイズ集 (samples/atipquiz/atip-quiz-<言葉>.pdf。台本の @quiz から makeAtipQuiz が作る)。cfg.pages で選ぶ。
 %   セリフ・ボタン・ヒントは Language の言葉。声は日本語が Open JTalk (Windows は標準の音声)、英語が Kokoro。
+%   Html=true (既定) で、Minecraft なしでブラウザで遊べるブラウザ版 (.html、crs.exportHtml) も .mcworld の隣に書く。
 
 arguments
     opts.Language (1, 1) string {mustBeMember(opts.Language, ["ja", "en"])} = "ja"
@@ -25,6 +26,7 @@ arguments
     opts.Speech (1, 1) logical = true
     opts.Cache (1, 1) string = ""
     opts.MapData = []
+    opts.Html (1, 1) logical = true
 end
 here = string(fileparts(mfilename("fullpath")));
 d = opts.Dir; if strlength(d) == 0, d = here; end
@@ -64,6 +66,10 @@ if cfg.speech, cfg = pickVoice(cfg, opts.Language); end
 [mcworld, info] = crs.exportWorld(cfg, fullfile(d, "atip03_out"), MapData=opts.MapData);
 for m = info.msgs', fprintf("  注意: %s\n", m); end
 fprintf("ワールド: %s (%d 地点)\n", mcworld, info.n);
+if opts.Html
+    html = crs.exportHtml(info.worldDir, replace(mcworld, ".mcworld", ".html"), Lang=opts.Language);
+    fprintf("ブラウザ版: %s\n", html);
+end
 end
 
 function cfg = pickVoice(cfg, lang)
