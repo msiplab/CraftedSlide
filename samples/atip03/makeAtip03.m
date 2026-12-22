@@ -42,7 +42,9 @@ cfg = crs.defaultConfig();
 cfg.scriptFile = fullfile(here, "atip03-" + opts.Language + ".md");
 cfg.dictFile = fullfile(here, "dict.csv");
 cfg.language = opts.Language;
-if opts.Language == "ja", cfg.title = "画像処理特論03"; else, cfg.title = "Atip03-en"; end
+% 題 (ワールドの名前・ブラウザ版の始めの画面)。ファイルの名前は英語版も短い名前のまま (Atip03-en)
+if opts.Language == "ja", cfg.title = "画像処理特論03"; fname = cfg.title;
+else, cfg.title = "Advanced Topics in Image Processing 03"; fname = "Atip03-en"; end
 % クイズ集 (無ければ作る。lualatex が要る)
 qdir = fullfile(here, "..", "atipquiz");
 qpdf = fullfile(qdir, "atip-quiz-" + opts.Language + ".pdf"); qcsv = fullfile(qdir, "atip-quiz-" + opts.Language + ".csv");
@@ -63,7 +65,7 @@ cfg.mapCenter = [37.8673 138.9424]; cfg.mapSize = [480 160];
 if strlength(opts.Cache) > 0, cfg.mapCache = opts.Cache; end
 cfg.speech = opts.Speech;
 if cfg.speech, cfg = pickVoice(cfg, opts.Language); end
-[mcworld, info] = crs.exportWorld(cfg, fullfile(d, "atip03_out"), MapData=opts.MapData);
+[mcworld, info] = crs.exportWorld(cfg, fullfile(d, "atip03_out"), MapData=opts.MapData, Name=fname);
 for m = info.msgs', fprintf("  注意: %s\n", m); end
 fprintf("ワールド: %s (%d 地点)\n", mcworld, info.n);
 if opts.Html

@@ -236,7 +236,7 @@ classdef CraftedSlideApp < handle
             app.NextHint = uilabel(sg, Text="", Tag="hint", FontSize=12);
             % --- 真ん中: スライドの一覧とタブ ---
             mid = uigridlayout(g, [1 2], ColumnWidth={420, "1x"}, Padding=0, ColumnSpacing=10);
-            app.Table = uitable(mid, ColumnName={"No", tr("場所"), tr("行き先"), tr("セリフ")}, ColumnWidth={34, 110, 104, 150}, ...
+            app.Table = uitable(mid, ColumnName={"No", tr("場所"), tr("行き先"), tr("セリフ")}, ColumnWidth={34, 110, 104, "1x"}, ...
                 RowName={}, SelectionType="row", Multiselect="off", SelectionChangedFcn=@(~, e) app.onSelectSlide(e));
             app.TabGroup = uitabgroup(mid);
             app.buildSlideTab(uitab(app.TabGroup, Title=tr("スライド")));
