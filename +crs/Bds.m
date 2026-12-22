@@ -69,6 +69,10 @@ classdef Bds < handle
         function out = cmd(obj, c, wait)
             % コマンドを送り、返事の行を返す (wait 秒待つ。既定 1)
             if nargin < 3, wait = 1; end
+            % サーバーがもう無いと、名前つきパイプを書き込みで開く所で読む人を待って止まる (2026-12-22、MATLAB が 30 分止まった)
+            if isnan(obj.Pid) || system(sprintf("kill -0 %d 2>/dev/null", obj.Pid)) ~= 0
+                error("crs:bds", "サーバーが動いていません");
+            end
             n0 = numel(splitlines(obj.log()));
             fid = fopen(fullfile(obj.Dir, "in.fifo"), "w"); fprintf(fid, "%s\n", c); fclose(fid);
             pause(wait);

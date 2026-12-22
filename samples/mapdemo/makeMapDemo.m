@@ -47,7 +47,7 @@ writelines([
     "@goto slide:3"
     ""
     "# slide 5"
-    "ゴールです。ここが MSIPLab です。お疲れさまでした。"
+    "正解です！ JPEG で使われる変換は DCT でした。ゴールです。ここが MSIPLab です。お疲れさまでした。"
     "@at place=""工学部　A棟"" room=""MSIPLab"" side=east"
     "@hint ""工学部 A棟の東の入口です。"""], md, Encoding="UTF-8");
 cfg = crs.defaultConfig();

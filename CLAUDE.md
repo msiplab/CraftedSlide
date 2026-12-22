@@ -93,7 +93,7 @@ tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出�
 
 ## 答えごとの行き先と飾りの絵 (2026-12-22、先生の頼み)
 
-- `@branch on=q1 c1=slide:N c2=… c3=…`: 選択肢ごとの行き先 (`R(k).dest`)。1 つでも書くと `R(k).reveal=false` で、答えたときの title は「「…」を選んだ」(`crs.ui("chose")`)。正解・不正解は行き先のセリフで伝える。間違いの行き先から `@goto` で問題の所へ戻す (建物の続きへは `intoBuilding` が入口に直す。注意が出るのは想定どおり)。`correct`・`wrong` は `dest` から作り直して残す (古い台本・テストのため)。
+- `@branch on=q1 c1=slide:N c2=… c3=…`: 選択肢ごとの行き先 (`R(k).dest`)。答えたときの title は、どのクイズも「「…」を選んだ」(`crs.ui("chose")`、先生の決定。行き先が stay なら「ざんねん」、end なら「正解」、`answerTitle`)。地図の出典は最初の話から別の画面 `crs_src` (［地図の出典］のボタン) へ (枠の下で切れたため)。正解・不正解は行き先のセリフで伝える。間違いの行き先から `@goto` で問題の所へ戻す (建物の続きへは `intoBuilding` が入口に直す。注意が出るのは想定どおり)。`correct`・`wrong` は `dest` から作り直して残す (古い台本・テストのため)。
 - `@art <名前>`: `cfg.artDir` (既定 `resources/msiplab-featured`、MSIP Lab のアイキャッチ 40 枚、MIT、作者は先生) の `<名前>.png` か `<名前>_featured.png` を 9×4 ブロック (`crs:a<k>_<r>_<c>`、光る) に。外の地点は板の上 (`[x-4, g+rows+6, bz]`、右 = +x)、建物の入口は門の上 (y g+6〜g+9)、建物の続き・部屋のワールドは南の壁 (右 = -x、北を向いて読む)。`World.boardPose` は `crs:a` を板と数えない。床は未実装 (上の面の絵の向きが分からないため)。
 - exportWorld の `lang` (言葉) を .lang の行に使い回していて、辞書を言葉で選ぶ所 (`D_.lang == lang`) が効いていなかったのを直した (`names_`)。
 

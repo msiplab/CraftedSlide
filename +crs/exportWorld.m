@@ -217,7 +217,7 @@ for k = 1:n * (layout ~= "map")
     if isempty(q), continue; end
     qb = {};
     for i = 1:numel(q.choices)
-        t = R(k).dest(i); cmds = [{"/title @initiator title " + answerTitle(R(k), i, L_)}, goTo(tp, t, L_)];
+        t = R(k).dest(i); cmds = [{"/title @initiator title " + answerTitle(R(k), i, k, L_)}, goTo(tp, t, L_)];
         qb{end+1} = button(q.choices(i), cmds); %#ok<AGROW>
     end
     scenes{end+1} = scene(sprintf("crs_q%d", k), names(k), q.q, {}, qb); %#ok<AGROW>
@@ -294,7 +294,7 @@ n = numel(R); scenes = {};
 for k = 1:n
     body = texts(k);
     if ~isempty(R(k).says), body = strjoin([body; R(k).says(:)], newline); end
-    if k == 1, body = body + newline + L_("controls") + newline + "(" + strjoin(Mp.attribution, L_("sep")) + ")"; end   % 操作の説明と地図の出典
+    if k == 1, body = body + newline + L_("controls"); end   % 操作の説明 (地図の出典は別の画面。長いと枠の下で切れるため)
     open = {}; if hasVoice(k), open = {sprintf("/playsound crs.s%d @initiator", k)}; end
     btn = {};
     if ~isempty(R(k).quiz)
@@ -306,13 +306,18 @@ for k = 1:n
         btn{end+1} = button(L_("toFirst"), {sprintf("/tp @initiator %d %d %d facing %d %d %d", G.nodes(1).spawn, G.nodes(1).look)}); %#ok<AGROW>
     end
     if hasVoice(k), btn{end+1} = button(L_("again"), open); end %#ok<AGROW>
+    if k == 1                                           % 地図の出典の画面 (最初の話のボタンから)
+        btn{end+1} = button(L_("credits"), {"/dialogue open @e[tag=crs_npc1] @initiator crs_src"}); %#ok<AGROW>
+        scenes{end+1} = scene("crs_src", names(1), strjoin(Mp.attribution, newline), {}, ...
+            {button(L_("firstTalk"), {"/dialogue open @e[tag=crs_npc1] @initiator crs_s1"})}); %#ok<AGROW>
+    end
     scenes{end+1} = scene(sprintf("crs_s%d", k), names(k), body, open, btn); %#ok<AGROW>
     q = R(k).quiz;
     dests = [];
     if ~isempty(q)
         qb = {};
         for i = 1:numel(q.choices)
-            t = R(k).dest(i); ttl = answerTitle(R(k), i, L_);
+            t = R(k).dest(i); ttl = answerTitle(R(k), i, k, L_);
             qb{end+1} = button(q.choices(i), goMap(R, G, Mp, k, t, ttl, L_)); %#ok<AGROW>
             dests(end+1) = t; %#ok<AGROW>
         end
@@ -340,11 +345,13 @@ for k = 1:n
 end
 end
 
-function s = answerTitle(r, i, L_)
-% 答えたときの title: その場で正解・不正解を出すか、選んだ答えだけ (行き先で分かる)
-if ~r.reveal, s = L_("chose", r.quiz.choices(i));
-elseif i == r.quiz.answer, s = L_("correct");
-else, s = L_("wrong");
+function s = answerTitle(r, i, k, L_)
+% 答えたときの title: 選んだ答えだけ (正解かどうかは行き先のセリフで分かる。先生の決定 2026-12-22)。
+% 行き先がその場 (もう一度答える) なら「ざんねん」、終わり (クリア) なら「正解」 (ほかに知らせる所が無いため)
+t = r.dest(i);
+if t == k, s = L_("wrong");
+elseif t == 0, s = L_("correct");
+else, s = L_("chose", r.quiz.choices(i));
 end
 end
 

@@ -243,6 +243,9 @@ classdef tCrs < matlab.unittest.TestCase
             tags = string({d.minecraft_npc_dialogue.scenes.scene_tag});
             tc.verifyTrue(all(ismember(["crs_h1_2", "crs_h2_3", "crs_h2_4", "crs_h4_3", "crs_h3_5", "crs_d5"], tags)), "ヒントと入口の場面");
             tc.verifyTrue(contains(W.Chat(end), "OpenStreetMap"), "地図の出典をチャットに出す");
+            src = W.scene("crs_src"); s1 = W.scene("crs_s1");
+            tc.verifyTrue(contains(src.text, "OpenStreetMap") && ~contains(s1.text, "OpenStreetMap"), "地図の出典は最初の話と別の画面 (長いと枠で切れる)");
+            tc.verifyTrue(any([s1.buttons.name] == "地図の出典"));
             % 入口の NPC の［MSIPLab に入る］で部屋に入る
             s5 = W.scene("crs_d5");
             for c = s5.buttons(1).cmds(:)', W.exec(c, "test"); end
@@ -287,9 +290,9 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyTrue(contains(R.Action(R.Room == 2 & R.Button == "Next"), ["建物の中を歩いて地点 3 へ", "歩いて"]), "隣の部屋へは歩く (飛ばない)");
             tc.verifyTrue(contains(R.Action(R.Room == 5 & R.Button == "Next"), "建物の中を歩いて地点 6 へ"), "広間の右の板へ歩く");
             tc.verifyEqual([to(3, "4"), to(3, "5")], [5 4], "選択肢ごとの行き先 (@branch c1= c2=)");
-            tc.verifyEqual(info.routes(3).dest, [5 4]); tc.verifyFalse(info.routes(3).reveal);
+            tc.verifyEqual(info.routes(3).dest, [5 4]);
             tc.verifyTrue(contains(R.Action(R.Room == 3 & R.Button == "4"), "You chose: 4") && ~any(contains(R.Action, "Correct!")), ...
-                "選択肢ごとの行き先では、答えたその場で正解・不正解を出さない");
+                "答えたその場で正解・不正解を出さない (行き先で分かる)");
             build = readlines(fullfile(info.worldDir, "behavior_packs", "crs_bp", "functions", "crs", "build.mcfunction"));
             a = G.nodes(1).art; b1 = G.nodes(1).board; tc.verifyEqual(a.topLeft, [b1(1) + floor(info.cols / 2) - 4, b1(5) + 5, b1(3)], "外の地点の絵は板の上");
             tc.verifyEqual(nnz(startsWith(build, "setblock") & contains(build, "crs:a1_")), 36, "飾りの絵は 9×4 ブロック");

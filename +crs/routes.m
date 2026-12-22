@@ -7,7 +7,6 @@ function R = routes(T, n)
 %   R(k).quiz    : クイズ (struct: id・q・choices (string)・answer) か []
 %   R(k).correct : 正解のときの行き先、R(k).wrong : 間違えたときの行き先 (クイズのときだけ)
 %   R(k).dest    : 選択肢ごとの行き先 (1×選択肢の数。既定は正解 = correct、ほか = wrong)。@branch c1=… c2=… で選択肢ごとに書ける
-%   R(k).reveal  : 答えたその場で正解・不正解を出すか (既定 true)。@branch に c1=… があれば false (行き先で分かる)
 %   R(k).says    : キャラクターがセリフの後に言う一言 (string の列)
 %   R(k).msgs    : 台本の注意 (string の列)
 %   R(k).at      : 地図の地点 (struct: place・lat・lon・name・room・side。無ければ [])。room があれば、地点は建物の入口で、
@@ -17,9 +16,10 @@ function R = routes(T, n)
 %   規則: @goto (when なし) があればそこ、無ければ次のスライド (最後のスライドの次は終わり)。
 %   クイズの正解は @branch correct= か「次へ」の行き先、間違いは @branch wrong= → @goto when=<id>.wrong → stay (もう一度)。
 %   @branch on=<id> c1=slide:N c2=slide:M … は選択肢ごとの行き先 (書かない選択肢は正解・間違いの行き先)。
-%   選択肢ごとに書くと、答えたときに正解・不正解を出さず、選んだ答えと行き先だけを出す (行き先のセリフで分かる)。
+%   答えたときは正解・不正解を出さず、選んだ答えと行き先だけを出す (行き先のセリフで分かる。先生の決定 2026-12-22)。
+%   ただし行き先がその場 (stay) なら「ざんねん」、終わり (end) なら「正解」を出す (exportWorld)。
 
-R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, dest=zeros(1, 0), reveal=true, art="", says=strings(0, 1), msgs=strings(0, 1), at=[], hint=""), n, 1);
+R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, dest=zeros(1, 0), art="", says=strings(0, 1), msgs=strings(0, 1), at=[], hint=""), n, 1);
 for k = 1:n
     rows = T(T.slide == k, :);
     nx = k + 1; if nx > n, nx = 0; end
@@ -73,7 +73,7 @@ for k = 1:n
         if isfield(ba, "on") && string(ba.on) ~= id, continue; end
         for c = 1:numel(ch)
             f = sprintf("c%d", c);
-            if isfield(ba, f), R(k).dest(c) = target(ba.(f), k, nx, n); R(k).reveal = false; end
+            if isfield(ba, f), R(k).dest(c) = target(ba.(f), k, nx, n); end
         end
     end
     R(k).correct = R(k).dest(right);
