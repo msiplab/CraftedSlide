@@ -19,9 +19,12 @@ cfg.artDir      = "";             % 飾りの絵 (@art) のフォルダ。"" な
 cfg.language    = "ja";           % ワールドの中の言葉 (ボタン・title・ヒント): "ja" (日本語) / "en" (英語)
 cfg.ffmpeg      = "ffmpeg";       % 声を .ogg にする ffmpeg
 cfg.layout      = "rooms";        % "rooms" (部屋をボタンで移る) か "map" (本物の地図の上を歩く)
+cfg.mapSource   = "geo";          % 地図の作り方: "geo" (地理データ: OpenStreetMap・国土地理院) / "generated" (生成: 架空のキャンパス) / "file" (手で決める: mapFile の絵)
 cfg.mapCenter   = [37.8678 138.9393];   % 地図の真ん中の緯度・経度 (既定: 新潟大学 五十嵐キャンパス)
 cfg.mapSize     = 200;            % 地図の大きさ (ブロック)。数 1 つなら正方形、[東西 南北] で長方形
 cfg.mapScale    = 2;              % 1 ブロックの m
-cfg.mapCache    = crs.geo.cacheDir();   % 地図のデータを取っておく所
+cfg.mapCache    = crs.geo.cacheDir();   % 地図のデータを取っておく所 (地理データのとき)
+cfg.mapSeed     = 1;              % 生成の地図の種 (同じなら同じ地図)
+cfg.mapFile     = "";             % 手で決める地図の絵 (PNG。1 画素 = 1 ブロック、色は crs.geo.mapPalette)。隣に同じ名前の .csv (name,x,z,kind,floors) があれば読む
 cfg.html        = true;           % 書き出すとき (crs.make・アプリ)、ブラウザ版 (.html、crs.exportHtml) も書く
 end

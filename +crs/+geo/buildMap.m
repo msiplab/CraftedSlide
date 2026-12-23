@@ -1,9 +1,9 @@
 function G = buildMap(M, R, cols, rows)
-% BUILDMAP  地図 (crs.geo.makeMap) とスライドの行き先 (crs.routes) から、地図のワールドを作る命令を組み立てる
+% BUILDMAP  地図 (crs.geo.loadMap: 地理データ・生成・手で決める) とスライドの行き先 (crs.routes) から、地図のワールドを作る命令を組み立てる
 %
 %   G = crs.geo.buildMap(M, R, cols, rows)    % cols・rows: スライドの板のブロックの数
 %
-%   スライド k ごとに地点 (広場) を置く: @at place= (地図の名前) か lat=・lon=、無ければ自動で散らす。
+%   スライド k ごとに地点 (広場) を置く: @at place= (地図の名前) か lat=・lon= (地理データの地図) か x=・z= (ブロックの座標)、無ければ自動で散らす。
 %   広場は 13×13 ブロックの平らな床。北の端にスライドの板 (南を向く)、NPC、まわりに柵 (門)。
 %   柵は、その地点へ行くボタン (正解・間違い・次へ) を押すと消える (crs/open_k)。最初の地点には柵が無い。
 %   広場のまわりの地面は、歩いて出入りできるよう 1 ブロックずつの坂にする。
@@ -52,7 +52,11 @@ for k = 1:n
         if strlength(getf(a, "room", "")) > 0 && ismember("bid", string(M.places.Properties.VariableNames)) && M.places.bid(hit) > 0
             bmask = M.bid == M.places.bid(hit);
         end
+    elseif ~isempty(a) && ~isnan(getf(a, "x", NaN))
+        want = [getf(a, "x", NaN), getf(a, "z", NaN)] + 1; name = sprintf("地点 %d", k);   % ブロックの座標 (0 から) → 格子の番号
+        if isnan(want(2)), error("crs:map", "スライド %d: @at の x= と z= は組で書きます", k); end
     elseif ~isempty(a) && ~isnan(a.lat)
+        if ~isfield(M, "proj") || isempty(M.proj), error("crs:map", "スライド %d: @at の lat・lon は地理データの地図だけで使えます (place= か x=・z= に)", k); end
         [e, nn] = projfwd(M.proj, a.lat, a.lon); [e0, n0] = projfwd(M.proj, M.center(1), M.center(2));
         want = [(e - e0) / M.scale + (nx + 1) / 2, -(nn - n0) / M.scale + (nz + 1) / 2]; name = sprintf("地点 %d", k);
     else
@@ -251,7 +255,7 @@ end
 
 function tf = isInner(a)
 % @at に room= だけ (場所の指定が無い) = 前の建物の続きの部屋
-tf = isstruct(a) && strlength(getf(a, "room", "")) > 0 && strlength(getf(a, "place", "")) == 0 && isnan(getf(a, "lat", NaN));
+tf = isstruct(a) && strlength(getf(a, "room", "")) > 0 && strlength(getf(a, "place", "")) == 0 && isnan(getf(a, "lat", NaN)) && isnan(getf(a, "x", NaN));
 end
 
 function v = getf(s, name, def)

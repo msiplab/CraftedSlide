@@ -40,6 +40,10 @@ tools/makeManualCover  … マニュアルの表紙の絵 (マニュアル用の
 +crs/linkDemo          … 連携の見本: チャットの !image・!filter・!noise で画像を処理して壁にコンクリートで描く
 tests/MockGame         … テスト用のゲームの役 (tcpclient の WebSocket クライアント)
 +crs/+geo/makeMap       … 本物の地図 (Mapping Toolbox): OSM の建物・道・水 + 国土地理院 DEM → 地面の高さ・地表の種類・建物の高さ・名前の付いた場所
++crs/+geo/loadMap       … 地図の作り方 cfg.mapSource で分ける入口: "geo" → makeMap、"generated" → genMap (cfg.mapSeed)、"file" → readMap (cfg.mapFile)。どれも同じ形の M (proj は geo だけ。ほかは空なので @at lat/lon はエラー、@at x= z= はどれでも)
++crs/+geo/genMap        … 架空のキャンパス (碁盤の目の道・区画に建物 1〜2・池・中央広場・正門・図書館・N号館、ゆるい丘)。ツールボックスもネットも要らない
++crs/+geo/readMap       … 手で塗った PNG (1 画素 = 1 ブロック、色は mapPalette の 6 色の近いもの、建物はつながった所ごと) + 同名 CSV (name,x,z,kind,floors)。地面は平ら
++crs/+geo/writeMapImage … M を PNG + CSV に書く (readMap の下書き。アプリの［地図を絵に書き出す…］)
 +crs/+geo/buildMap      … 地図の上に地点 (広場・板・NPC・柵) を置き、地形の fill を作る (ticking area はチャンクにそろえた z の帯)
 +crs/+geo/cacheDir      … 地図のデータの置き場所 (Windows は %LOCALAPPDATA%\craftedslide\geo、他は ~/.cache/craftedslide/geo)
 resources/template/level.dat … 公式サーバー 1.26.30.5 が作った level.dat (名前・出現地点・ゲームモードなどを書き換えて使う)

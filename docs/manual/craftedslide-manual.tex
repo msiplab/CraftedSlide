@@ -63,7 +63,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \item[飾りの絵] MSIP Lab のアイキャッチの絵（40 枚）を、地点の板の上・建物の門の上・部屋の壁に飾れます（\code{@art home}）。
   \item[部屋は自動で建つ] ワールドを初めて開いたときに、部屋・スライド・NPC が自動で作られます。
   \item[受講者は壊せない] 受講者はアドベンチャーモード（ブロックを壊せない）で、平らな世界・敵なし・昼のままで遊びます。
-  \item[本物の地図を歩く] 部屋の代わりに、本物の場所（既定は新潟大学 五十嵐キャンパス）の地図の上に地点を置き、ヒントを頼りに歩いて回るワールドも作れます（\ref{sec:map} 章）。
+  \item[地図を歩く] 部屋の代わりに、地図（本物の場所・生成した架空のキャンパス・手で塗った絵から選ぶ。既定は新潟大学 五十嵐キャンパス）の上に地点を置き、ヒントを頼りに歩いて回るワールドも作れます（\ref{sec:map} 章）。
   \item[建物の中の部屋] 地図の地点を建物の入口にして、入口の人と話すと建物の中（たとえば MSIPLab）に入れます。建物の中では、解説のスライドを広間の壁に並べて歩いて見て回り、隣のクイズの部屋へ歩いて進めます。正門から研究室までを 1 つのワールドで歩けます（\ref{sec:map} 章）。
   \item[日本語と英語] ボタン・ヒントなどワールドの中の言葉を、日本語か英語にできます（\code{cfg.language}）。PDF をいくつかつないだり、ページを選んだり、同じページを何度も使ったりもできます（\code{cfg.pdfFile}・\code{cfg.pages}）。
   \item[アプリの窓] PDF と台本を選んで［▶ ワールドを書き出す］を押すだけで、ワールドとブラウザ版ができます。設定はすべて窓のタブにあり、MATLAB を持たない人のための単独アプリにもできます（\ref{sec:app} 章）。
@@ -100,7 +100,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   Poppler（\code{pdftoppm}・\code{pdfinfo}）か Adobe Photoshop & PDF を画像にする & どちらか必須 \\
   ffmpeg & 声を \code{.ogg} にする & 声を入れるとき \\
   音声合成（Windows の標準の声、または pyopenjtalk など SlideCore が扱うもの） & セリフの声 & 声を入れるとき \\
-  Mapping Toolbox とインターネット & 地図のワールド（\ref{sec:map} 章） & 地図のとき \\
+  Mapping Toolbox とインターネット & 地図のワールドの「地理データ」の作り方（\ref{sec:map-source} 節） & 地理データの地図のとき（生成・手で決めるときは要らない） \\
   Instrument Control Toolbox（\code{tcpserver}） & MATLAB との連携（\ref{sec:link} 章） & 連携のとき \\
   \bottomrule
 \end{tabularx}
@@ -468,10 +468,10 @@ NPC に話しかける（右クリック、タッチ画面ではタップ）と�
 選択肢のボタンを押すと、画面に大きく「正解！」か「ざんねん」と出て、行き先の部屋に移ります。行き先が終わりのときは「クリア！」と出て、レベルアップの音が鳴ります。
 
 %=============================================================
-\section{地図のワールド（本物の場所を歩く）}\label{sec:map}
+\section{地図のワールド（場所を歩く）}\label{sec:map}
 %=============================================================
 
-\code{cfg.layout = "map"} にすると、部屋をボタンで移る代わりに、\textbf{本物の場所の地図}の上を歩いて地点を回るワールドになります。地図は MATLAB の Mapping Toolbox で、OpenStreetMap（道・建物・水・名前）と国土地理院の標高タイルから作ります。既定の場所は新潟大学 五十嵐キャンパスです。
+\code{cfg.layout = "map"} にすると、部屋をボタンで移る代わりに、\textbf{地図}の上を歩いて地点を回るワールドになります。地図の作り方は 3 つから選べます（\ref{sec:map-source} 節）。既定は\textbf{地理データ}で、MATLAB の Mapping Toolbox で OpenStreetMap（道・建物・水・名前）と国土地理院の標高タイルから本物の場所の地図を作ります。既定の場所は新潟大学 五十嵐キャンパスです。
 
 \begin{Verbatim}
 cfg = crs.defaultConfig();
@@ -491,6 +491,54 @@ mcworld = crs.exportWorld(cfg, "talk_out");
 \end{itemize}
 正門から A棟までは東西に約 780 m 離れているので、地図は東西に長い長方形（480×160 ブロック）にしています。
 
+\subsection{地図の作り方を選ぶ}\label{sec:map-source}
+
+アプリの \ui{設定} → \ui{地図} の \ui{地図の作り方}（\code{cfg.mapSource}）で選びます。どの作り方でも、できた地図の形は同じで、台本の書き方（\code{@at place=} など）もワールドの作りも変わりません。
+
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}X>{\raggedright\arraybackslash}p{0.22\linewidth}@{}}
+  \toprule
+  作り方 & 地図 & 要るもの \\
+  \midrule
+  地理データ（\code{"geo"}、既定） & \ui{地図の真ん中}（緯度・経度）のまわりの本物の場所。道・建物・水・名前は OpenStreetMap、地面の高さは国土地理院の標高タイル & Mapping Toolbox、初めてのときインターネット \\
+  生成（\code{"generated"}） & 架空のキャンパス。碁盤の目の道で区切った区画に建物・池・広場を置き、地面はゆるい丘。\ui{生成の種}（\code{cfg.mapSeed}）が同じなら毎回同じ地図、変えると別の地図 & 無し \\
+  手で決める（\code{"file"}） & 自分で塗った絵（PNG）の地図。\ui{地図の絵}（\code{cfg.mapFile}）で選ぶ。隣に同じ名前の表（CSV）を置くと、建物などの名前と階の数も決められる & 無し \\
+  \bottomrule
+\end{tabularx}
+
+\begin{center}
+  \includegraphics[width=\linewidth]{map-geo.png}\\[1mm]
+  {\small 地理データの地図（五十嵐キャンパス、480×160 ブロック）}\\[3mm]
+  \includegraphics[width=\linewidth]{map-gen.png}\\[1mm]
+  {\small 生成の地図（種 1、480×160 ブロック）。どちらも上から見た地面の種類（\ui{地図を絵に書き出す…} で書き出した絵）}
+\end{center}
+
+\paragraph{生成の地図の名前} \code{@at place=} に書ける名前は、\code{正門}（南の端の門）・\code{中央広場}・\code{図書館}（広場にいちばん近い建物）・\code{池}・\code{1号館}・\code{2号館}…（ほかの建物。北から南、西から東の順）です。どこに何があるかは、\ui{地図を絵に書き出す…} で書き出した絵と表（CSV）で確かめられます。
+
+\paragraph{手で決める地図の絵} 1 画素が 1 ブロックです。右が東、下が南で、絵の横の画素の数が東西のブロックの数、縦が南北の数になります（\ui{地図の大きさ} は使いません）。色で地面の種類を決めます。塗る色は次の 6 色で、少し違う色でも、いちばん近い色の種類になります。
+\begin{center}
+  \includegraphics[width=0.6\linewidth]{map-palette.png}\\[1mm]
+  {\small 左から 草 (96,160,64)・車道 (64,64,64)・歩道 (176,176,176)・建物 (190,80,60)・水 (50,110,220)・駐車場と広場 (230,200,110)}
+\end{center}
+建物の色で上下左右につながった所が 1 つの建物になります。地面は平らです。名前の表（絵が \code{campus.png} なら \code{campus.csv}）の列は次のとおりです（1 行目は列の名前）。
+\begin{Verbatim}
+name,x,z,kind,floors
+正門,220,157,gate,
+図書館,276,80,building,4
+中央広場,240,80,area,
+\end{Verbatim}
+\code{x}・\code{z} はブロックの座標（絵の左上の画素が 0,0。Minecraft の座標と同じ）です。建物の中の点にすると、その建物の名前になり、\code{floors}（階の数、既定 2、1 階 = 3.5 m）で高さが決まります。名前の無い建物は「建物 1」「建物 2」…になります。
+
+\paragraph{下書きから始める} \ui{地図を絵に書き出す…} のボタンで、今の作り方の地図（地理データや生成）を絵と表に書き出せます。書き出すと作り方は「手で決める」に変わるので、絵をペイントなどで塗り直し、表の名前を書き換えて使います（書き出した絵には地面の高さは入らないので、読み直すと平らになります）。
+
+\paragraph{MATLAB から}
+\begin{Verbatim}
+cfg.layout = "map";
+cfg.mapSource = "generated"; cfg.mapSeed = 7; cfg.mapSize = [300 200];
+% cfg.mapSource = "file"; cfg.mapFile = "campus.png";
+M = crs.geo.loadMap(cfg);                  % 地図だけ作る (どの作り方でも同じ形)
+crs.geo.writeMapImage(M, "campus.png");    % 絵と表に書き出す
+\end{Verbatim}
+
 \begin{center}
   \includegraphics[width=\linewidth]{map-plan.png}\\[1mm]
   {\small 地図の見本を上から見た図（プレビュー）。青い点が地点の NPC、矢印と［　］がボタンの行き先}
@@ -505,7 +553,8 @@ mcworld = crs.exportWorld(cfg, "talk_out");
   書き方 & 意味 \\
   \midrule
   \code{@at place="学生会館"} & 地図の名前（OpenStreetMap の建物などの名前）の近くに地点を置く。名前の一部でもよい \\
-  \code{@at lat=37.868 lon=138.939} & 緯度・経度で地点を置く \\
+  \code{@at lat=37.868 lon=138.939} & 緯度・経度で地点を置く（地理データの地図だけ） \\
+  \code{@at x=120 z=40} & ブロックの座標で地点を置く（どの作り方の地図でも。座標は Minecraft と同じで、地図の北西の角が 0,0。建物と重なるときは近くの空いた所） \\
   \code{@at ... name="正門"} & 地点の名前（ヒントやボタンに出る名前）を地図の名前の代わりに \\
   \code{@at place="工学部　A棟" room="MSIPLab" side=east} & 建物の入口（side の向き、既定 east）に地点を置き、入口の人と話すと建物の中の部屋 MSIPLab に入る（下） \\
   \code{@at room="解説の広間"}（場所を書かない） & 前の建物の\textbf{続き}（下）。同じ room= のスライドは同じ部屋（広間）に並び、違う room= は隣の部屋。建物の中は歩いて移る \\
@@ -558,7 +607,7 @@ mcworld = crs.exportWorld(cfg, "talk_out");
 地点に着く前に柵を開けておかないと入れないので、順番どおりに回ることになります。受講者はブロックを壊せず（アドベンチャー）、落ちても痛くありません（落下のダメージなし）。地図の端には見えない壁があります。
 
 \begin{warn}{地図の出典}
-  地図のデータは OpenStreetMap（© OpenStreetMap contributors、ODbL）と国土地理院の標高タイルです。ワールドの中では、最初の地点の NPC の話の \ui{地図の出典} のボタン（別の画面。最初の話に入れると長くて枠の下で切れたため）と、建ったときのチャットに出典を出します。配るときの資料にも出典を書いてください。地図のデータは初めて書き出すときにネットから取り、\code{cfg.mapCache} のフォルダに取っておきます。
+  地理データの地図のデータは OpenStreetMap（© OpenStreetMap contributors、ODbL）と国土地理院の標高タイルです（生成と手で決める地図は、出典の代わりに作り方を出します）。ワールドの中では、最初の地点の NPC の話の \ui{地図の出典} のボタン（別の画面。最初の話に入れると長くて枠の下で切れたため）と、建ったときのチャットに出典を出します。配るときの資料にも出典を書いてください。地図のデータは初めて書き出すときにネットから取り、\code{cfg.mapCache} のフォルダに取っておきます。
 \end{warn}
 
 \subsection{第 3 回の試作とクイズ集（管理から外した）}\label{sec:atip}
@@ -804,8 +853,11 @@ MSIP Quest の \code{makeMsipQuest} と地図の見本の \code{makeMapDemo} は
   \code{npcName} & \code{"ミッピー"} & 話すキャラクターの名前（\code{language="en"} で既定のままなら Mippy） \\
   \code{ffmpeg} & \code{"ffmpeg"} & 声を \code{.ogg} にする ffmpeg のパス \\
   \code{layout} & \code{"rooms"} & \code{"rooms"}（部屋をボタンで移る）か \code{"map"}（地図の上を歩く。\ref{sec:map} 章） \\
-  \code{mapCenter} & 五十嵐キャンパス & 地図の真ん中の緯度・経度 \code{[lat lon]} \\
-  \code{mapSize} & 200 & 地図の大きさ（ブロック）。数 1 つなら正方形、\code{[東西 南北]} で長方形 \\
+  \code{mapSource} & \code{"geo"} & 地図の作り方: \code{"geo"}（地理データ）・\code{"generated"}（生成）・\code{"file"}（手で決める）（\ref{sec:map-source} 節） \\
+  \code{mapFile} & \code{""} & 手で決める地図の絵（PNG）。隣に同じ名前の表（CSV）があれば名前と階の数も \\
+  \code{mapSeed} & 1 & 生成の地図の種 \\
+  \code{mapCenter} & 五十嵐キャンパス & 地理データの地図の真ん中の緯度・経度 \code{[lat lon]} \\
+  \code{mapSize} & 200 & 地図の大きさ（ブロック）。数 1 つなら正方形、\code{[東西 南北]} で長方形（手で決める地図は絵の大きさ） \\
   \code{mapScale} & 2 & 1 ブロックの m（高さも同じ割合） \\
   \code{mapCache} & （下の注） & 地図のデータを取っておくフォルダ。Linux・Mac は \code{~/.cache/craftedslide/geo}、Windows は \code{\%LOCALAPPDATA\%\textbackslash craftedslide\textbackslash geo} \\
   \multicolumn{3}{@{}l}{\textbf{SlideCore の共通の項目（よく使うもの）}} \\
@@ -874,6 +926,7 @@ MSIP Quest の \code{makeMsipQuest} と地図の見本の \code{makeMapDemo} は
   \code{mapInnerRooms} & 建物の続き（隣の部屋は同じ高さで東へ並び入口でつながる、同じ部屋の板は横に並ぶ、柵・入口・ヒントの場面が無い、建物の中は歩いて移り、外へ出て歩く）・解説はガイドで問題はミッピー・選択肢ごとの行き先（その場で正解を出さない）・飾りの絵（板の上・南の壁、9×4 ブロック）・英語のボタンとヒント・\code{cfg.pages} \\
   \code{mapThemeTrophyQr} & 部屋の雰囲気（\code{@theme}。無い建物は石、知らない名前は注意）・金の博士の帽子（\code{@trophy}。板の上に浮かぶ、胴にロゴ 5×3、板と間違えない）・QR コード（\code{@qr}。壁に 4×4・白黒・帽子の地点はボタンだけ・ボタンは統合版でチャットに url）・長い選択肢の注意 \\
   \code{mapBeamPlateCorrect} & 行き先の光の柱（床の下のビーコン、答えると光り、着くと消える）・場所の名前の板（入口の門の上・外の板の上、青の地）・入口の人の正解の知らせ（\code{@correct}）・入口の外へ出るとき行き先を向く \\
+  \code{mapSources} & 地図の作り方: 生成の地図（同じ種なら同じ、ネットなし）で書き出せてプレビューが通ること、\code{@at x= z=}、書き出した絵と表を手で決める地図として読み直すと同じ地面・建物・名前・高さになること、生成の地図で \code{lat=} はエラー \\
   \code{mapWorldBlocked} & 行き先を建物で囲むと、プレビューが「歩いて行けません」のエラーにすること \\
   \code{mapWorldOnServer} & 地図のワールドを公式サーバーで開き、関数が全部読み込まれ、地形・板・NPC・入口の NPC・建物の中の部屋・柵ができ、柵が開くこと \\
   \bottomrule

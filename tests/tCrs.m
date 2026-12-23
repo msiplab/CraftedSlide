@@ -534,6 +534,42 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyEmpty(L.Pending, "返事を待つ命令が残らない");
         end
 
+        function mapSources(tc)
+            % 地図の作り方: 生成 (cfg.mapSource="generated"。ネット・Mapping Toolbox なし) で書き出せる。
+            % 書き出した絵と表 (crs.geo.writeMapImage) を手で決める地図 (mapSource="file") として読み直すと同じ地面と名前。
+            % @at x=・z= はブロックの座標、lat・lon は地理データの地図だけ
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            M = crs.geo.genMap(Size=[240 120], Seed=3);
+            tc.verifyEqual(crs.geo.genMap(Size=[240 120], Seed=3), M, "同じ種なら同じ地図");
+            tc.verifyNotEqual(crs.geo.genMap(Size=[240 120], Seed=4).surf, M.surf, "種を変えると別の地図");
+            tc.verifyTrue(all(ismember(["正門", "図書館", "中央広場", "1号館"], M.places.name)));
+            makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(false));      % 5 ページの PDF を作るため
+            md = fullfile(tc.Dir, "gen.md");
+            writelines(["# slide 1", "はじめ", "@at place=""正門""", "", "# slide 2", "図書館", "@at place=""図書館"" room=""L""", "", ...
+                "# slide 3", "座標", "@at x=60 z=30", "", "# slide 4", "おわり", "@at place=""中央広場"""], md, Encoding="UTF-8");
+            cfg = crs.defaultConfig();
+            cfg.pdfFile = fullfile(tc.Dir, "mapdemo.pdf"); cfg.scriptFile = md; cfg.title = "gen"; cfg.speech = false;
+            cfg.layout = "map"; cfg.mapSource = "generated"; cfg.mapSize = [240 120]; cfg.mapSeed = 3; cfg.pages = 1:4;
+            [mcworld, info] = crs.exportWorld(cfg, fullfile(tc.Dir, "gen_out"));
+            tc.verifyLessThanOrEqual(norm(info.map.nodes(3).c - [61 31]), 8, "@at x=60 z=30 → 格子の (61, 31) の近く (建物を避けてずれる)");
+            P = crs.preview(mcworld);
+            tc.verifyTrue(P.ok, strjoin(P.issues.Message(P.issues.Level == "エラー"), newline));
+            [png, csv] = crs.geo.writeMapImage(M, fullfile(tc.Dir, "drawn", "campus.png"));
+            tc.verifyTrue(isfile(png) && isfile(csv));
+            c2 = cfg; c2.mapSource = "file"; c2.mapFile = png;
+            M2 = crs.geo.loadMap(c2);
+            tc.verifyEqual(M2.surf, M.surf, "絵の色から地面の種類");
+            tc.verifyEqual(max(M2.bid(:)), max(M.bid(:)), "建物の数");
+            tc.verifyEqual(sort(M2.places.name), sort(M.places.name), "表から名前");
+            lib = M.places.bid(M.places.name == "図書館"); lib2 = M2.places.bid(M2.places.name == "図書館");
+            tc.verifyEqual(M2.bTop(lib2) - M2.baseY, M.bTop(lib) - min(M.ground(M.bid == lib)), "表の階の数から建物の高さ");
+            [~, i2] = crs.exportWorld(c2, fullfile(tc.Dir, "file_out"));
+            tc.verifyEqual(i2.n, 4);
+            writelines(["# slide 1", "x", "@at lat=37.86 lon=138.94"], md, Encoding="UTF-8");
+            c3 = cfg; c3.pages = 1;
+            tc.verifyError(@() crs.exportWorld(c3, fullfile(tc.Dir, "ll_out")), "crs:map", "生成の地図で lat・lon");
+        end
+
         function mapWorldBlocked(tc)
             % 地図のワールド: 行き先が建物で囲まれて歩いて行けないと、プレビューがエラーにする
             tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");

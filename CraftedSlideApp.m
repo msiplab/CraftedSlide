@@ -44,7 +44,7 @@ classdef CraftedSlideApp < handle
             "dictFile",    "out",    "読みの辞書 (.csv)",         "file",  {"*.csv", "辞書 (*.csv)"},  "列は from,to,lang。声の読みだけを直す (無くてよい)"
             "html",        "out",    "ブラウザ版 (HTML) も書く",  "check", {},  "Minecraft なしで遊べる 1 つの HTML。.mcworld の隣に書く"
             "language",    "world",  "ワールドの中の言葉",        "drop",  {["日本語", "English"], ["ja", "en"]},  "ボタン・title・ヒントの言葉"
-            "layout",      "world",  "ワールドの形",              "drop",  {["部屋 (ボタンで移る)", "地図 (本物の場所を歩く)"], ["rooms", "map"]},  "地図は［地図］のタブの設定と、Mapping Toolbox・インターネットが要る"
+            "layout",      "world",  "ワールドの形",              "drop",  {["部屋 (ボタンで移る)", "地図 (場所を歩く)"], ["rooms", "map"]},  "地図の作り方は［地図］のタブで選ぶ (地理データ・生成・手で決める)"
             "pages",       "world",  "使う PDF のページ",         "vec",   {},  "空なら全部。例: 1 3 5 5 (台本のスライド k に、k 番目のページ。同じページを何度でも)"
             "slideCols",   "world",  "スライドの横のブロック数",  "int",   {[2 64]},  "縦は PDF の縦横比から"
             "tilePixels",  "world",  "ブロック 1 つの絵の画素",   "drop",  {["64", "128", "256"], [64 128 256]},  "大きいほどスライドの字がきれい。ワールドも大きくなる"
@@ -54,10 +54,13 @@ classdef CraftedSlideApp < handle
             "roomGap",     "world",  "部屋の間隔 (ブロック)",     "int",   {[4 200]},  "部屋の形のとき"
             "roomsPerRow", "world",  "1 列に並べる部屋の数",      "int",   {[1 50]},  "部屋の形のとき"
             "baseY",       "world",  "部屋の床の高さ",            "int",   {[-50 300]},  "部屋の形のとき"
-            "mapCenter",   "map",    "地図の真ん中 (緯度・経度)", "pair",  {"緯度", "経度"},  "既定は新潟大学 五十嵐キャンパス"
-            "mapSize",     "map",    "地図の大きさ (東西・南北)", "pair",  {"東西", "南北"},  "ブロックの数"
+            "mapSource",   "map",    "地図の作り方",              "drop",  {["地理データ (OpenStreetMap・国土地理院)", "生成 (架空のキャンパス)", "手で決める (塗った絵)"], ["geo", "generated", "file"]},  "地理データは Mapping Toolbox とインターネットが要る。生成と手で決めるは要らない"
+            "mapFile",     "map",    "地図の絵 (PNG)",            "file",  {"*.png", "地図の絵 (*.png)"},  "手で決めるとき。1 画素 = 1 ブロック、色で地面の種類。隣に同じ名前の .csv (name,x,z,kind,floors) があれば名前と階の数"
+            "mapSeed",     "map",    "生成の種",                  "int",   {[0 999999]},  "生成のとき。同じ種なら同じ地図、変えると別の地図"
+            "mapCenter",   "map",    "地図の真ん中 (緯度・経度)", "pair",  {"緯度", "経度"},  "地理データのとき。既定は新潟大学 五十嵐キャンパス"
+            "mapSize",     "map",    "地図の大きさ (東西・南北)", "pair",  {"東西", "南北"},  "ブロックの数 (地理データと生成のとき。手で決めるときは絵の大きさ)"
             "mapScale",    "map",    "1 ブロックの長さ (m)",      "num",   {[0.25 20]},  "2 なら 480 ブロックで 960 m"
-            "mapCache",    "map",    "地図のデータを取っておく所", "dir",  {},  "OpenStreetMap と国土地理院の標高を、2 回目からはここから読む"
+            "mapCache",    "map",    "地図のデータを取っておく所", "dir",  {},  "地理データのとき。OpenStreetMap と国土地理院の標高を、2 回目からはここから読む"
             "speech",      "voice",  "セリフの声を作る",          "check", {},  "音声合成が使えるとき。切ると字幕だけ"
             "ttsEngine",   "voice",  "音声合成",                  "drop",  {["Windows の標準の声", "Windows の新しい声 (WinRT)", "Open JTalk (日本語)", "Kokoro (英語)", "外部コマンド"], ["windows", "winrt", "pyopenjtalk", "kokoro", "command"]},  "日本語は Open JTalk か Windows の声、英語は Kokoro がよい"
             "voice",       "voice",  "Windows の声の名前",        "text",  {},  "Windows の声のとき。空なら既定の声"
@@ -286,17 +289,41 @@ classdef CraftedSlideApp < handle
             for t = 1:size(app.Tabs, 2)
                 st = uitab(sub, Title=crs.tr(app.Tabs(2, t)));
                 rows = find(string(app.Spec(:, 2)) == app.Tabs(1, t));
-                gg = uigridlayout(st, [numel(rows) + 1, 3], ColumnWidth={220, "1x", 280}, RowHeight=[repmat({"fit"}, 1, numel(rows)), {"1x"}], ...
+                extra = 1 + (app.Tabs(1, t) == "map");      % 地図のタブは［地図を絵に書き出す…］の行も
+                gg = uigridlayout(st, [numel(rows) + extra, 3], ColumnWidth={220, "1x", 280}, RowHeight=[repmat({"fit"}, 1, numel(rows) + extra - 1), {"1x"}], ...
                     Scrollable="on", RowSpacing=8, Padding=[12 10 12 10]);
                 for r = 1:numel(rows), app.addRow(gg, r, rows(r)); end
                 if app.Tabs(1, t) == "map"
+                    bt = uibutton(gg, Text=crs.tr("地図を絵に書き出す…"), ButtonPushedFcn=@(~, ~) app.onExportMapImage());
+                    bt.Layout.Row = numel(rows) + 1; bt.Layout.Column = 1;
+                    hp = uilabel(gg, WordWrap="on", Tag="muted", FontSize=11, Text=crs.tr("今の作り方の地図を PNG と CSV に書き出し、手で決める地図の下書きにする (書き出した後、作り方を「手で決める」に切り替える)"));
+                    hp.Layout.Row = numel(rows) + 1; hp.Layout.Column = [2 3];
                     note = uilabel(gg, WordWrap="on", Tag="muted", FontSize=11, VerticalAlignment="top", Text=crs.tr("地図のデータ: © OpenStreetMap contributors (ODbL)・国土地理院の標高タイル。配るときは出典を示してください (ワールドの中にも出ます)。"));
-                    note.Layout.Row = numel(rows) + 1; note.Layout.Column = [1 3];
+                    note.Layout.Row = numel(rows) + 2; note.Layout.Column = [1 3];
                 elseif app.Tabs(1, t) == "screen"
                     v = uilabel(gg, Tag="muted", FontSize=11, VerticalAlignment="top", Text="CraftedSlide " + crs.version() + " / SlideCore " + slc.version());
                     v.Layout.Row = numel(rows) + 1; v.Layout.Column = [1 3];
                 end
             end
+        end
+
+        function onExportMapImage(app)
+            % 今の作り方の地図を絵 (PNG) と名前の表 (CSV) に書き出し、作り方を「手で決める」にする
+            cfg = app.getConfig();
+            start = "map.png";
+            if strlength(app.CardVal.scriptFile) > 0, start = fullfile(fileparts(app.CardVal.scriptFile), "map.png"); end
+            [f, p] = uiputfile({'*.png', char(crs.tr("地図の絵 (*.png)"))}, char(crs.tr("地図を絵に書き出す…")), char(start));
+            figure(app.Fig); if isequal(f, 0), return; end
+            app.log(crs.tr("地図を作っています…")); drawnow;
+            try
+                M = crs.geo.loadMap(cfg);
+                [png, csv] = crs.geo.writeMapImage(M, fullfile(p, f));
+            catch err
+                app.log(crs.tr("書き出せませんでした: ") + err.message); return
+            end
+            app.Fields.mapSource.Value = "file"; app.Fields.mapFile.Value = char(png);
+            app.Fields.mapSize(1).Value = M.size(1); app.Fields.mapSize(2).Value = M.size(2);
+            app.log(crs.tr("地図を書き出しました: ") + png + " / " + csv);
         end
 
         function addRow(app, gg, r, i)

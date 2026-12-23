@@ -9,7 +9,7 @@ function R = routes(T, n)
 %   R(k).dest    : 選択肢ごとの行き先 (1×選択肢の数。既定は正解 = correct、ほか = wrong)。@branch c1=… c2=… で選択肢ごとに書ける
 %   R(k).says    : キャラクターがセリフの後に言う一言 (string の列)
 %   R(k).msgs    : 台本の注意 (string の列)
-%   R(k).at      : 地図の地点 (struct: place・lat・lon・name・room・side。無ければ [])。room があれば、地点は建物の入口で、
+%   R(k).at      : 地図の地点 (struct: place・lat・lon・x・z・name・room・side。無ければ [])。room があれば、地点は建物の入口で、
 %                  入口の NPC と話すと建物の中の部屋 (room の名前) へ入る。side は入口の向き (east・west・south・north)、R(k).hint : この地点へのヒント ("" = 無し)
 %   R(k).art     : 飾りの絵の名前 (@art home など。"" = 無し)。外の地点は板の上、建物の入口は門の上、建物の中・部屋は南の壁
 %   R(k).correctText : 正解の知らせ (@correct "正解です！…")。地図のワールドでは建物の入口の人が言う (声も)。部屋のワールドではセリフの前に付ける
@@ -40,7 +40,7 @@ for k = 1:n
                 if isfield(a, "text") && strlength(a.text) > 0, R(k).says(end+1) = a.text; end
             case "at"
                 R(k).at = struct(place=string(getf(a, "place", "")), lat=str2double(string(getf(a, "lat", "NaN"))), ...
-                    lon=str2double(string(getf(a, "lon", "NaN"))), name=string(getf(a, "name", "")), ...
+                    lon=str2double(string(getf(a, "lon", "NaN"))), x=str2double(string(getf(a, "x", "NaN"))), z=str2double(string(getf(a, "z", "NaN"))), name=string(getf(a, "name", "")), ...
                     room=string(getf(a, "room", "")), side=lower(string(getf(a, "side", "east"))));
                 if ~ismember(R(k).at.side, ["east", "west", "south", "north"])
                     R(k).msgs(end+1) = sprintf("スライド %d: @at の side は east・west・south・north のどれかです", k); R(k).at.side = "east";
