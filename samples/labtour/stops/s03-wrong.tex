@@ -1,0 +1,16 @@
+%% 3. 不正解の解説 (選択肢 1・2 の順)
+\tourwrong{3}{2 だけ}{%
+  \begin{center}\begin{tikzpicture}
+    \draw[very thick, -{Stealth}] (0,0) -- (9.5,0) node[right, font=\large] {冗長度};
+    \foreach \x/\l in {1/1, 2.5/{3/2}, 4/2, 6.2/{7/3}, 8/3} {\fill[msipgreen] (\x,0) circle (0.13); \node[below=2mm, font=\large] at (\x,0) {$\l$};}
+  \end{tikzpicture}\end{center}
+  \vspace{3mm}
+  {\Large NSOLT の冗長度は 2 に限らず、\key{任意の有理数}に設定できます}}
+
+\tourwrong{3}{整数だけ}{%
+  \begin{center}\begin{tikzpicture}
+    \draw[very thick, -{Stealth}] (0,0) -- (9.5,0) node[right, font=\large] {冗長度};
+    \foreach \x/\l in {2.5/{3/2}, 6.2/{7/3}} {\fill[msiporange] (\x,0) circle (0.15); \node[below=2mm, font=\large\bfseries, msiporange] at (\x,0) {$\l$};}
+  \end{tikzpicture}\end{center}
+  \vspace{3mm}
+  {\Large 分数でもかまいません。冗長度は\key{任意の有理数}。メモリの制約に合わせて選べます}}

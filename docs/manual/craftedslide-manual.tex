@@ -597,6 +597,16 @@ mcworld = crs.exportWorld(cfg, "talk_out");
   歩いて行くだけでは、行き先の広場の柵が開くまで先へ進めません（アドベンチャーモードでは柵を壊せない）。ただし、ワールドはコマンドを使える設定（\code{commandsEnabled}）なので、1 人で遊ぶと \code{/tp} や \code{/gamemode creative} でゴールへ直接行けます。先生の決定（2026-12-22）で、この近道はふさぎません（先生が見回るときの近道にもなります）。
 \end{note}
 
+\subsection{研究室紹介: MSIP Lab ツアー}\label{sec:labtour}
+研究室を選ぶ学部生に、MSIP Lab を紹介するワールドです（日本語版）。\code{addpath samples/labtour; makeLabTour} で \code{labtour_out/MSIP Lab ツアー.mcworld} とブラウザ版の \code{.html} を作ります（地点 56、スライドは 56 ページの PDF 1 つ）。内容は研究室のホームページ（2026-12-23 に読んだもの）から作りました。
+
+\begin{itemize}
+  \item \textbf{道順}: MSIP Quest と同じ地図で、正門から 9 つの建物を回り、最後は工学部 A棟の前（研究室への行き方と、ホームページの QR コード）。
+  \item \textbf{9 つの建物}: どんな研究室？（中央図書館）・研究室で育てる力（農学部棟）・信号変換（理学部棟）・伝統工芸（産学連携共同研究棟）・生命科学（総合研究棟（生命・環境系））・防災技術（災害・復興科学研究所）・運転支援（自然科学研究棟）・高速判別（総合研究棟（情報理工系））・ソフトウェアと教材（悠久会館）。
+  \item \textbf{1 か所（6 枚）}: 入口に「ここの見どころ」とホームページのアイキャッチの絵、解説の広間に要点 2 枚、クイズの部屋に軽い 1 問、不正解の行き先 2 つに解説。正解は次の建物の入口の人が知らせます（MSIP Quest と同じ仕組み）。
+  \item \textbf{作り}: 建物ごとに \code{stops/sNN.tex}（入口と要点 2 枚）と \code{sNN-wrong.tex}（不正解の解説 2 枚）。体裁は \code{tourslides.sty}（MSIP Quest の体裁をもとに）。\code{makeLabTourSlides} が台本 \code{labtour-ja.md} の \code{@quiz} からクイズのページを足して 56 ページの PDF に。読み方は \code{labtour_dict.csv}。先生に確かめてほしいことは \code{labtour-notes.md}。
+\end{itemize}
+
 \subsection{プレビューでの確かめ}
 
 プレビュー（\ref{sec:preview} 章）は、地図のワールドでは\textbf{歩いて行けるか}を確かめます。ボタンの命令を実際に動かして、どの柵が開くかを調べ、開いた後に今の地点から行き先の地点まで歩いて行けるかを、ブロックの上の道さがしで確かめます（1 段は跳んで登れる、頭の上 2 マスの空きが要る、柵は越えられない）。柵を開けなくても行けてしまうときは注意、歩いて行けないときはエラーになります。

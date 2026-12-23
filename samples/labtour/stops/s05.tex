@@ -1,0 +1,35 @@
+%% 5. 生命科学 (総合研究棟 (生命・環境系))。元: ホームページ「研究プロジェクト > 生命科学」
+\tourentrance{5}{生命科学}{Life Science}{総合研究棟}
+  {光で体の中を測る \key{OCT}}
+  {ぼけた立体データの\key{復元}}
+  {ls_featured.png}
+
+%-------------------------------------------------------------
+\begin{frame}{光コヒーレンストモグラフィー（OCT）}
+  \begin{center}
+  \begin{tikzpicture}
+    \foreach \k in {0,...,4} \draw[thick, fill=msipblue!\the\numexpr 10+12*\k\relax] (\k*0.35,\k*0.35) rectangle ++(3.2,-2.2);
+    \draw[-{Stealth}, very thick, msiporange] (1.5,-3.0) -- (2.8,-1.6);
+    \node[font=\large\bfseries, msiporange] at (1.2,-3.3) {光の干渉};
+    \node[font=\large, align=left, anchor=west] at (5.0,0) {断層像を\\積み重ねて\\立体（ボリューム）に};
+  \end{tikzpicture}
+  \end{center}
+  {\Large \key{数 μm} の細かさで、生きた組織の中を測る}
+  \takeaway{ねらいは、内耳（蝸牛）の\key{振動}と聴こえる仕組みの解明}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{立体データをきれいに戻す}
+  \begin{center}
+  \begin{tikzpicture}[b/.style={draw, very thick, rounded corners=3pt, minimum width=28mm, minimum height=12mm, font=\large\bfseries}]
+    \node[b, draw=black!50, fill=black!8] (a) at (0,0) {ノイズ・ぼけ};
+    \node[b, draw=questbase, fill=questpale] (b) at (4.2,0) {復元};
+    \node[b, draw=msipblue, fill=msipblue!10] (c) at (8.4,0) {きれいな立体};
+    \draw[-{Stealth}, very thick] (a) -- (b); \draw[-{Stealth}, very thick] (b) -- (c);
+    \node[font=\large, align=center] at (4.2,-1.6) {観測のモデル + スパース性 + 3 次元 NSOLT};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\large 劣化の元: 撮像素子の感度ノイズ、レンズ収差によるぼけ}
+  \takeaway{ソースコード（OctVolRstr）は GitHub で公開}
+\end{frame}

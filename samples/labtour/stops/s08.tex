@@ -1,0 +1,32 @@
+%% 8. 高速判別 (総合研究棟 (情報理工系))。元: ホームページ「研究プロジェクト > 高速判別」
+\tourentrance{8}{高速判別}{Fast Classifier}{総合研究棟}
+  {\key{混合ガウス分布}で分類}
+  {計算を\key{ハードウェア向け}に軽く}
+  {fc_featured.png}
+
+%-------------------------------------------------------------
+\begin{frame}{混合ガウス分布（GMM）}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[width=0.8\textwidth, height=42mm, axis lines=left, xtick=\empty, ytick=\empty, domain=-4:6, samples=80, xmin=-4, xmax=6, ymin=0]
+      \addplot[very thick, msipblue] {exp(-(x+1.5)^2/1.0) + 0.7*exp(-(x-3)^2/0.8)};
+      \addplot[thick, dashed, msiporange] {0.7*exp(-(x-1)^2/8)};
+    \end{axis}
+    \node[font=\large\bfseries, msipblue] at (2.2,2.9) {山が 2 つ（GMM）};
+    \node[font=\large, msiporange] at (7.4,1.2) {ガウス分布 1 つ};
+  \end{tikzpicture}
+  \end{center}
+  \takeaway{山が複数ある分布は、ガウス分布を\key{混ぜて}表す。ただし計算が重い}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{比べ方をくふうして速く}
+  \Large
+  \begin{itemize}
+    \setlength\itemsep{3mm}
+    \item 指数関数の値の比較を、\key{区間の比較}に置き換える
+    \item かけ算・切り捨て・\key{ビットシフト}だけで計算できる
+    \item 必要なだけの精度で計算して、むだを減らす
+  \end{itemize}
+  \takeaway{DSP で効果を確かめ、日本と米国の\key{特許}にもなった}
+\end{frame}

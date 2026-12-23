@@ -1,0 +1,37 @@
+%% 3. 信号変換 (理学部棟)。元: ホームページ「研究プロジェクト > 信号変換」
+\tourentrance{3}{信号変換}{Signal Transforms}{理学部棟}
+  {画像変換は\key{要素技術}}
+  {研究室が作った変換 \key{NSOLT}・\key{LSUN}}
+  {it_featured.png}
+
+%-------------------------------------------------------------
+\begin{frame}{画像変換は、いろいろな技術の土台}
+  \begin{center}
+  \begin{tikzpicture}[u/.style={draw=msipblue, very thick, rounded corners=3pt, fill=msipblue!10, minimum width=30mm, minimum height=11mm, font=\large\bfseries}]
+    \node[draw=questbase, very thick, fill=questpale, rounded corners=4pt, minimum width=36mm, minimum height=13mm, font=\Large\bfseries] (c) at (0,0) {画像変換};
+    \node[u] (a) at (-4,-2.2) {圧縮符号化};
+    \node[u] (b) at (0,-2.2) {画像復元};
+    \node[u] (d) at (4,-2.2) {特徴抽出};
+    \foreach \x in {a,b,d} \draw[-{Stealth}, very thick] (c) -- (\x);
+    \node[font=\normalsize] at (-4,-3.2) {JPEG・MPEG};
+    \node[font=\normalsize] at (0,-3.2) {ノイズ除去・超解像};
+    \node[font=\normalsize] at (4,-3.2) {画像認識};
+  \end{tikzpicture}
+  \end{center}
+  \takeaway{代表は\key{離散コサイン変換}（DCT）と\key{離散ウェーブレット変換}（DWT）}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{研究室が作ってきた変換}
+  \begin{center}
+  \begin{tikzpicture}[st/.style={draw, very thick, rounded corners=3pt, text width=31mm, align=center, minimum height=22mm, font=\large}]
+    \node[st, draw=msipblue, fill=msipblue!10] (a) at (0,0) {\textbf{NSLOT}\\非分離\\重複直交変換};
+    \node[st, draw=msipgreen, fill=msipgreen!10] (b) at (4,0) {\textbf{NSOLT}\\冗長度を\\\key{任意の有理数}に};
+    \node[st, draw=msiporange, fill=msiporange!10] (c) at (8,0) {\textbf{LSUN}\\自己教師あり\\学習ができる};
+    \draw[-{Stealth}, very thick] (a) -- (b); \draw[-{Stealth}, very thick] (b) -- (c);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\large NSOLT: 非分離冗長重複変換\qquad LSUN: 局所構造化ユニタリネットワーク}
+  \takeaway{どれも、任意の次元の信号（テンソル）を扱える}
+\end{frame}

@@ -1,0 +1,36 @@
+%% 7. 運転支援 (自然科学研究棟)。元: ホームページ「研究プロジェクト > 運転支援」
+\tourentrance{7}{運転支援}{Driving Assistance}{自然科学研究棟}
+  {車に積む\key{ミリ波レーダ}}
+  {縞の雑音と障害物を\key{分ける}}
+  {da_featured.png}
+
+%-------------------------------------------------------------
+\begin{frame}{車載ミリ波レーダで画像を}
+  \begin{center}
+  \begin{tikzpicture}
+    \fill[msipblue] (0,0) rectangle (1.8,0.8); \fill[msipblue!70] (0.3,0.8) rectangle (1.4,1.3);
+    \foreach \r in {1.2,1.9,2.6} \draw[msiporange, very thick] ([shift={(25:\r)}]1.8,0.4) arc (25:-25:\r);
+    \fill[msipgreen] (6.2,-0.2) rectangle (6.8,1.2); \node[font=\large] at (6.5,-0.6) {障害物};
+  \end{tikzpicture}
+  \end{center}
+  \Large
+  \begin{itemize}
+    \setlength\itemsep{2mm}
+    \item カメラ・赤外線より\key{遠くまで}、\key{正確に}
+    \item 雨・霧・雪の\key{悪天候に強い}
+  \end{itemize}
+  \takeaway{合成開口レーダ（SAR）で、前方の障害物を高い分解能で捉える}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{縞と反射を分ける}
+  \keyeq{M = \underbrace{L}_{\text{縞（低ランク）}} + \underbrace{S}_{\text{障害物（スパース）}}}
+  \vspace{2mm}
+  \Large
+  \begin{itemize}
+    \setlength\itemsep{2mm}
+    \item 縞は規則的 → \key{低ランク}
+    \item 障害物の反射はまばら → \key{スパース}
+  \end{itemize}
+  \takeaway{\key{ロバスト PCA} で分け、区間ごとに逐次処理する}
+\end{frame}
