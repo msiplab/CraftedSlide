@@ -1,5 +1,7 @@
 # CraftedSlide
 
+<p align="center"><img src="resources/msiplab-featured/crs_featured_logo.png" alt="CraftedSlide: スライドから、歩いて学べるワールドへ" width="720"></p>
+
 バージョン 0.3.0 (2026-12-21)（開発中）
 
 PDF のスライドと台本から、**Minecraft Education** のワールドを作る MATLAB のアプリです。
