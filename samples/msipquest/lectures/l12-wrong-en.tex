@@ -1,0 +1,39 @@
+%% Lecture 12: wrong-answer slides (choices 1 and 2, in this order). English edition of l12-wrong.tex
+\questwrong{12}{Missing pixels}{%
+  \begin{center}
+  \begin{tikzpicture}[x=5mm, y=5mm, >=Stealth]
+    \foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{15+12*\i+8*\j}\fill[black!\g] (\j,-\i) rectangle ++(1,-1);}
+    \foreach \p in {(1,0),(3,-1),(0,-2),(2,-3)} \fill[white] \p rectangle ++(1,-1);
+    \draw[thick] (0,0) rectangle (4,-4);
+    \node[font=\large\bfseries, msiporange] at (2,-5) {inpainting};
+    \begin{scope}[xshift=48mm]
+      \foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{15+12*\i+8*\j}\fill[black!\g] (\j,-\i) rectangle ++(1,-1);}
+      \draw[thick] (0,0) rectangle (4,-4);
+      \draw[->, very thick] (4.4,-2) -- (6.4,-2);
+      \foreach \i in {0,1} \foreach \j in {0,1} {\pgfmathsetmacro{\g}{24+24*\i+16*\j}\fill[black!\g] (6.8+\j,-1-\i) rectangle ++(1,-1);}
+      \draw[thick] (6.8,-1) rectangle (8.8,-3);
+      \node[font=\large\bfseries, msipblue] at (4.4,-5) {super-res.: small, coarse};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large Missing pixels are the observation of \key{inpainting}. The measurement matrix of super-resolution is \key{blur and downsampling}}}
+
+\questwrong{12}{Random projection}{%
+  \begin{center}
+  \begin{tikzpicture}[x=5mm, y=5mm, >=Stealth]
+    \foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{mod(29*\i+17*\j+5,7)*12+5}\fill[msipgreen!\g] (\j,-\i) rectangle ++(1,-1);}
+    \draw[thick] (0,0) rectangle (4,-4);
+    \node[font=\large\bfseries, msipgreen] at (2,-5) {compressed sensing};
+    \begin{scope}[xshift=48mm]
+      \foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{15+12*\i+8*\j}\fill[black!\g] (\j,-\i) rectangle ++(1,-1);}
+      \draw[thick] (0,0) rectangle (4,-4);
+      \draw[->, very thick] (4.4,-2) -- (6.4,-2);
+      \foreach \i in {0,1} \foreach \j in {0,1} {\pgfmathsetmacro{\g}{24+24*\i+16*\j}\fill[black!\g] (6.8+\j,-1-\i) rectangle ++(1,-1);}
+      \draw[thick] (6.8,-1) rectangle (8.8,-3);
+      \node[font=\large\bfseries, msipblue] at (4.4,-5) {super-res.: small, coarse};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large A random projection with downsampling is the observation of \key{compressed sensing}. Super-resolution observes an image coarsened by \key{blur and downsampling}}}

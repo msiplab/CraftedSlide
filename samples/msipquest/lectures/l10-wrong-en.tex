@@ -1,0 +1,37 @@
+%% Lecture 10: wrong-answer slides (choices 2 and 3, in this order). English edition of l10-wrong.tex
+%% \lxsolplane is defined in l10-en.tex
+\questwrong{10}{Pseudo-inverse}{%
+  \begin{columns}[c]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \lxsolplane[17mm]{
+        \lxcircle{msipblue}
+        \addplot[only marks, mark=*, mark size=3pt, msipblue] coordinates {(0.6,0.3)};
+        \lxdiamond{msiporange}
+        \addplot[only marks, mark=*, mark size=3pt, msiporange] coordinates {(0.75,0)};
+      }
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \Large
+      \textcolor{msipblue}{\textbf{blue circle}}:\\sum of squares\par
+      → pseudo-inverse\par\vspace{3mm}
+      \textcolor{msiporange}{\textbf{orange diamond}}:\\sum of absolute values\par
+      → \key{basis pursuit}
+    \end{column}
+  \end{columns}
+  \vspace{2mm}
+  {\Large The pseudo-inverse gives the least \key{sum of squares}}}
+
+\questwrong{10}{Matching pursuit}{%
+  \begin{center}
+  \begin{tikzpicture}[>={Stealth[length=2.5mm]}, font=\large,
+      st/.style={draw=msipblue, fill=msipblue!12, very thick, rounded corners=2pt, minimum height=9mm, align=center}]
+    \node[st] (a) at (0,0) {one atom with\\least error};
+    \node[st] (b) at (4.2,0) {one more for\\the residual};
+    \node[st] (c) at (8.0,0) {…\\repeat};
+    \draw[->, very thick] (a) -- (b); \draw[->, very thick] (b) -- (c);
+    \node[font=\large\bfseries, msiporange] at (4.2,-1.3) {greedy: pick one at a time};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\Large Matching pursuit reduces the \key{number of nonzeros}. The sum of absolute values is \key{basis pursuit}}}

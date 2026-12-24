@@ -1,0 +1,80 @@
+%% Lecture 4 "Linear Shift-Invariant Systems": entrance + 3 key slides (English edition of l04.tex)
+\questentrance{4}{Linear Shift-Invariant Systems}{線形シフト不変システム}{Faculty of Education}
+  {\key{Linearity} and \key{shift invariance}}
+  {\key{Impulse response} and convolution}
+  {An image as a \key{column vector}, a system as a matrix}
+
+%-------------------------------------------------------------
+\begin{frame}{Linearity and shift invariance}
+  \vspace{1mm}
+  \begin{center}
+  \begin{tikzpicture}[font=\Large, box/.style={draw=msipblue, line width=1.6pt, minimum width=12mm, minimum height=10mm, font=\Large\bfseries}]
+    \node[anchor=west, font=\large\bfseries, msipgreen] at (-0.6,1.05) {Linearity: weighted sum in, same weighted sum out};
+    \node (i1) at (1.2,0) {$a_1 x_1 + a_2 x_2$};
+    \node[box] (t1) at (4.6,0) {T};
+    \node (o1) at (8.0,0) {$a_1 y_1 + a_2 y_2$};
+    \draw[-{Stealth[length=3mm]}, very thick] (i1) -- (t1);
+    \draw[-{Stealth[length=3mm]}, very thick] (t1) -- (o1);
+    \node[anchor=west, font=\large\bfseries, msiporange] at (-0.6,-1.45) {Shift invariance: shifted input, equally shifted output};
+    \node (i2) at (1.2,-2.5) {$x[n-m]$};
+    \node[box] (t2) at (4.6,-2.5) {T};
+    \node (o2) at (8.0,-2.5) {$y[n-m]$};
+    \draw[-{Stealth[length=3mm]}, very thick] (i2) -- (t2);
+    \draw[-{Stealth[length=3mm]}, very thick] (t2) -- (o2);
+  \end{tikzpicture}
+  \end{center}
+  {\large System T: a mapping from an array to an array}
+  \takeaway{Both together: a \key{linear shift-invariant system}}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Impulse response and convolution}
+  \begin{center}
+  \begin{tikzpicture}[x=6mm, y=6mm]
+    \draw[thick, black!50] (-0.5,0) -- (3.5,0);
+    \draw[thick, black!50] (0.5,0) -- (0.5,-0.15) node[below, font=\normalsize, black] {0};
+    \draw[line width=2pt, msipblue] (0.5,0) -- (0.5,2); \fill[msipblue] (0.5,2) circle (0.16);
+    \node[font=\large, below] at (1.5,-0.7) {unit impulse $\delta$};
+    \node[draw=msipblue, line width=1.6pt, minimum width=12mm, minimum height=10mm, font=\Large\bfseries] (t) at (6.5,1) {T};
+    \draw[-{Stealth[length=3mm]}, very thick] (3.7,1) -- (t);
+    \draw[-{Stealth[length=3mm]}, very thick] (t) -- (9.3,1);
+    \begin{scope}[xshift=60mm]
+      \draw[thick, black!50] (-0.5,0) -- (4.5,0);
+      \foreach \k/\v in {0/0.8,1/2,2/1.5,3/0.7} {\draw[line width=2pt, msipgreen] (\k+0.5,0) -- (\k+0.5,\v); \fill[msipgreen] (\k+0.5,\v) circle (0.16);}
+      \draw[thick, black!50] (0.5,0) -- (0.5,-0.15) node[below, font=\normalsize, black] {0};
+      \node[font=\large, below] at (2,-0.7) {impulse response $h$};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \keyeq{y[n] = \sum_{m} h[m]\, x[n-m] \qquad (y = h * x)}
+  {\large Example: $x = 1, 2, 3$ convolved with $h = 1/3, 1/3, 1/3$:\\\hspace*{2em}$y = 1/3,\ 1,\ 2,\ 5/3,\ 1$}
+  \takeaway{Characterized by the \key{impulse response}; output = convolution}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Matrix representation}
+  \begin{columns}[c]
+    \begin{column}{0.50\textwidth}
+      \centering
+      \begin{tikzpicture}[x=7mm, y=7mm]
+        \foreach \v [count=\k from 0] in {1,2,3,4,5,6} {
+          \pgfmathtruncatemacro{\c}{int(\k/2)}\pgfmathtruncatemacro{\r}{mod(\k,2)}
+          \ifnum\c=0 \def\fc{msipblue!15}\else\ifnum\c=1 \def\fc{msipgreen!20}\else\def\fc{msiporange!20}\fi\fi
+          \draw[thick, fill=\fc] (\c,-\r) rectangle ++(1,-1); \node[font=\large] at (\c+0.5,-\r-0.5) {\v};
+          \draw[thick, fill=\fc] (5,1.5-\k) rectangle ++(1,-1); \node[font=\large] at (5.5,1-\k) {\v};
+        }
+        \draw[-{Stealth[length=3mm]}, line width=1.8pt, msiporange] (3.2,-1) -- (4.8,-1);
+        \node[font=\large, align=center] at (1.5,-2.9) {image\\(2×3)};
+        \node[font=\large, below] at (5.5,-4.5) {column vector};
+      \end{tikzpicture}
+      \par\vspace{1mm}{\large Stack column by column}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \keyeq{\mathbf{y} = \mathbf{T}\,\mathbf{x}}
+      \large
+      A linear system\\(even if not shift-invariant)\\can \key{always} be a matrix\\[3mm]
+      Each column of $\mathbf{T}$ =\\\key{response} to an image\\with a single 1\\(standard basis array)
+    \end{column}
+  \end{columns}
+  \takeaway{With the image as a \key{column vector}, output = \key{matrix × vector}}
+\end{frame}

@@ -1,0 +1,41 @@
+%% Lecture 2: wrong-answer slides (choices 1 and 2, in this order). English edition of l02-wrong.tex
+\questwrong{2}{Image gets darker}{%
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[width=56mm, height=46mm, xmin=0, xmax=255, ymin=0, ymax=255,
+        xtick={0,64,255}, ytick={16,128,255}, tick label style={font=\normalsize},
+        axis lines=left, samples=60, domain=0:255, clip=false]
+      \addplot[thick, black!40, dashed] {x};
+      \addplot[ultra thick, msipgreen] {255*(x/255)^0.5};
+      \addplot[ultra thick, msiporange] {255*(x/255)^2};
+      \draw[thick, black!60, densely dotted] (axis cs:64,0) -- (axis cs:64,128) -- (axis cs:0,128);
+      \fill[msipgreen] (axis cs:64,128) circle (2.2pt);
+      \fill[msiporange] (axis cs:64,16) circle (2.2pt);
+      \node[msipgreen, font=\large\bfseries, anchor=west] at (axis cs:262,240) {$\gamma<1$: brighter};
+      \node[msiporange, font=\large\bfseries, anchor=west] at (axis cs:262,120) {$\gamma>1$: darker};
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  {\Large Darker is for $\gamma>1$.\\For $\gamma<1$, 64 → 128: \key{brighter}}}
+
+\questwrong{2}{Becomes uniform}{%
+  \begin{center}
+  \begin{tikzpicture}[x=3.2mm, y=0.6mm]
+    \foreach \h [count=\i from 0] in {4,12,18,14,8,3,1,0} \fill[msipblue] (\i,0) rectangle ++(0.75,\h);
+    \draw[very thick] (0,0) -- (8,0);
+    \node[font=\large, below] at (4,-1) {input};
+    \draw[-{Stealth[length=3mm]}, line width=1.8pt, msipgreen] (8.8,12) -- (14.2,24) node[midway, sloped, above, font=\large\bfseries] {$\gamma<1$};
+    \draw[-{Stealth[length=3mm]}, line width=1.8pt, msiporange] (8.8,6) -- (14.2,-6) node[midway, sloped, above, font=\large\bfseries] {equalize};
+    \begin{scope}[xshift=48mm, yshift=15mm]
+      \foreach \h [count=\i from 0] in {4,0,0,12,18,22,4,0} \fill[msipgreen] (\i,0) rectangle ++(0.75,\h);
+      \draw[very thick] (0,0) -- (8,0);
+      \node[font=\large, anchor=west] at (8.3,6) {toward bright};
+    \end{scope}
+    \begin{scope}[xshift=48mm, yshift=-8mm]
+      \foreach \h [count=\i from 0] in {4,0,12,0,18,0,14,12} \fill[msiporange] (\i,0) rectangle ++(0.75,\h);
+      \draw[very thick] (0,0) -- (8,0);
+      \node[font=\large, anchor=west] at (8.3,4) {toward uniform};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  {\Large Uniform is \key{histogram equalization}.\\The power law with $\gamma<1$ \key{brightens}}}

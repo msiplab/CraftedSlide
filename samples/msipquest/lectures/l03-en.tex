@@ -1,0 +1,85 @@
+%% Lecture 3 "Image Smoothing and Sharpening": entrance + 3 key slides (English edition of l03.tex)
+\questentrance{3}{Image Smoothing and Sharpening}{画像の平滑化と鮮鋭化}{Co-op}
+  {Smoothing with an \key{averaging filter}}
+  {Sharpening with \key{unsharp masking}}
+  {\key{Order-statistic filters}: ranks of neighborhood values}
+
+%-------------------------------------------------------------
+\begin{frame}{Averaging filter = inner product}
+  \begin{center}
+  \begin{tikzpicture}[x=8.5mm, y=8.5mm]
+    \foreach \v [count=\k from 0] in {18,9,9,27,9,9,36,9,9} {
+      \pgfmathtruncatemacro{\r}{int(\k/3)}\pgfmathtruncatemacro{\c}{mod(\k,3)}
+      \draw[thick, fill=msipblue!12] (\c,-\r) rectangle ++(1,-1);
+      \node[font=\large] at (\c+0.5,-\r-0.5) {\v};
+    }
+    \draw[very thick, msiporange] (1,-1) rectangle (2,-2);
+    \node[font=\large] at (1.5,0.45) {neighborhood};
+    \node[font=\Huge] at (3.6,-1.5) {$\cdot$};
+    \begin{scope}[xshift=42.5mm]
+      \foreach \r in {0,1,2} \foreach \c in {0,1,2} {
+        \draw[thick, fill=msipgreen!15] (\c,-\r) rectangle ++(1,-1);
+        \node[font=\large] at (\c+0.5,-\r-0.5) {1};
+      }
+      \node[font=\Large, anchor=east] at (0,-1.5) {$\frac{1}{9}$};
+      \node[font=\large] at (1.5,0.45) {filter kernel};
+      \node[font=\Large] at (3.7,-1.5) {$=$};
+      \node[font=\Huge\bfseries, msiporange] at (5,-1.5) {15};
+      \node[font=\large] at (5,-0.6) {output};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large The same computation at \key{every pixel}. The averaging filter\\\key{smooths} (reduces noise, blurs)}
+  \takeaway{Output = inner product of the neighborhood and the \key{filter kernel}}
+\end{frame}
+
+%% 3×3 filter kernel figure (used on the unsharp masking slide)
+\newcommand{\lIIIkernel}[4]{%% #1 = x offset, #2 = center, #3 = up/down/left/right, #4 = color
+  \foreach \r in {0,1,2} \foreach \c in {0,1,2} \draw[thick, fill=#4] (#1+\c,-\r) rectangle ++(1,-1);
+  \node[font=\large] at (#1+1.5,-1.5) {#2};
+  \foreach \p in {(#1+1.5,-0.5),(#1+0.5,-1.5),(#1+2.5,-1.5),(#1+1.5,-2.5)} \node[font=\large] at \p {#3};
+  \foreach \p in {(#1+0.5,-0.5),(#1+2.5,-0.5),(#1+0.5,-2.5),(#1+2.5,-2.5)} \node[font=\large, black!45] at \p {0};}
+
+%-------------------------------------------------------------
+\begin{frame}{Unsharp masking}
+  \begin{center}
+  \begin{tikzpicture}[x=6.5mm, y=6.5mm]
+    \lIIIkernel{0}{1}{\textcolor{black!45}{0}}{white}
+    \node[font=\Large] at (3.6,-1.5) {$-$};
+    \lIIIkernel{4.2}{$-4$}{1}{msipblue!12}
+    \node[font=\Large] at (7.8,-1.5) {$=$};
+    \lIIIkernel{8.4}{\textbf{5}}{$-1$}{msiporange!15}
+    \node[font=\large, below] at (1.5,-3) {original};
+    \node[font=\normalsize, below, align=center] at (5.7,-3) {4-neighbor\\Laplacian};
+    \node[font=\normalsize\bfseries, below, align=center, msiporange] at (9.9,-3) {unsharp\\masking};
+    \begin{scope}[xshift=86mm, yshift=-3mm]
+      \draw[ultra thick, msiporange] (0,-2.4) -- (1.1,-2.4) -- (1.4,-2.9) -- (1.4,-0.3) -- (1.7,-0.8) -- (2.6,-0.8);
+      \draw[thick, black, dash pattern=on 3pt off 2pt] (0,-2.4) -- (1.4,-2.4) -- (1.4,-0.8) -- (2.6,-0.8);
+      \node[font=\large, below] at (1.3,-3.0) {edge};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large The Laplacian (2nd-order difference) extracts changes such as \key{edges}.\\Subtracting it from the original \key{enhances} the edges}
+  \takeaway{Unsharp masking = original $-$ Laplacian}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Order-statistic filters}
+  \begin{center}
+  \begin{tikzpicture}[x=9.6mm, y=8mm]
+    \foreach \v [count=\k from 1] in {19,35,44,56,77,90,115,158,181} {
+      \ifnum\k=5 \def\fc{msiporange!25}\def\dc{msiporange}\else \def\fc{msipblue!12}\def\dc{black}\fi
+      \draw[very thick, draw=\dc, fill=\fc] (\k,0) rectangle ++(0.9,1);
+      \node[font=\large] at (\k+0.45,0.5) {\v};
+      \node[font=\normalsize, black!60] at (\k+0.45,1.35) {\k};
+    }
+    \node[font=\large, below, align=center] at (1.45,-0.1) {minimum\\dark areas\\grow};
+    \node[font=\large\bfseries, below, align=center, msiporange] at (5.45,-0.1) {median\\(5th)};
+    \node[font=\large, below, align=center] at (9.45,-0.1) {maximum\\bright areas\\grow};
+  \end{tikzpicture}
+  \end{center}
+  {\large Sort the 9 values of a 3×3 neighborhood in \key{ascending order}\\and output the K-th. The sum is not kept: \key{nonlinear}}
+  \takeaway{The 3×3 median filter outputs the middle of 9, the \key{5th}}
+\end{frame}

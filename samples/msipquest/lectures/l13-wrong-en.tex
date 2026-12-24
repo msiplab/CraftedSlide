@@ -1,0 +1,41 @@
+%% Lecture 13: wrong-answer slides (choices 2 and 3, in this order). English edition of l13-wrong.tex
+\questwrong{13}{Eigendecomposition}{%
+  \begin{center}
+  \begin{tikzpicture}[>=Stealth, box/.style={draw=msipblue, fill=msipblue!12, line width=1.2pt, rounded corners, minimum height=9mm, text width=34mm, align=center, font=\large}]
+    \begin{scope}[x=5mm, y=5mm]
+      \foreach \t/\r in {-2.0/0.3,-1.4/-0.4,-0.8/0.3,-0.3/-0.3,0.2/0.4,0.7/-0.3,1.2/0.3,1.8/-0.2}
+        \fill[black!55] ({0.8*\t-0.6*\r},{0.6*\t+0.8*\r}) circle (2pt);
+      \draw[->, line width=2pt, msiporange] (0,0) -- (1.92,1.44);
+      \draw[->, line width=2pt, msiporange] (0,0) -- (-0.54,0.72);
+      \node[font=\large\bfseries, msiporange] at (0,-2.6) {eigendecomp. → KLT};
+    \end{scope}
+    \begin{scope}[xshift=55mm]
+      \node[box] (s) at (0,1.5) {sparse approx.};
+      \node[box, draw=msiporange, fill=msiporange!15] (d) at (0,-0.5) {dictionary update};
+      \draw[<->, line width=1.4pt] (s) -- (d);
+      \node[font=\large\bfseries, msipblue] at (0,-1.45) {k-SVD};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large Eigendecomposition gives the dictionary of the \key{KLT} (PCA). k-SVD alternates sparse approximation and \key{dictionary update}}}
+
+\questwrong{13}{Soft thresholding}{%
+  \begin{center}
+  \begin{tikzpicture}[>=Stealth, box/.style={draw=msipblue, fill=msipblue!12, line width=1.2pt, rounded corners, minimum height=9mm, text width=34mm, align=center, font=\large}]
+    \begin{scope}[x=5mm, y=5mm]
+      \draw[->, thick, gray] (-2.6,0) -- (2.7,0);
+      \draw[->, thick, gray] (0,-1.9) -- (0,2);
+      \draw[line width=2pt, msiporange] (-2.4,-1.4) -- (-1,0) -- (1,0) -- (2.4,1.4);
+      \node[font=\large\bfseries, msiporange] at (0,-2.6) {soft thresholding};
+    \end{scope}
+    \begin{scope}[xshift=55mm]
+      \node[box] (s) at (0,1.5) {sparse approx.};
+      \node[box, draw=msiporange, fill=msiporange!15] (d) at (0,-0.5) {dictionary update};
+      \draw[<->, line width=1.4pt] (s) -- (d);
+      \node[font=\large\bfseries, msipblue] at (0,-1.45) {k-SVD};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large Soft thresholding finds the coefficients in \key{ISTA}. k-SVD alternates sparse approximation and \key{dictionary update}}}

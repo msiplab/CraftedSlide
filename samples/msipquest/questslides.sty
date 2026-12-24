@@ -1,12 +1,16 @@
 %% questslides.sty  MSIP Quest のスライドの体裁 (beamer, 4:3, LuaLaTeX + luatexja)
 %%
 %% makeMsipQuestSlides.m が作る msipquest-slides-ja.tex から使う。各回の中身は lectures/lNN.tex (入口 1 枚 + 要点 3 枚)。
+%% 英語版 (msipquest-slides-en.tex) は \usepackage[en]{questslides} で、決まった言葉 (入口・下の帯・不正解の題) を英語に。中身は lectures/lNN-en.tex
 %% 基調は緑 (questbase 008855。先生の指示 2026-12-23)。図と強調は MSIP Lab のロゴの三色 (青 2E75B6・緑 548235・橙 C55A11)。金 (questgold) は金の博士の帽子だけ。
 %% Minecraft の中の板 (横 8 × 縦 6 ブロック) で読めるように:
 %%   - 字は \large 以上。1 枚に 1 つの考え、文は 3 行まで。式は大事なものだけ。
 %%   - 図は TikZ / pgfplots で描き直す (ハンドアウトの絵は貼らない)。線は太め (thick 以上)、図の中の字も \normalsize 以上。
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{questslides}
+\newif\ifquesten \questenfalse
+\DeclareOption{en}{\questentrue}
+\ProcessOptions\relax
 \RequirePackage{luatexja}
 \renewcommand{\kanjifamilydefault}{\gtdefault}
 \RequirePackage{graphicx}
@@ -35,7 +39,11 @@
 \setbeamertemplate{frametitle}{\begin{beamercolorbox}[wd=\paperwidth,ht=11mm,dp=3.5mm,leftskip=4mm]{frametitle}\usebeamerfont{frametitle}\insertframetitle\end{beamercolorbox}}
 % 下の帯: いまの回 (\questlecture で決める)
 \newcommand{\questlecturelabel}{}
+\ifquesten
+\newcommand{\questlecture}[2]{\renewcommand{\questlecturelabel}{Lecture #1: #2}}
+\else
 \newcommand{\questlecture}[2]{\renewcommand{\questlecturelabel}{第 #1 回「#2」}}
+\fi
 \setbeamertemplate{footline}{\begin{beamercolorbox}[wd=\paperwidth,ht=4.5mm,dp=1.8mm,leftskip=4mm,rightskip=4mm]{footbar}\small MSIP Quest\quad\questlecturelabel\hfill\insertframenumber\,/\,\inserttotalframenumber\end{beamercolorbox}}
 \setbeamertemplate{itemize item}{\textcolor{questbase}{\large$\blacktriangleright$}}
 \setbeamertemplate{itemize subitem}{\textcolor{msiporange}{$\bullet$}}
@@ -47,6 +55,22 @@
 % 1 行のまとめ (スライドの下に)
 \newcommand{\takeaway}[1]{\vfill\begin{beamercolorbox}[wd=\textwidth,sep=2mm,rounded=true]{takeaway}\large #1\end{beamercolorbox}}
 
+% 決まった言葉 (日本語 / 英語)
+\ifquesten
+\newcommand{\questlecname}[1]{Lecture #1}
+\newcommand{\questtitlefont}{\fontsize{20}{23}\selectfont\bfseries}
+\newcommand{\questlearnlabel}{What you learn in this building}
+\newcommand{\questwalklabel}{Walk to the right and see the slides in the hall}
+\newcommand{\questwrongtitle}[1]{Not quite: ``#1''}
+\newcommand{\questbacklabel}[1]{Go back to the quiz room of lecture #1 and answer again}
+\else
+\newcommand{\questlecname}[1]{第 #1 回}
+\newcommand{\questtitlefont}{\fontsize{24}{28}\selectfont\bfseries}
+\newcommand{\questlearnlabel}{この建物で学ぶこと}
+\newcommand{\questwalklabel}{右へ歩いて、解説の広間のスライドを順に見よう}
+\newcommand{\questwrongtitle}[1]{ざんねん！「#1」ではありません}
+\newcommand{\questbacklabel}[1]{第 #1 回のクイズの部屋へ戻って、もう一度答えよう}
+\fi
 % 各回の入口: \questentrance{回}{日本語の題}{英語の題 (講義のスライドの題)}{建物}{学ぶこと 1}{学ぶこと 2}{学ぶこと 3}
 \newcommand{\questentrance}[7]{%
   \questlecture{#1}{#2}%
@@ -54,14 +78,21 @@
     \begin{tikzpicture}[remember picture, overlay]
       \fill[questbase] (current page.north west) rectangle ([yshift=-36mm]current page.north east);
       \fill[msiporange] ([yshift=-36mm]current page.north west) rectangle ([yshift=-37.5mm]current page.north east);
+\ifquesten  % 英語: 題が長いので、建物は 1 行目に並べ、題は折り返す
+      \node[anchor=north west, align=left, text=white, text width=116mm] at ([xshift=6mm, yshift=-4mm]current page.north west)
+        {{\large\textcolor{white!85!questbase}{MSIP Quest\quad Lecture #1}\hfill\textbf{#4}}\\[1.5mm]
+         {\questtitlefont #2\par}\vspace{1.5mm}
+         {\normalsize #3}};
+\else
       \node[anchor=north west, align=left, text=white] at ([xshift=6mm, yshift=-5mm]current page.north west)
-        {{\large\textcolor{white!85!questbase}{MSIP Quest\quad 第 #1 回}}\\[2mm]
-         {\fontsize{24}{28}\selectfont\bfseries #2}\\[2mm]
+        {{\large\textcolor{white!85!questbase}{MSIP Quest\quad \questlecname{#1}}}\\[2mm]
+         {\questtitlefont #2}\\[2mm]
          {\normalsize #3}};
       \node[anchor=north east, text=white, font=\large\bfseries] at ([xshift=-6mm, yshift=-5mm]current page.north east) {#4};
+\fi
     \end{tikzpicture}
     \par\vskip 39mm\relax
-    {\Large\bfseries\textcolor{msiporange}{この建物で学ぶこと}}\par\vspace{3mm}
+    {\Large\bfseries\textcolor{msiporange}{\questlearnlabel}}\par\vspace{3mm}
     \begin{enumerate}\Large
       \setlength\itemsep{1.5mm}
       \item #5
@@ -69,14 +100,14 @@
       \item #7
     \end{enumerate}
     \vfill
-    {\normalsize\hfill 右へ歩いて、解説の広間のスライドを順に見よう}
+    {\normalsize\hfill \questwalklabel}
   \end{frame}}
 
 % 不正解の行き先の解説: \questwrong{回}{選んだ答え}{中身 (なぜ違うか。図を 1 つ)}
 \newcommand{\questwrong}[3]{%
-  \begin{frame}[t]{ざんねん！「#2」ではありません}
+  \begin{frame}[t]{\questwrongtitle{#2}}
     \vspace{2mm}#3
-    \takeaway{第 #1 回のクイズの部屋へ戻って、もう一度答えよう}
+    \takeaway{\questbacklabel{#1}}
   \end{frame}}
 
 % クイズの選択肢

@@ -1,0 +1,70 @@
+%% Lecture 13 "Dictionary Learning": entrance + 3 key slides (English edition of l13.tex)
+\questentrance{13}{Dictionary Learning}{辞書学習}{Yukyu Kaikan}
+  {\key{KLT} (PCA) by eigendecomposition}
+  {\key{k-SVD} alternates two steps}
+  {A \key{convolutional dictionary} overcomes block borders}
+
+%-------------------------------------------------------------
+\begin{frame}{KLT: an orthogonal dictionary fit to data}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \begin{tikzpicture}[x=8.5mm, y=8.5mm, >=Stealth]
+        \draw[->, thick, gray] (-2.6,0) -- (2.7,0);
+        \draw[->, thick, gray] (0,-2.4) -- (0,2.5);
+        \foreach \t/\r in {-2.0/0.3,-1.6/-0.4,-1.2/0.2,-0.9/-0.3,-0.5/0.4,-0.2/-0.2,0.1/0.3,0.4/-0.4,0.7/0.1,1.0/-0.2,1.3/0.4,1.7/-0.1,2.0/0.2,-0.7/0.0,0.9/0.35}
+          \fill[black!55] ({0.8*\t-0.6*\r},{0.6*\t+0.8*\r}) circle (2.6pt);
+        \draw[->, line width=2.4pt, msiporange] (0,0) -- (1.92,1.44) node[above, font=\large\bfseries] {$\mathbf{u}_0$};
+        \draw[->, line width=2.4pt, msipblue] (0,0) -- (-0.54,0.72) node[left, font=\large\bfseries] {$\mathbf{u}_1$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item \key{Eigendecomposition} of the covariance matrix
+        \item Sorted by \key{decreasing} eigenvalue
+        \item Few basis vectors approximate well
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \keyeq{\hat{\boldsymbol{\Sigma}} = \boldsymbol{\Phi}\boldsymbol{\Lambda}\boldsymbol{\Phi}^{\top}}
+  \takeaway{KLT (\key{PCA}) is the optimal orthogonal dictionary for the data}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{k-SVD: alternating two steps}
+  \begin{center}
+  \begin{tikzpicture}[>=Stealth, box/.style={draw=msipblue, fill=msipblue!12, line width=1.4pt, rounded corners, minimum height=15mm, text width=46mm, align=center, font=\large}]
+    \node[box] (s) at (0,0) {\textbf{sparse approximation}\\fix the dictionary,\\find the coefficients};
+    \node[box, draw=msiporange, fill=msiporange!15] (d) at (5.8,0) {\textbf{dictionary update}\\fix atoms one by one\\with the SVD};
+    \draw[->, line width=1.6pt] ([yshift=3mm]s.east) -- ([yshift=3mm]d.west);
+    \draw[->, line width=1.6pt] ([yshift=-3mm]d.west) -- ([yshift=-3mm]s.west -| s.east);
+    \node[font=\large\bfseries, msipgreen] at (2.9,-1.45) {alternate and repeat};
+  \end{tikzpicture}
+  \end{center}
+  \keyeq{\min_{\boldsymbol{\Phi},\,\mathbf{y}}\ \|\mathbf{x}-\boldsymbol{\Phi}\mathbf{y}\|_2^2 \quad \text{s.t.}\ \|\mathbf{y}\|_0\le K}
+  \takeaway{At most \key{K nonzero} coefficients; learn the dictionary and coefficients together}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Convolutional dictionary: across block borders}
+  \begin{center}
+  \begin{tikzpicture}[x=8mm, y=8mm]
+    \foreach \x in {0,3,6,9} \draw[dashed, thick, gray] (\x,-2.6) -- (\x,1.4);
+    \node[font=\large\bfseries, anchor=east] at (-0.2,0.5) {block};
+    \foreach \x in {0,3,6} \draw[line width=2pt, msipblue] (\x,0) -- (\x+0.4,0) -- (\x+0.4,1) -- (\x+2.6,1) -- (\x+2.6,0) -- (\x+3,0);
+    \node[font=\large\bfseries, anchor=east] at (-0.2,-1.5) {conv.};
+    \begin{scope}
+      \clip (-0.3,-2.6) rectangle (9.3,-0.6);
+      % 3 kernels like the blocks, stride M = 3 like the blocks; width (ζ+1)M = 6 (overlap ζ = 1, MsipText ch. 6), half over each neighbor
+      \foreach \c in {1.5,4.5,7.5} \draw[line width=2pt, msiporange, domain=\c-3:\c+3, samples=50] plot (\x,{-2.2+0.55*(1+cos(60*(\x-\c)))});
+    \end{scope}
+    \foreach \c in {1.5,4.5} \draw[thin, black!60] (\c,-2.25) -- (\c,-2.95);
+    \draw[<->, >=Stealth, thick] (1.5,-2.85) -- (4.5,-2.85) node[midway, below, font=\large] {stride $M$};
+    \node[font=\large, gray] at (4.5,1.75) {block borders};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large Filters \key{straddle the borders}, so the seams do not show}
+  \takeaway{It also alternates \key{sparse approximation} and \key{dictionary update}}
+\end{frame}

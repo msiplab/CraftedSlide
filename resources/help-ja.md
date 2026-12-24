@@ -423,7 +423,7 @@ crs.geo.writeMapImage(M, "campus.png");    % 絵と表に書き出す
 
 ### 特別な教材: MSIP Quest
 
-画像処理特論の第 1〜13 回を、1 つのワールドにまとめた特別な教材です（日本語版。英語版は後で）。addpath samples/msipquest; makeMsipQuest で msipquest_out/MSIP Quest.mcworld とブラウザ版の .html を作ります（地点 93、スライドは 93 ページの PDF 1 つ）。
+画像処理特論の第 1〜13 回を、1 つのワールドにまとめた特別な教材です（日本語版と英語版。英語版は makeMsipQuest(Language="en") で msipquest_en_out/MSIP Quest (English).mcworld と .html。スライドは makeMsipQuestSlides(Language="en")、台本は msipquest-en.md、声は Kokoro、受講案内は guide/msipquest-pamphlet-en.tex）。addpath samples/msipquest; makeMsipQuest で msipquest_out/MSIP Quest.mcworld とブラウザ版の .html を作ります（地点 93、スライドは 93 ページの PDF 1 つ）。
 
 - 道順: 正門（MSIP Quest の表紙）から東西に歩き、13 の建物（中央図書館・農学部棟・生協・教育学部棟・理学部棟・産学連携共同研究棟・総合研究棟（生命・環境系）・災害・復興科学研究所・第 1 体育館・第 2・第 3 体育館・自然科学研究棟・総合研究棟（情報理工系）・悠久会館）を 1 回ずつ回り、最後は工学部 A棟 MSIPLab の前。
 - 1 回分（7 枚）: 建物の入口の板に「この建物で学ぶこと」、解説の広間に要点 3 枚、クイズの部屋に 1 問、不正解の行き先 2 つに「その答えがなぜ違うか」のスライド。正解の行き先は次の建物で、入口の人が「正解です！…」と知らせます（@correct）。不正解の行き先（答えごとに 1 つ、計 26）では解説を聞き、もとの建物のクイズの部屋へ戻ります。

@@ -1,0 +1,31 @@
+%% Lecture 6: wrong-answer slides (choices 1 and 2, in this order). English edition of l06-wrong.tex
+\questwrong{6}{Imaging}{%
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \node[font=\large, anchor=west] at (0,16) {Extra copies that appear with \key{zero insertion}};
+    \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (96,0);
+    \draw[very thick, msipblue, fill=msipblue!20] (40,0) -- (48,12) -- (56,0);
+    \foreach \c in {18,78} \draw[very thick, msiporange, fill=msiporange!25] (\c-8,0) -- (\c,12) -- (\c+8,0);
+    \node[font=\large\bfseries, msiporange] at (18,-5) {imaging};
+    \node[font=\large\bfseries, msiporange] at (78,-5) {imaging};
+    \node[font=\large, msipblue] at (48,-5) {original};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{3mm}
+  {\Large \key{Copies overlap} when the sampling interval is too large: that is aliasing}}
+
+\questwrong{6}{Quantization}{%
+  \begin{center}
+  \begin{tikzpicture}[x=0.82mm, y=0.9mm]
+    \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (0,30) node[above, font=\large] {value};
+    \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (90,0) node[right, font=\large] {position};
+    \foreach \y in {6,12,18,24} \draw[thin, black!30] (0,\y) -- (86,\y);
+    \draw[very thick, msipblue, domain=0:84, samples=60] plot (\x, {14+9*sin(\x*4.3)});
+    \foreach \t in {4,12,...,84} {
+      \pgfmathsetmacro{\v}{6*round((14+9*sin(\t*4.3))/6)}
+      \fill[msiporange] (\t,\v) circle (1.4);
+    }
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\Large Quantization \key{rounds values to levels}.\\It is not about overlapping spectra}}

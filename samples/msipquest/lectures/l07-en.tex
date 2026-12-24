@@ -1,0 +1,105 @@
+%% Lecture 7 "Geometric Image Processing": entrance + 3 key slides (English edition of l07.tex)
+\questentrance{7}{Geometric Image Processing}{幾何学的画像処理}{Research Bldg. (Life \& Env.)}
+  {Decimator: \key{anti-aliasing filter}, then $\downarrow M$}
+  {Interpolator: $\uparrow M$, then \key{interpolation filter}}
+  {\key{Bilinear}: vertically, then horizontally}
+
+%-------------------------------------------------------------
+\begin{frame}{Decimator: filter, then downsample}
+  \begin{center}
+  \begin{tikzpicture}[>={Stealth[length=3mm]}, font=\large,
+      blk/.style={draw, very thick, msipblue, fill=msipblue!12, text=black, minimum height=10mm, inner sep=2mm}]
+    \node (x) {$x$};
+    \node[blk, right=7mm of x, align=center] (h) {anti-aliasing\\filter};
+    \node[blk, circle, right=8mm of h] (d) {$\downarrow M$};
+    \node[right=7mm of d] (y) {$y$};
+    \draw[->, very thick] (x) -- (h); \draw[->, very thick] (h) -- (d); \draw[->, very thick] (d) -- (y);
+  \end{tikzpicture}
+  \par\vspace{2mm}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \draw[-{Stealth[length=3mm]}, thick] (-44,0) -- (46,0) node[right, font=\large] {$\omega$};
+    \draw[very thick, black!35, dashed] (-36,0) -- (0,12) -- (36,0);
+    \fill[msipgreen!25] (-12,0) rectangle (12,14);
+    \draw[line width=2pt, msipgreen] (-38,0) -- (-12,0) -- (-12,14) -- (12,14) -- (12,0) -- (38,0);
+    \foreach \x/\l in {-36/{$-\pi$}, -12/{$-\pi/M$}, 12/{$\pi/M$}, 36/{$\pi$}} \node[font=\large, below] at (\x,-0.5) {\l};
+    \node[font=\large\bfseries, msipgreen, anchor=west] at (14,16) {pass};
+  \end{tikzpicture}
+  \end{center}
+  {\Large With the passband cut to $1/M$, \key{aliasing components do not overlap} after downsampling}
+  \takeaway{The filter before downsampling \key{suppresses aliasing}}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Interpolator: insert 0s, then filter}
+  \begin{center}
+  \begin{tikzpicture}[>={Stealth[length=3mm]}, font=\large,
+      blk/.style={draw, very thick, msipblue, fill=msipblue!12, text=black, minimum height=10mm, inner sep=2mm}]
+    \node (x) {$x$};
+    \node[blk, circle, right=7mm of x] (u) {$\uparrow M$};
+    \node[blk, right=8mm of u, align=center] (f) {interpolation\\filter};
+    \node[right=7mm of f] (y) {$y$};
+    \draw[->, very thick] (x) -- (u); \draw[->, very thick] (u) -- (f); \draw[->, very thick] (f) -- (y);
+  \end{tikzpicture}
+  \par\vspace{1mm}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \foreach \row/\vals/\lab in {0/{2,0,4,0,6}/{insert 0s}, -16/{2,3,4,5,6}/{linear interp.}} {
+      \begin{scope}[yshift=\row mm]
+        \draw[thick] (0,0) -- (62,0);
+        \node[font=\large, anchor=east] at (-3,5) {\lab};
+        \foreach \v [count=\k from 0] in \vals {
+          \pgfmathtruncatemacro{\e}{mod(\k,2)}
+          \ifnum\e=0 \def\cc{msipblue}\else \def\cc{msiporange}\fi
+          \ifnum\v=0 \fill[\cc] (6+12*\k,0) circle (1.6);
+          \else \draw[line width=2.5pt, \cc] (6+12*\k,0) -- (6+12*\k,1.6*\v); \fill[\cc] (6+12*\k,1.6*\v) circle (1.3); \fi
+          \node[font=\large\bfseries, \cc, anchor=west] at (7.5+12*\k,1.6*\v+1.5) {\v};
+        }
+      \end{scope}
+    }
+  \end{tikzpicture}
+  \end{center}
+  {\Large To make up for the inserted 0s, the \key{DC gain is $M$}}
+  \takeaway{The interpolation filter after zero insertion \key{suppresses imaging}}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Images: vertically, then horizontally}
+  \begin{center}
+  \begin{tikzpicture}[>={Stealth[length=3mm]}, scale=0.8]
+    \foreach \sx/\nv/\nh in {0/3/3, 3.2/5/3, 6.4/5/5} {
+      \begin{scope}[xshift=\sx cm]
+        \foreach \i in {1,...,\nv} \foreach \j in {1,...,\nh} {
+          \pgfmathtruncatemacro{\oi}{(\nv==5) ? mod(\i,2) : 1}
+          \pgfmathtruncatemacro{\oj}{(\nh==5) ? mod(\j,2) : 1}
+          \pgfmathsetmacro{\yy}{-(\i-1)*(2/(\nv-1))}
+          \pgfmathsetmacro{\xx}{(\j-1)*(2/(\nh-1))}
+          \ifnum\oi\oj=11 \fill[msipblue] (\xx,\yy) circle (0.12);
+          \else \draw[very thick, msiporange, fill=white] (\xx,\yy) circle (0.11); \fi
+        }
+      \end{scope}
+    }
+    \draw[->, very thick] (2.25,-1) -- (3.0,-1);
+    \draw[->, very thick] (5.45,-1) -- (6.2,-1);
+    \node[font=\large] at (1,-2.55) {original};
+    \node[font=\large] at (4.2,-2.55) {vertical};
+    \node[font=\large] at (7.4,-2.55) {horizontal};
+  \end{tikzpicture}
+  \par\vspace{1mm}
+  \begin{tikzpicture}
+    \foreach \sx/\vals/\lab in {
+      0/{100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,0,0,100,100,100,100,100,100,100,100,0,0,100,100,100,100,100,100,100,100,0,0,0,0,100,100,100,100,100,100,0,0,0,0,100,100,100,100,100,100,0,0,0,0,0,0,100,100,100,100,0,0,0,0,0,0,100,100,100,100,0,0,0,0,0,0,0,0,100,100,0,0,0,0,0,0,0,0,100,100}/{nearest: jagged},
+      5/{100,100,100,100,100,100,100,100,100,100,50,75,100,100,100,100,100,100,100,100,0,50,100,100,100,100,100,100,100,100,0,25,50,75,100,100,100,100,100,100,0,0,0,50,100,100,100,100,100,100,0,0,0,25,50,75,100,100,100,100,0,0,0,0,0,50,100,100,100,100,0,0,0,0,0,25,50,75,100,100,0,0,0,0,0,0,0,50,100,100,0,0,0,0,0,0,0,50,100,100}/{bilinear: smooth}} {
+      \begin{scope}[xshift=\sx cm]
+        \foreach \v [count=\k from 0] in \vals {
+          \pgfmathtruncatemacro{\r}{div(\k,10)}
+          \pgfmathtruncatemacro{\c}{mod(\k,10)}
+          \pgfmathtruncatemacro{\g}{100-\v}
+          \fill[msipblue!\g!white] (\c*0.2,-\r*0.2) rectangle ++(0.2,-0.2);
+        }
+        \draw[thick] (0,0) rectangle (2,-2);
+        \node[font=\large, below] at (1,-2.05) {\lab};
+      \end{scope}
+    }
+  \end{tikzpicture}
+  \end{center}
+  \takeaway{Linear interpolation in both directions → \key{bilinear}; fewer jaggies}
+\end{frame}

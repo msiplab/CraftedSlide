@@ -1,0 +1,100 @@
+%% Lecture 9 "Discrete Wavelet Transforms": entrance + 3 key slides (English edition of l09.tex)
+\questentrance{9}{Discrete Wavelet Transforms}{離散ウェーブレット変換}{Gymnasium 1}
+  {Split into average and difference, then \key{put back}}
+  {\key{Artifacts} of block transforms}
+  {DWT and \key{multiresolution analysis}}
+
+%-------------------------------------------------------------
+\begin{frame}{Split into average and difference, put back}
+  \begin{center}
+  \begin{tikzpicture}[>={Stealth[length=2.5mm]}, font=\large,
+      blk/.style={draw=msipblue, fill=msipblue!12, very thick, minimum width=13mm, minimum height=8mm},
+      smp/.style={draw=msiporange, fill=msiporange!15, very thick, circle, inner sep=1pt},
+      syn/.style={draw=msipgreen, fill=msipgreen!15, very thick, minimum width=13mm, minimum height=19mm}]
+    \node[font=\Large] (x) at (0,0) {$x$};
+    \node[blk] (a) at (2.1,0.75) {average};
+    \node[blk] (d) at (2.1,-0.75) {diff.};
+    \node[smp] (da) at (3.75,0.75) {$\downarrow 2$};
+    \node[smp] (dd) at (3.75,-0.75) {$\downarrow 2$};
+    \node[syn, align=center] (s) at (7.4,0) {synthesis\\FB};
+    \node[font=\Large] (y) at (9.3,0) {$\hat{x}$};
+    \draw[very thick] (x) -- (0.7,0);
+    \draw[->, very thick] (0.7,0) |- (a); \draw[->, very thick] (0.7,0) |- (d);
+    \draw[->, very thick] (a) -- (da); \draw[->, very thick] (d) -- (dd);
+    \draw[->, very thick] (da) -- node[above, msipblue] {approx.} (s.west |- da);
+    \draw[->, very thick] (dd) -- node[above, msipblue] {detail} (s.west |- dd);
+    \draw[->, very thick] (s) -- (y);
+    \node[font=\normalsize, msipgreen] at (7.4,-1.45) {2-sample delay};
+    \node[font=\normalsize, msipblue] at (2.9,-1.45) {analysis FB};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large Pair $(3,\,1)$ → average \key{2}, half difference \key{1}\par
+   \vspace{1mm}Back: $2+1=3$, $2-1=1$}
+  \takeaway{Analysis FB → synthesis FB gives it back exactly: \key{perfect reconstruction}}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Artifacts of block transforms}
+  \begin{columns}[t]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}[x=4.6mm, y=4.6mm]
+        \foreach \i in {0,...,3} \foreach \j in {0,...,3} {
+          \pgfmathtruncatemacro{\g}{15+10*(\i+\j)}
+          \fill[black!\g] (2*\j,-2*\i) rectangle ++(2,-2);
+        }
+        \draw[very thick] (0,0) rectangle (8,-8);
+        \draw[very thick, msiporange, dashed] (2,0) -- (2,-8) (4,0) -- (4,-8) (6,0) -- (6,-8)
+          (0,-2) -- (8,-2) (0,-4) -- (8,-4) (0,-6) -- (8,-6);
+      \end{tikzpicture}\par\vspace{1mm}
+      {\large\bfseries\textcolor{msiporange}{blocking artifacts}}\par
+      {\large discontinuous borders}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=44mm, height=40mm, axis lines=none, xmin=-1, xmax=1, ymin=-0.35, ymax=1.35]
+          \addplot[very thick, gray] coordinates {(-1,0) (0,0) (0,1) (1,1)};
+          \addplot[line width=2pt, msipblue, samples=301, domain=-1:1]
+            {(x<0 ? 0 : 1) + (x<0 ? 1 : -1)*0.2*exp(-3.5*abs(x))*sin(deg(16*abs(x)+0.4))};
+          \draw[very thick, msiporange] (axis cs:-0.55,-0.3) rectangle (axis cs:0.55,1.3);
+        \end{axis}
+      \end{tikzpicture}\par\vspace{1mm}
+      {\large\bfseries\textcolor{msiporange}{mosquito noise}}\par
+      {\large ripples around edges}
+    \end{column}
+  \end{columns}
+  \takeaway{Cause: \key{discarding or quantizing} coefficients}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{DWT: split the lowpass band again}
+  \begin{columns}[c]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}[x=4.3mm, y=4.3mm, font=\large]
+        \fill[msiporange!35] (0,7) rectangle (1,8);
+        \draw[very thick, msipblue] (0,0) rectangle (8,8) (0,4) -- (8,4) (4,0) -- (4,8)
+          (0,6) -- (4,6) (2,4) -- (2,8) (0,7) -- (2,7) (1,6) -- (1,8);
+        \node[font=\small\bfseries] at (0.5,7.5) {LL};
+        \node at (3,7) {HL}; \node at (1,5) {LH}; \node at (3,5) {HH};
+        \node at (6,6) {HL}; \node at (2,2) {LH}; \node at (6,2) {HH};
+        \node[font=\normalsize, msipblue, below] at (6,0) {level 1};
+        \node[font=\normalsize, msipblue, left] at (0,5) {level 2};
+        \node[font=\normalsize, msipblue, above] at (1,8) {level 3};
+        \draw[<-, very thick, msiporange] (-0.2,7.5) -- (-0.9,7.5) node[left, font=\large\bfseries] {LL3};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item Split the lowpass \key{LL} into 4 again (3 levels here)
+        \item From coarse to fine: \key{multiresolution analysis}
+        \item Used in JPEG 2000
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \takeaway{The 32×32 LL3 alone holds \key{95.9\%} of the energy}
+\end{frame}

@@ -1,0 +1,90 @@
+%% Lecture 2 "Input and Output of Images": entrance + 3 key slides (English edition of l02.tex)
+\questentrance{2}{Input and Output of Images}{画像の入出力}{Faculty of Agriculture}
+  {Pixel-wise \key{power-law transform} (gamma)}
+  {\key{Histogram equalization} toward a uniform distribution}
+  {Representing color (\key{RGB} and \key{HSV})}
+
+%-------------------------------------------------------------
+\begin{frame}{Power-law (gamma) transform}
+  \begin{columns}[c]
+    \begin{column}{0.50\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[width=58mm, height=58mm, xmin=0, xmax=1, ymin=0, ymax=1,
+            xtick={0,1}, ytick={0,1}, tick label style={font=\large},
+            xlabel={\large input $x$}, ylabel={\large output $y$}, ylabel style={yshift=-3mm},
+            axis lines=left, samples=60, domain=0:1, clip=false]
+          \addplot[thick, black!40, dashed] {x};
+          \addplot[ultra thick, msipgreen] {x^0.5};
+          \addplot[ultra thick, msiporange] {x^2};
+          \node[msipgreen, font=\large\bfseries, anchor=south east] at (axis cs:0.55,0.82) {$\gamma=0.5$};
+          \node[msiporange, font=\large\bfseries, anchor=north west] at (axis cs:0.5,0.18) {$\gamma=2$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \keyeq{y = x^{\gamma}}
+      \Large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item $\gamma<1$: \textcolor{msipgreen}{\textbf{brighter}}
+        \item $\gamma>1$: \textcolor{msiporange}{\textbf{darker}}
+      \end{itemize}
+      \vspace{2mm}
+      \large Values scaled to 0--1;\\the same transform\\for every pixel
+    \end{column}
+  \end{columns}
+  \takeaway{With 256 levels, 64 → 128 for $\gamma=0.5$, 16 for $\gamma=2$}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Histogram equalization}
+  \begin{center}
+  \begin{tikzpicture}[x=4.2mm, y=1mm]
+    \foreach \h [count=\i from 0] in {4,12,18,14,8,3,1,0} \fill[msipblue] (\i,0) rectangle ++(0.8,\h);
+    \draw[very thick] (0,0) -- (8,0);
+    \node[font=\large, below] at (4,-1) {input (dark values)};
+    \draw[-{Stealth[length=3.5mm]}, line width=2pt, msiporange] (9,9) -- (13,9) node[midway, above, font=\large\bfseries] {cum. sum};
+    \begin{scope}[xshift=58.8mm]
+      \foreach \h [count=\i from 0] in {4,0,12,0,18,0,14,12} \fill[msipgreen] (\i,0) rectangle ++(0.8,\h);
+      \draw[very thick] (0,0) -- (8,0);
+      \node[font=\large, below] at (4,-1) {output (spread out)};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \keyeq{y = (L-1)\sum_{v=0}^{x} p_v}
+  {\large $p_v$: relative frequency of value $v$. No parameter like gamma}
+  \takeaway{Build a lookup table from the histogram: \key{toward a uniform distribution}}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Representing color: RGB and HSV}
+  \begin{columns}[c]
+    \begin{column}{0.50\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \draw[very thick, msipblue] (0:1.5) -- (60:1.5) -- (120:1.5) -- (180:1.5) -- (240:1.5) -- (300:1.5) -- cycle;
+        \foreach \a/\t/\p in {0/red/right, 60/yellow/above right, 120/green/above left, 180/cyan/left, 240/blue/below left, 300/magenta/below right} {
+          \fill (\a:1.5) circle (0.07);
+          \node[font=\large, \p, inner sep=2pt] at (\a:1.5) {\t};
+        }
+        \fill (0,0) circle (0.07);
+        \node[font=\large, below=1mm] at (0,0) {gray};
+        \draw[-{Stealth[length=3mm]}, line width=1.6pt, msipgreen] (0,0) -- (55:1.3);
+        \node[msipgreen, font=\large\bfseries] at (78:0.95) {S};
+        \draw[-{Stealth[length=2.5mm]}, line width=1.6pt, msiporange] (0.6,0) arc (0:55:0.6);
+        \node[msiporange, font=\large\bfseries] at (22:0.98) {H};
+      \end{tikzpicture}
+      \par\vspace{1mm}{\normalsize The RGB cube seen\\along the gray axis}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item Hue H = \key{angle}\\ red 0°, green 120°, blue 240°
+        \item Saturation S = \key{purity}\\(larger away from gray)
+        \item Value V = the largest component
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \takeaway{Hue is an angle, so 0 and 1 (360°) are the \key{same red}}
+\end{frame}

@@ -1,0 +1,97 @@
+%% Lecture 10 "Redundant Transforms": entrance + 3 key slides (English edition of l10.tex)
+%% Same example on all 3 slides: 2 atoms, 1 pixel, x = (2/3) s[0] + (1/3) s[1] = 1/2. The coefficients lie on s[1] = 3/2 - 2 s[0]
+\questentrance{10}{Redundant Transforms}{冗長変換}{Gymnasiums 2 \& 3}
+  {Redundancy: \key{infinitely many} coefficients}
+  {Least \key{sum of squares} (pseudo-inverse)}
+  {Least \key{sum of absolute values} (basis pursuit)}
+
+% Coefficient plane (s[0], s[1]) and the line of coefficients that give the same x
+\newcommand{\lxsolplane}[2][21mm]{%
+  \begin{tikzpicture}
+    \begin{axis}[x=#1, y=#1, axis lines=middle, clip=false,
+        xmin=-0.3, xmax=1.15, ymin=-0.3, ymax=1.65, xtick=\empty, ytick=\empty,
+        xlabel={\large $s[0]$}, ylabel={\large $s[1]$},
+        x label style={anchor=west}, y label style={anchor=south}, axis line style={very thick}]
+      \addplot[line width=2.2pt, msipgreen, domain=-0.07:0.9] {1.5-2*x};
+      #2
+    \end{axis}
+  \end{tikzpicture}}
+% Circle around the origin (constant sum of squares) and diamond (constant sum of absolute values), within the axes
+\newcommand{\lxcircle}[1]{\addplot[very thick, #1, dashed, domain=-26:116, samples=60] ({0.6708*cos(x)}, {0.6708*sin(x)});}
+\newcommand{\lxdiamond}[1]{\draw[very thick, #1] (axis cs:-0.3,0.45) -- (axis cs:0,0.75) -- (axis cs:0.75,0) -- (axis cs:0.45,-0.3);}
+
+%-------------------------------------------------------------
+\begin{frame}{Infinitely many coefficients}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \lxsolplane{
+        \foreach \t in {0.05,0.25,0.45,0.65,0.85} \addplot[only marks, mark=*, mark size=2.2pt, msipblue] coordinates {(\t,1.5-2*\t)};
+      }
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item \key{More} atoms $L$ than pixels $N$ ($L > N$)
+        \item Example: 2 atoms, 1 pixel
+        \item Every point on the green line gives the \key{same image}
+      \end{itemize}
+      \vspace{2mm}
+    \keyeq{\tfrac{2}{3}\,s[0] + \tfrac{1}{3}\,s[1] = \tfrac{1}{2}}
+    \end{column}
+  \end{columns}
+  \takeaway{\key{Infinitely many} coefficients. Which one to choose?}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Least sum of squares}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \lxsolplane{
+        \lxcircle{msipblue}
+        \addplot[only marks, mark=*, mark size=3pt, msiporange] coordinates {(0.6,0.3)};
+        \node[font=\large\bfseries, msiporange, anchor=west] at (axis cs:0.66,0.4) {$(0.6,\,0.3)$};
+      }
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item Least energy (\key{sum of squares})
+        \item Where a \key{circle} around the origin touches the line
+        \item Given by the \key{pseudo-inverse}
+      \end{itemize}
+      \vspace{2mm}
+    \keyeq{\min\ s[0]^2 + s[1]^2}
+    \end{column}
+  \end{columns}
+  \takeaway{\key{Two} nonzero coefficients remain}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Least sum of absolute values}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \lxsolplane{
+        \lxdiamond{msipblue, dashed}
+        \addplot[only marks, mark=*, mark size=3pt, msiporange] coordinates {(0.75,0)};
+        \node[font=\large\bfseries, msiporange, anchor=south west] at (axis cs:0.78,0.08) {$(0.75,\,0)$};
+      }
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item Least \key{sum of absolute values}
+        \item A \key{diamond} touches the line on an axis
+        \item \key{Basis pursuit}, solved by linear programming
+      \end{itemize}
+      \vspace{2mm}
+    \keyeq{\min\ |s[0]| + |s[1]|}
+    \end{column}
+  \end{columns}
+  \takeaway{Only \key{one} nonzero coefficient: \key{sparse}}
+\end{frame}

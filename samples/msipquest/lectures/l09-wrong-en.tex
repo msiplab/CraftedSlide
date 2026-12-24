@@ -1,0 +1,35 @@
+%% Lecture 9: wrong-answer slides (choices 1 and 3, in this order). English edition of l09-wrong.tex
+\questwrong{9}{Mosquito noise}{%
+  \begin{center}
+  \begin{tikzpicture}[x=5mm, y=4mm]
+    \fill[black!25] (0,0) rectangle (6,-6);
+    \fill[black!45] (6,0) rectangle (12,-6);
+    \fill[black!85] (9,0) rectangle (12,-6);
+    \foreach \k in {1,2} \draw[very thick, white, opacity=0.7] (9-0.45*\k,0) -- (9-0.45*\k,-6) (9+0.45*\k,0) -- (9+0.45*\k,-6);
+    \draw[very thick] (0,0) rectangle (12,-6);
+    \draw[line width=3pt, msipgreen] (6,0.4) -- (6,-6.4);
+    \node[font=\large\bfseries, msipgreen, anchor=north] at (4,-6.4) {step at the border = blocking artifact};
+    \draw[line width=2pt, msiporange] (7.9,0.3) rectangle (10.1,-6.3);
+    \node[font=\large\bfseries, msiporange, anchor=south] at (9,0.4) {around the edge = mosquito};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large At block borders: \key{blocking artifacts}}}
+
+\questwrong{9}{Jaggies}{%
+  \begin{center}
+  \begin{tikzpicture}[x=5mm, y=5mm]
+    \foreach \i in {0,...,7} {
+      \pgfmathtruncatemacro{\w}{\i+1}
+      \fill[msipblue!70] (0,-\i) rectangle (\w,-\i-1);
+    }
+    \draw[step=1, gray!40] (0,0) grid (8,-8);
+    \draw[very thick] (0,0) rectangle (8,-8);
+    \draw[line width=2pt, msiporange] (1,0) -- (1,-1) -- (2,-1) -- (2,-2) -- (3,-2) -- (3,-3) -- (4,-3);
+    \node[font=\large\bfseries, msiporange, anchor=west] at (8.6,-2) {jagged diagonal edges};
+    \node[font=\large, anchor=west] at (8.6,-3.6) {lecture 7: nearest-neighbor};
+    \node[font=\large, anchor=west] at (8.6,-4.8) {enlargement};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large Jaggies come from \key{enlarging}.\\Borders show \key{blocking artifacts}}}

@@ -1,7 +1,11 @@
 function [cfg, mcworld, info] = makeMsipQuest(opts)
-% MAKEMSIPQUEST  特別な教材「MSIP Quest」: 画像処理特論の第 1〜13 回を 1 つのワールドにまとめる (日本語版)
+% MAKEMSIPQUEST  特別な教材「MSIP Quest」: 画像処理特論の第 1〜13 回を 1 つのワールドにまとめる (日本語版・英語版)
 %
 %   [cfg, mcworld, info] = makeMsipQuest                 % samples/msipquest/msipquest_out/MSIP Quest.mcworld (と .html)
+%   makeMsipQuest(Language="en")                        % 英語版 msipquest_en_out/MSIP Quest (English).mcworld (と .html)
+%     英語版: 台本 msipquest-en.md (makeMsipQuestScript(Language="en") が lectures/lNN-script-en.md から)、
+%     スライド msipquest-slides-en.pdf (makeMsipQuestSlides(Language="en") が lectures/lNN-en.tex から)、
+%     読みの辞書 msipquest_dict_en.csv。ボタン・ヒントは英語 (cfg.language = "en")、話す人は Mippy。声は Kokoro (無ければ声なし)。
 %
 %   道順 (五十嵐キャンパス、東西 480 × 南北 160 ブロック。東から西へ):
 %     正門 (MSIP Quest の表紙) → 第 1〜13 回の建物 (中央図書館・農学部棟・生協・教育学部棟・理学部棟・産学連携共同研究棟・
@@ -15,6 +19,7 @@ function [cfg, mcworld, info] = makeMsipQuest(opts)
 %   lectures/lNN-script.md から台本 msipquest-ja.md (93 枚) に、セリフ・クイズ・行き先を差し込む。
 
 arguments
+    opts.Language (1, 1) string {mustBeMember(opts.Language, ["ja", "en"])} = "ja"
     opts.Dir (1, 1) string = ""
     opts.Speech (1, 1) logical = true
     opts.Cache (1, 1) string = ""
@@ -23,14 +28,20 @@ arguments
 end
 here = string(fileparts(mfilename("fullpath")));
 d = opts.Dir; if strlength(d) == 0, d = here; end
-pdf = fullfile(here, "msipquest-slides-ja.pdf");          % 93 ページ。ページ k = 台本のスライド k
-if ~isfile(pdf), pdf = makeMsipQuestSlides(); end
+lang = opts.Language;
+pdf = fullfile(here, "msipquest-slides-" + lang + ".pdf");   % 93 ページ。ページ k = 台本のスライド k
+if ~isfile(pdf), pdf = makeMsipQuestSlides(Language=lang); end
 
 cfg = crs.defaultConfig();
-cfg.scriptFile = fullfile(here, "msipquest-ja.md");
-cfg.dictFile = fullfile(here, "msipquest_dict.csv");
-cfg.language = "ja";
-cfg.title = "MSIP Quest";
+cfg.scriptFile = fullfile(here, "msipquest-" + lang + ".md");
+cfg.language = lang;
+if lang == "ja"
+    cfg.dictFile = fullfile(here, "msipquest_dict.csv");
+    cfg.title = "MSIP Quest"; outName = "msipquest_out";
+else
+    cfg.dictFile = fullfile(here, "msipquest_dict_en.csv");
+    cfg.title = "MSIP Quest (English)"; outName = "msipquest_en_out";
+end
 cfg.pdfFile = pdf;
 cfg.layout = "map";
 cfg.mapCenter = [37.8673 138.9424]; cfg.mapSize = [480 160];
@@ -38,7 +49,10 @@ if strlength(opts.Cache) > 0, cfg.mapCache = opts.Cache; end
 cfg.speech = opts.Speech;
 if cfg.speech
     try
-        if ispc, cfg.ttsEngine = "windows";
+        if lang == "en"                                 % 英語の声は Kokoro (samples/atip03 と同じ)
+            root = slc.findKokoro(cfg);
+            if strlength(string(root)) > 0, cfg.ttsEngine = "kokoro"; else, cfg.speech = false; end
+        elseif ispc, cfg.ttsEngine = "windows";
         else
             py = slc.findPyOpenJTalk(cfg);
             if strlength(string(py)) > 0, cfg.ttsEngine = "pyopenjtalk"; else, cfg.speech = false; end
@@ -47,11 +61,11 @@ if cfg.speech
         cfg.speech = false;
     end
 end
-[mcworld, info] = crs.exportWorld(cfg, fullfile(d, "msipquest_out"), MapData=opts.MapData);
+[mcworld, info] = crs.exportWorld(cfg, fullfile(d, outName), MapData=opts.MapData);
 for m = info.msgs', fprintf("  注意: %s\n", m); end
 fprintf("ワールド: %s (%d 地点)\n", mcworld, info.n);
 if opts.Html
-    html = crs.exportHtml(info.worldDir, replace(mcworld, ".mcworld", ".html"), Lang="ja");
+    html = crs.exportHtml(info.worldDir, replace(mcworld, ".mcworld", ".html"), Lang=lang);
     fprintf("ブラウザ版: %s\n", html);
 end
 end

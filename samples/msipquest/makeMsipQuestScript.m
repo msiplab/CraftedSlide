@@ -1,16 +1,23 @@
-function md = makeMsipQuestScript()
+function md = makeMsipQuestScript(opts)
 % MAKEMSIPQUESTSCRIPT  MSIP Quest の台本 (msipquest-ja.md) に、各回のセリフ・クイズ・行き先を差し込む
 %
-%   md = makeMsipQuestScript      % samples/msipquest/msipquest-ja.md を書き直す
+%   md = makeMsipQuestScript                  % samples/msipquest/msipquest-ja.md を書き直す
+%   md = makeMsipQuestScript(Language="en")   % 英語版 msipquest-en.md を lectures/lNN-script-en.md から書き直す
 %
 %   各回 N (1〜13) の 7 枚 (スライド b = 2 + 7 (N - 1) から): 入口・要点 3 枚・クイズ・不正解の行き先 2 つ。
 %   場所の行 (@at・@hint・@theme・@art・@goto) は台本のまま。セリフ・@quiz・@branch・@correct は
 %   lectures/lNN-script.md (## entrance・k1・k2・k3・quiz・wrongX・wrongY・correct) から作る。
 %   正解の知らせ (## correct) は次の回の入口の @correct に (入口の人が言う)。第 13 回の分はゴール (93) のセリフの頭に。
 %   スライド (PDF) のページとスライドの番号は同じ (makeMsipQuestSlides が同じ順に並べる)。
+%   ゴール (93) のセリフは、第 13 回の正解の知らせ + 台本のゴールの話 (日本語は「これで、」、英語は「You have now」から)。
 
+arguments
+    opts.Language (1, 1) string {mustBeMember(opts.Language, ["ja", "en"])} = "ja"
+end
 here = string(fileparts(mfilename("fullpath")));
-md = fullfile(here, "msipquest-ja.md");
+md = fullfile(here, "msipquest-" + opts.Language + ".md");
+sfx = ""; anchor = "これで、";                          % 各回のファイル (lNN-script.md / lNN-script-en.md) とゴールの話の始まり
+if opts.Language == "en", sfx = "-en"; anchor = "You have now"; end
 L = readlines(md, Encoding="UTF-8");
 % スライドごとに分ける: S{k} = [セリフの行; 指示の行]
 st = find(startsWith(L, "# slide ")); n = numel(st); S = cell(n, 1);
@@ -21,7 +28,7 @@ end
 if n ~= 93, error("msipquest:script", "台本のスライドが 93 枚ではありません (%d 枚)", n); end
 prevCorrect = "";
 for N = 1:13
-    P = readParts(fullfile(here, "lectures", sprintf("l%02d-script.md", N)));
+    P = readParts(fullfile(here, "lectures", sprintf("l%02d-script%s.md", N, sfx)));
     b = 2 + 7 * (N - 1);
     fn = string(fieldnames(P))'; w = sort(str2double(extractAfter(fn(startsWith(fn, "wrong")), "wrong")));
     if numel(w) ~= 2, error("msipquest:script", "第 %d 回: ## wrongX が 2 つではありません", N); end
@@ -41,7 +48,9 @@ for N = 1:13
 end
 % ゴール: 第 13 回の正解の知らせ + ゴールの話 (「これで、」から)
 g = S{93}; t = g(1); P13 = extractBetween(prevCorrect, "@correct """, """");
-S{93} = [P13 + " " + extractAfter(t, strfind(t, "これで、") - 1); g(2:end)];
+ia = strfind(t, anchor);
+if isempty(ia), error("msipquest:script", "ゴール (93) のセリフに「%s」がありません", anchor); end
+S{93} = [P13 + " " + extractAfter(t, ia(1) - 1); g(2:end)];
 out = strings(0, 1);
 for k = 1:n, out = [out; "# slide " + k; S{k}]; end %#ok<AGROW>
 writelines(out, md, Encoding="UTF-8");

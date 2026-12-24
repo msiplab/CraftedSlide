@@ -1,0 +1,30 @@
+%% Lecture 5: wrong-answer slides (choices 1 and 3, in this order). English edition of l05-wrong.tex
+\questwrong{5}{Sum of spectra}{%
+  \begin{center}
+  \begin{tikzpicture}
+    \node[font=\large, anchor=east] at (0,1.2) {\key{add} signals};
+    \node[font=\Large, anchor=west] at (0.3,1.2) {$x_1 + x_2 \;\rightarrow\; X_1 + X_2$};
+    \node[font=\large, anchor=west, msipblue] at (6.2,1.2) {(sum)};
+    \node[font=\large, anchor=east] at (0,0) {\key{convolve}};
+    \node[font=\Large, anchor=west] at (0.3,0) {$h * x \;\rightarrow\; H \times X$};
+    \node[font=\large\bfseries, anchor=west, msipgreen] at (6.2,0) {(product)};
+    \draw[very thick, msipgreen, rounded corners] (-2.2,-0.55) rectangle (8.4,0.55);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{3mm}
+  {\Large A sum comes from \key{adding} signals.\\Convolution is the \key{product} with\\the frequency response}}
+
+\questwrong{5}{Shuffled frequencies}{%
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (86,0) node[right, font=\large] {freq.};
+    \foreach \f/\hin/\hout in {10/14/13, 30/12/9, 50/13/5, 70/10/1.5} {
+      \draw[line width=6pt, msipblue!30] (\f-2,0) -- (\f-2,\hin);
+      \draw[line width=6pt, msiporange] (\f+2,0) -- (\f+2,\hout);
+    }
+    \node[font=\large, msipblue, anchor=west] at (2,22) {■ input};
+    \node[font=\large, msiporange, anchor=west] at (28,22) {■ output (lowpass filter)};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\Large Frequencies \key{stay in place}.\\Only the \key{size} of each one changes}}

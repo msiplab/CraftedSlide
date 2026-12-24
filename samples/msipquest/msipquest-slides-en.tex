@@ -1,0 +1,145 @@
+% このファイルは samples/msipquest/makeMsipQuestSlides.m が作る (手で直さない)。各回の中身は lectures/lNN-en.tex・lNN-wrong-en.tex
+\documentclass[10pt]{beamer}
+\usepackage[en]{questslides}
+\begin{document}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]\fill[questbase] (current page.south west) rectangle (current page.north east);
+\fill[msipgreen] ([yshift=10mm]current page.south west) rectangle ([yshift=12mm]current page.south east);
+\fill[msiporange] ([yshift=8mm]current page.south west) rectangle ([yshift=10mm]current page.south east);\end{tikzpicture}
+\vspace*{2mm}\begin{center}
+{\fontsize{34}{38}\selectfont\textbf{\textcolor{white}{MSIP Quest}}}\par\vspace{2mm}
+{\large\textcolor{white}{An adventure through 13 lectures of image processing}}\par\vspace{5mm}
+\colorbox{white}{\includegraphics[height=26mm]{../../resources/logomsiplab.png}}\par\vspace{5mm}
+{\small\textcolor{white}{Main Gate → 13 buildings → MSIPLab　|　MSIP Lab, Niigata University}}
+\end{center}
+\end{frame}
+\input{lectures/l01-en.tex}
+\begin{frame}[t]{Lecture 1: Quiz}
+\vspace{1mm}{\Large\textbf{How many values can an 8-bit pixel take?}}\par\vspace{3mm}
+\choice{1}{256 values}
+\choice{2}{255 values}
+\choice{3}{8 values}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l01-wrong-en.tex}
+\input{lectures/l02-en.tex}
+\begin{frame}[t]{Lecture 2: Quiz}
+\vspace{1mm}{\Large\textbf{Power-law transform: what happens when gamma is less than 1?}}\par\vspace{3mm}
+\choice{1}{Image gets darker}
+\choice{2}{Becomes uniform}
+\choice{3}{Image gets brighter}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l02-wrong-en.tex}
+\input{lectures/l03-en.tex}
+\begin{frame}[t]{Lecture 3: Quiz}
+\vspace{1mm}{\Large\textbf{Which sorted value does a 3\ensuremath{\times}3 median filter output?}}\par\vspace{3mm}
+\choice{1}{1st}
+\choice{2}{5th}
+\choice{3}{9th}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l03-wrong-en.tex}
+\input{lectures/l04-en.tex}
+\begin{frame}[t]{Lecture 4: Quiz}
+\vspace{1mm}{\Large\textbf{What alone determines a linear shift-invariant system?}}\par\vspace{3mm}
+\choice{1}{Impulse response}
+\choice{2}{Histogram}
+\choice{3}{Neighborhood median}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l04-wrong-en.tex}
+\input{lectures/l05-en.tex}
+\begin{frame}[t]{Lecture 5: Quiz}
+\vspace{1mm}{\Large\textbf{What does convolution in space become in the frequency domain?}}\par\vspace{3mm}
+\choice{1}{Sum of spectra}
+\choice{2}{Product of spectra}
+\choice{3}{Shuffled frequencies}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l05-wrong-en.tex}
+\input{lectures/l06-en.tex}
+\begin{frame}[t]{Lecture 6: Quiz}
+\vspace{1mm}{\Large\textbf{Sampling interval too large, spectral copies overlap: what is it?}}\par\vspace{3mm}
+\choice{1}{Imaging}
+\choice{2}{Quantization}
+\choice{3}{Aliasing}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l06-wrong-en.tex}
+\input{lectures/l07-en.tex}
+\begin{frame}[t]{Lecture 7: Quiz}
+\vspace{1mm}{\Large\textbf{In decimation, what does the filter before downsampling do?}}\par\vspace{3mm}
+\choice{1}{Suppress aliasing}
+\choice{2}{Suppress imaging}
+\choice{3}{Enhance edges}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l07-wrong-en.tex}
+\input{lectures/l08-en.tex}
+\begin{frame}[t]{Lecture 8: Quiz}
+\vspace{1mm}{\Large\textbf{8\ensuremath{\times}8 block DCT: where do the large coefficients gather?}}\par\vspace{3mm}
+\choice{1}{Bottom right, high}
+\choice{2}{Center of block}
+\choice{3}{Top left, near DC}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l08-wrong-en.tex}
+\input{lectures/l09-en.tex}
+\begin{frame}[t]{Lecture 9: Quiz}
+\vspace{1mm}{\Large\textbf{Strong block DCT compression: what appears at block borders?}}\par\vspace{3mm}
+\choice{1}{Mosquito noise}
+\choice{2}{Blocking artifacts}
+\choice{3}{Jaggies}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l09-wrong-en.tex}
+\input{lectures/l10-en.tex}
+\begin{frame}[t]{Lecture 10: Quiz}
+\vspace{1mm}{\Large\textbf{Which method minimizes the sum of absolute values of the coefficients?}}\par\vspace{3mm}
+\choice{1}{Basis pursuit}
+\choice{2}{Pseudo-inverse}
+\choice{3}{Matching pursuit}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l10-wrong-en.tex}
+\input{lectures/l11-en.tex}
+\begin{frame}[t]{Lecture 11: Quiz}
+\vspace{1mm}{\Large\textbf{What is the proximal operator of the 1-norm?}}\par\vspace{3mm}
+\choice{1}{Hard thresholding}
+\choice{2}{Soft thresholding}
+\choice{3}{Averaging filter}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l11-wrong-en.tex}
+\input{lectures/l12-en.tex}
+\begin{frame}[t]{Lecture 12: Quiz}
+\vspace{1mm}{\Large\textbf{What does the measurement matrix H of super-resolution represent?}}\par\vspace{3mm}
+\choice{1}{Missing pixels}
+\choice{2}{Random projection}
+\choice{3}{Blur, downsampling}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l12-wrong-en.tex}
+\input{lectures/l13-en.tex}
+\begin{frame}[t]{Lecture 13: Quiz}
+\vspace{1mm}{\Large\textbf{In k-SVD, which step alternates with sparse approximation?}}\par\vspace{3mm}
+\choice{1}{Dictionary update}
+\choice{2}{Eigendecomposition}
+\choice{3}{Soft thresholding}
+\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}Each answer leads to a different place. Go there to see if you were right\end{beamercolorbox}\vspace{3mm}
+\end{frame}
+\input{lectures/l13-wrong-en.tex}
+\questlecture{13}{Goal}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]\fill[questbase] (current page.south west) rectangle (current page.north east);
+\fill[msipgreen] ([yshift=10mm]current page.south west) rectangle ([yshift=12mm]current page.south east);
+\fill[msiporange] ([yshift=8mm]current page.south west) rectangle ([yshift=10mm]current page.south east);\end{tikzpicture}
+\vspace*{1mm}\begin{center}
+{\fontsize{28}{32}\selectfont\textbf{\textcolor{white}{MSIP Quest Cleared!}}}\par\vspace{4mm}
+\goldcap{0.95}{../../resources/logomsiplab.png}\hspace{10mm}\raisebox{6mm}{\colorbox{white}{\includegraphics[height=24mm]{../../resources/qr/msiplab.png}}}\par\vspace{4mm}
+{\textcolor{white}{A golden doctoral cap for you, who learned all 13 lectures}}\par\vspace{2mm}
+{\small\textcolor{white}{Visit our lab website from the QR code　|　Well done!}}
+\end{center}
+\end{frame}
+\end{document}

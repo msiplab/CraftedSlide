@@ -1,0 +1,85 @@
+%% Lecture 5 "Fourier Analysis": entrance + 3 key slides (English edition of l05.tex)
+\questentrance{5}{Fourier Analysis}{フーリエ解析}{Faculty of Science}
+  {Splitting a signal into \key{sinusoids} (spectrum)}
+  {\key{Convolution} is \key{multiplication} per frequency}
+  {Waves in images have a \key{direction} and a \key{fineness}}
+
+%-------------------------------------------------------------
+\begin{frame}{Splitting a signal into sinusoids}
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \begin{scope}
+      \draw[thick, gray] (0,0) -- (24,0);
+      \draw[very thick, msipblue, domain=0:24, samples=60] plot (\x, {5*sin(\x*15)});
+      \node[font=\large, msipblue] at (12,10) {slow};
+    \end{scope}
+    \node[font=\Large] at (29,0) {$+$};
+    \begin{scope}[xshift=34mm]
+      \draw[thick, gray] (0,0) -- (24,0);
+      \draw[very thick, msipgreen, domain=0:24, samples=90] plot (\x, {2.5*sin(\x*60)});
+      \node[font=\large, msipgreen] at (12,10) {fast};
+    \end{scope}
+    \node[font=\Large] at (63,0) {$=$};
+    \begin{scope}[xshift=68mm]
+      \draw[thick, gray] (0,0) -- (24,0);
+      \draw[very thick, black!80, domain=0:24, samples=120] plot (\x, {5*sin(\x*15)+2.5*sin(\x*60)});
+      \node[font=\large] at (12,10) {signal};
+    \end{scope}
+    \begin{scope}[yshift=-27mm, xshift=22mm]
+      \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (52,0) node[right, font=\large] {frequency};
+      \draw[line width=2.5pt, msipblue] (10,0) -- (10,13);
+      \draw[line width=2.5pt, msipgreen] (40,0) -- (40,6.5);
+      \fill[msipblue] (10,13) circle (1.2); \fill[msipgreen] (40,6.5) circle (1.2);
+      \node[font=\large\bfseries, msiporange, anchor=west] at (14,12) {spectrum};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large Which frequencies, and how much of each}
+  \takeaway{That distribution is the \key{frequency spectrum} (amplitude and phase spectra)}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Convolution is multiplication per frequency}
+  \keyeq{y = h * x \quad\Longleftrightarrow\quad Y(\omega) = H(\omega)\,X(\omega)}
+  \vspace{1mm}
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \foreach \sx/\lab in {0/{input $X$}, 37/{freq. response $H$}, 74/{output $Y$}} {
+      \draw[thick] (\sx,0) -- (\sx+28,0);
+      \node[font=\large] at (\sx+14,-5) {\lab};
+    }
+    \draw[very thick, msipblue, fill=msipblue!20] (0,0) -- (0,14) -- (28,14) -- (28,0);
+    \draw[very thick, msipgreen, domain=0:28, samples=40] plot (37+\x, {16*exp(-(\x/11)^2)});
+    \draw[very thick, msiporange, fill=msiporange!20, domain=0:28, samples=40] plot (74+\x, {14*exp(-(\x/11)^2)}) -- (102,0) -- (74,0) -- cycle;
+    \node[font=\Large] at (32.5,7) {$\times$};
+    \node[font=\Large] at (69.5,7) {$=$};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large $H$: Fourier transform of the \key{impulse response}\\(the \key{frequency response})}
+  \takeaway{A filter \key{boosts or attenuates} each frequency}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Waves in images have a direction}
+  \begin{center}
+  \begin{tikzpicture}
+    \foreach \a/\b/\sx/\lab in {1/0/0/{vertical}, 0/2/3.6/{horizontal}, 1/2/7.2/{diagonal}} {
+      \begin{scope}[xshift=\sx cm]
+        \foreach \i in {0,...,15} \foreach \j in {0,...,15} {
+          \pgfmathsetmacro{\g}{50+45*cos(360*(\a*\i+\b*\j)/16)}
+          \fill[black!\g] (\j*0.18,-\i*0.18) rectangle ++(0.18,-0.18);
+        }
+        \draw[thick] (0,0) rectangle (2.88,-2.88);
+        \pgfmathsetmacro{\nn}{sqrt(\a*\a+\b*\b)}
+        \draw[-{Stealth[length=3mm]}, line width=2.5pt, msiporange] (1.44,-1.44) -- ++({0.55*\b},{-0.55*\a});
+        \node[font=\large, below] at (1.44,-3.0) {\lab};
+      \end{scope}
+    }
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large Oscillates along the angular frequency vector $\bm{\nu}$ (\textcolor{msiporange}{\textbf{arrow}}); stripes are \key{perpendicular} to it}
+  \takeaway{The longer $\bm{\nu}$, the \key{finer} the stripes (higher frequency)}
+\end{frame}

@@ -1,0 +1,25 @@
+%% Lecture 3: wrong-answer slides (choices 1 and 3, in this order). English edition of l03-wrong.tex
+%% The 9 sorted values: #1 = chosen rank (1 or 9)
+\newcommand{\lIIIsortedrow}[1]{%
+  \begin{center}
+  \begin{tikzpicture}[x=9.6mm, y=8mm]
+    \foreach \v [count=\k from 1] in {19,35,44,56,77,90,115,158,181} {
+      \ifnum\k=5 \def\fc{msipgreen!25}\def\dc{msipgreen}\else\ifnum\k=#1 \def\fc{msiporange!25}\def\dc{msiporange}\else \def\fc{msipblue!12}\def\dc{black}\fi\fi
+      \draw[very thick, draw=\dc, fill=\fc] (\k,0) rectangle ++(0.9,1);
+      \node[font=\large] at (\k+0.45,0.5) {\v};
+      \node[font=\normalsize, black!60] at (\k+0.45,1.35) {\k};
+    }
+    \node[font=\large\bfseries, below, align=center, msiporange] at (#1+0.45,-0.1) {\ifnum#1=1 minimum\else maximum\fi};
+    \node[font=\large\bfseries, below, align=center, msipgreen] at (5.45,-0.1) {median};
+  \end{tikzpicture}
+  \end{center}}
+
+\questwrong{3}{1st}{%
+  \lIIIsortedrow{1}
+  \vspace{3mm}
+  {\Large The 1st is the \key{minimum filter} (dark areas grow).\\The middle of 9 is the \key{5th}}}
+
+\questwrong{3}{9th}{%
+  \lIIIsortedrow{9}
+  \vspace{3mm}
+  {\Large The 9th is the \key{maximum filter} (bright areas grow).\\The middle of 9 is the \key{5th}}}

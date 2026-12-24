@@ -1,0 +1,34 @@
+%% Lecture 11: wrong-answer slides (choices 1 and 3, in this order). English edition of l11-wrong.tex
+\questwrong{11}{Hard thresholding}{%
+  \begin{center}
+  \begin{tikzpicture}[x=5mm, y=5mm, >=Stealth]
+    \begin{scope}
+      \draw[->, thick, gray] (-2.6,0) -- (2.7,0);
+      \draw[->, thick, gray] (0,-2.2) -- (0,2.3);
+      \draw[line width=2.2pt, msiporange] (-2.4,-2.4) -- (-1,-1); \draw[line width=2.2pt, msiporange] (-1,0) -- (1,0); \draw[line width=2.2pt, msiporange] (1,1) -- (2.4,2.4);
+      \node[font=\large\bfseries, msiporange] at (0,-2.9) {hard: keeps as is};
+    \end{scope}
+    \begin{scope}[xshift=58mm]
+      \draw[->, thick, gray] (-2.6,0) -- (2.7,0);
+      \draw[->, thick, gray] (0,-2.2) -- (0,2.3);
+      \draw[dashed, thick, gray] (-2.2,-2.2) -- (2.2,2.2);
+      \draw[line width=2.2pt, msipblue] (-2.4,-1.4) -- (-1,0) -- (1,0) -- (2.4,1.4);
+      \node[font=\large\bfseries, msipblue] at (0,-2.9) {soft: shrinks by $\lambda$};
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large Hard thresholding keeps large coefficients \key{as they are}. The proximal operator of the 1-norm is \key{soft thresholding}, which shrinks large ones too}}
+
+\questwrong{11}{Averaging filter}{%
+  \begin{center}
+  \begin{tikzpicture}[x=10mm, >=Stealth]
+    \foreach \v/\x in {3/0, 8/1, 2/2, 7/3, 5/4} \draw[thick, fill=msipblue!15] (\x,0) rectangle ++(0.9,0.9) node[midway, font=\large] {\v};
+    \draw[very thick, msiporange] (0.95,-0.08) rectangle (3.9,0.98);
+    \draw[->, very thick, msiporange] (2.45,-0.15) -- (2.45,-0.9);
+    \draw[thick, fill=msiporange!20] (2,-1.85) rectangle ++(0.9,0.9) node[midway, font=\large] {\textbf{5.7}};
+    \node[font=\large, msiporange, anchor=west] at (3.1,-1.4) {average of 3};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\large An averaging filter is a \key{linear} filter that averages nearby values. The proximal operator of the 1-norm is \key{soft thresholding}, which shrinks coefficients \key{one by one}}}

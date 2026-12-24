@@ -1,0 +1,86 @@
+%% Lecture 12 "Image Restoration": entrance + 3 key slides (English edition of l12.tex)
+\questentrance{12}{Image Restoration}{画像復元}{Research Bldg. (Info. Sci. \& Eng.)}
+  {Observation model $\mathbf{v}=\mathbf{H}\mathbf{x}+\mathbf{w}$}
+  {\key{Regularization} keeps noise from blowing up}
+  {A \key{measurement matrix} $\mathbf{H}$ for each problem}
+
+%-------------------------------------------------------------
+\begin{frame}{Observation model and inverse problem}
+  \begin{center}
+  \begin{tikzpicture}[>=Stealth, x=3.7mm, y=3.7mm]
+    \foreach \i in {0,...,3} \foreach \j in {0,...,3} {
+      \pgfmathsetmacro{\g}{ifthenelse(\i==\j || \i+\j==3, 80, 10)}
+      \fill[black!\g] (\j,-\i) rectangle ++(1,-1);
+    }
+    \draw[thick] (0,0) rectangle (4,-4);
+    \node[font=\large] at (2,-5) {original $\mathbf{x}$};
+    \node[draw=msipblue, fill=msipblue!12, line width=1.4pt, minimum size=9mm, font=\Large] (H) at (7.5,-2) {$\mathbf{H}$};
+    \node[draw, thick, circle, inner sep=1pt, font=\large] (a) at (11,-2) {$+$};
+    \node[font=\large] (w) at (11,1.2) {$\mathbf{w}$};
+    \foreach \i in {0,...,3} \foreach \j in {0,...,3} {
+      \pgfmathsetmacro{\g}{ifthenelse(\i==\j || \i+\j==3, 50, 25)+mod(13*\i+7*\j,3)*5}
+      \fill[black!\g] (\j+14,-\i) rectangle ++(1,-1);
+    }
+    \draw[thick] (14,0) rectangle (18,-4);
+    \node[font=\large] at (16,-5) {observed $\mathbf{v}$};
+    \draw[->, very thick] (4.2,-2) -- (H); \draw[->, very thick] (H) -- (a); \draw[->, very thick] (w) -- (a); \draw[->, very thick] (a) -- (13.8,-2);
+    \draw[->, line width=3pt, msiporange] (18.5,-2) -- (23.5,-2) node[midway, below=2mm, font=\large\bfseries] {restore};
+    \node[font=\Large] at (25,-2) {$\hat{\mathbf{x}}$};
+  \end{tikzpicture}
+  \end{center}
+  \keyeq{\mathbf{v} = \mathbf{H}\mathbf{x} + \mathbf{w}}
+  \takeaway{Finding $\mathbf{x}$ from $\mathbf{v}$ is an \key{inverse problem}; $\mathbf{H}$ is the measurement matrix}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{Regularization keeps noise from blowing up}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[width=60mm, height=40mm, xmin=0, xmax=1, ymin=0, ymax=4.2,
+            xlabel={\large frequency}, xtick=\empty, ytick={1}, tick label style={font=\large},
+            axis lines=left, line width=1pt, clip=false]
+          \addplot[domain=0:1, samples=60, line width=2pt, black!60] {exp(-6*x^2)};
+          \addplot[domain=0:0.489, samples=60, line width=2pt, msiporange] {exp(6*x^2)};
+          \addplot[domain=0:1, samples=60, line width=2pt, msipblue] {exp(-6*x^2)/(exp(-12*x^2)+0.06)};
+          \node[font=\large, anchor=south west] at (axis cs:0,4.25) {gain};
+          \node[font=\large\bfseries, msiporange, anchor=west] at (axis cs:0.55,3.7) {inverse filter};
+          \node[font=\large\bfseries, msipblue, anchor=south] at (axis cs:0.62,2.1) {Wiener};
+          \node[font=\large\bfseries, black!60, anchor=south west] (b) at (axis cs:0.74,0.9) {blur};
+          \draw[thick, black!60] (axis cs:0.76,0.95) -- (axis cs:0.45,0.32);
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \large
+      \begin{itemize}
+        \setlength\itemsep{3mm}
+        \item Solved as is (inverse filter), noise \key{blows up}
+        \item The Wiener filter \key{limits} the gain
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \keyeq{\min_{\mathbf{x}}\ \tfrac12\|\mathbf{v}-\mathbf{H}\mathbf{x}\|_2^2+\tfrac{\lambda}{2}\|\mathbf{L}\mathbf{x}\|_2^2}
+  \takeaway{PSNR: least squares $-104$ dB → Wiener \key{23.6 dB}}
+\end{frame}
+
+%-------------------------------------------------------------
+\begin{frame}{A measurement matrix $\mathbf{H}$ for each problem}
+  \renewcommand{\arraystretch}{1.25}
+  \large
+  \begin{center}
+  \begin{tabular}{@{}c@{\quad}l@{\quad}l@{}}
+    \tikz[x=2.6mm, y=2.6mm, baseline=-6mm]{\foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{mod(11*\i+7*\j,5)*12+10}\fill[black!\g] (\j,-\i) rectangle ++(1,-1);} \draw[thick] (0,0) rectangle (4,-4);}
+      & denoising & identity $\mathbf{I}$ \\
+    \tikz[x=2.6mm, y=2.6mm, baseline=-6mm]{\shade[inner color=black!70, outer color=black!5] (0,0) rectangle (4,-4); \draw[thick] (0,0) rectangle (4,-4);}
+      & deblurring & convolution \\
+    \tikz[x=2.6mm, y=2.6mm, baseline=-6mm]{\foreach \i in {0,1} \foreach \j in {0,1} {\pgfmathsetmacro{\g}{20+25*\i+15*\j}\fill[black!\g] (2*\j,-2*\i) rectangle ++(2,-2);} \draw[thick] (0,0) rectangle (4,-4);}
+      & \textbf{\textcolor{msipblue}{super-resolution}} & \key{blur and downsampling} \\
+    \tikz[x=2.6mm, y=2.6mm, baseline=-6mm]{\fill[black!40] (0,0) rectangle (4,-4); \foreach \p in {(1,0),(3,-1),(0,-2),(2,-3)} \fill[white] \p rectangle ++(1,-1); \draw[thick] (0,0) rectangle (4,-4);}
+      & inpainting & missing pixels (0 or 1) \\
+    \tikz[x=2.6mm, y=2.6mm, baseline=-6mm]{\foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{mod(29*\i+17*\j+5,7)*12+5}\fill[msipgreen!\g] (\j,-\i) rectangle ++(1,-1);} \draw[thick] (0,0) rectangle (4,-4);}
+      & compressed sensing & random proj.\ + downsampling \\
+  \end{tabular}
+  \end{center}
+  \takeaway{Just change $\mathbf{H}$: many restorations in \key{one framework}}
+\end{frame}

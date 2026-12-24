@@ -108,7 +108,7 @@ crs.preview(mcworld, Show=true);                     % 中を歩ける窓 (W・S
 |---|---|---|
 | 見本 | `addpath samples/demo; makeDemo` | 4 枚・クイズ 2 問の部屋のワールド |
 | 地図見本 | `addpath samples/mapdemo; makeMapDemo` | 新潟大学 五十嵐キャンパスの正門から、工学部 A棟の MSIP Lab まで（Mapping Toolbox とインターネットが要る） |
-| MSIP Quest | `addpath samples/msipquest; makeMsipQuest` | 画像処理特論の第 1〜13 回を 1 つのワールドに。13 の建物を回り、ゴールは金の博士の帽子。受講案内のパンフレットは `samples/msipquest/guide` |
+| MSIP Quest | `addpath samples/msipquest; makeMsipQuest`（英語版は `makeMsipQuest(Language="en")`） | 画像処理特論の第 1〜13 回を 1 つのワールドに。13 の建物を回り、ゴールは金の博士の帽子。受講案内のパンフレットは `samples/msipquest/guide` |
 | MSIP Lab ツアー | `addpath samples/labtour; makeLabTour` | 研究室を選ぶ学部生向けの研究室紹介。9 つの建物を回り、ゴールで研究室のホームページの QR に着く。`makeLabTour(MapSource="generated")` で架空のキャンパスの上にも作れる |
 
 ## 必要なもの

@@ -1,0 +1,170 @@
+%%
+%% MSIP Quest pamphlet, English version (A4, 2 pages, LuaLaTeX)
+%%
+%% Build    latexmk msipquest-pamphlet-en.tex   (latexmkrc selects LuaLaTeX and docs/manual/craftedslidemanual.sty)
+%% Same layout and figures as msipquest-pamphlet-ja.tex (the screenshots show the Japanese world).
+%% Building names and lecture titles follow ../msipquest-en.md. No answers are given (handed to students).
+%%
+\documentclass[a4paper,11pt]{ltjsarticle}
+\usepackage{craftedslidemanual}
+\geometry{margin=13mm}
+\graphicspath{{figures/}{../../../resources/qr/}}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\definecolor{msipblue}{HTML}{2E75B6}
+\definecolor{msipgreen}{HTML}{548235}
+\definecolor{msiporange}{HTML}{C55A11}
+\definecolor{questgold}{HTML}{D9A50D}
+
+% 特長の箱
+\newtcolorbox{feature}[1]{colback=aslpale, colframe=aslgreen, boxrule=0.8pt, arc=3pt,
+  left=2mm, right=2mm, top=1mm, bottom=1mm, fonttitle=\gtfamily\sffamily\bfseries, title={#1}}
+% 建物の 1 つ (番号・建物・回の題)
+\newcommand{\qstop}[3]{%
+  \tikz[baseline=-0.6ex]\node[circle, fill=msipblue, text=white, font=\small\bfseries, minimum size=5.6mm, inner sep=0pt]{#1};%
+  \hspace{1.2mm}{\footnotesize{\sffamily\bfseries #2}\hspace{1mm}{\color{black!70}#3}}\par\vspace{1.2mm}}
+\newcommand{\qmark}[2]{\tikz[baseline=-0.6ex]\node[circle, fill=#1, text=white, font=\small\bfseries, minimum size=5.6mm, inner sep=0pt]{#2};}
+
+% ltjsarticle sets a wide line pitch for Japanese; tighten it for English text
+\linespread{0.84}
+
+\begin{document}
+
+%=============================================================
+% Front
+%=============================================================
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[aslgreen] (current page.north west) rectangle ([yshift=-50mm]current page.north east);
+  \fill[msipblue] ([yshift=-50mm]current page.north west) rectangle ([yshift=-51.5mm]current page.north east);
+  \fill[msipgreen] ([yshift=-51.5mm]current page.north west) rectangle ([yshift=-53mm]current page.north east);
+  \fill[msiporange] ([yshift=-53mm]current page.north west) rectangle ([yshift=-54.5mm]current page.north east);
+  \node[anchor=north west, text=white, align=left, font=\sffamily]
+    at ([xshift=13mm, yshift=-9mm]current page.north west)
+    {{\large Advanced Topics in Image Processing \,/\, Student Guide}\\[3mm]
+     {\fontsize{34}{40}\selectfont\bfseries MSIP Quest}\\[3mm]
+     {\fontsize{17}{22}\selectfont\bfseries An adventure through all 13 lectures}\\[3mm]
+     {\normalsize Visit 13 buildings on the Ikarashi campus and review every lecture with slides and quizzes}};
+  \node[anchor=north east, draw=white, line width=1.5pt, inner sep=0pt] at ([xshift=-13mm, yshift=-8mm]current page.north east)
+    {\includegraphics[width=33mm]{mippy-front.png}};
+\end{tikzpicture}
+\vspace*{41mm}
+
+\begin{center}
+  \includegraphics[width=0.66\linewidth]{gate.png}\\[0.5mm]
+  {\small The Main Gate, where you start. Your guide Mippy (photo, top right) explains how to begin, with voice and subtitles.}
+\end{center}
+
+\smallskip
+\begin{minipage}[t]{0.32\linewidth}
+\begin{feature}{Walk the real campus}
+  The map is built from the real Ikarashi campus. Every building stands where it really is.
+\end{feature}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\linewidth}
+\begin{feature}{Voice and subtitles}
+  Talk to the guide beside the slides in each building, and they explain the slides in English.
+\end{feature}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\linewidth}
+\begin{feature}{Your answer picks the way}
+  Each quiz answer sends you to a different place. You find out there whether you were right.
+\end{feature}
+\end{minipage}
+
+\medskip
+{\sffamily\bfseries\large\color{aslgreen} Buildings and lectures}\par\smallskip
+\begin{minipage}[t]{0.5\linewidth}
+\qstop{1}{Central Library}{Digital Image Representation}
+\qstop{2}{Faculty of Agriculture}{Input and Output of Images}
+\qstop{3}{Co-op}{Image Smoothing and Sharpening}
+\qstop{4}{Faculty of Education}{Linear Shift-Invariant Systems}
+\qstop{5}{Faculty of Science}{Fourier Analysis}
+\qstop{6}{Industry Collaboration Bldg.}{Sampling}
+\qstop{7}{Research Bldg. (Life \& Env.)}{Geometric Image Processing}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\qstop{8}{Disaster Research Institute}{Discrete Cosine Transforms}
+\qstop{9}{Gymnasium 1}{Discrete Wavelet Transforms}
+\qstop{10}{Gymnasiums 2 \& 3}{Redundant Transforms}
+\qstop{11}{Natural Science Bldg.}{Image Denoising}
+\qstop{12}{Research Bldg. (Info. Sci. \& Eng.)}{Image Restoration}
+\qstop{13}{Yukyu Kaikan}{Dictionary Learning}
+\qmark{questgold}{G}\hspace{1.2mm}{\footnotesize{\sffamily\bfseries In front of MSIPLab, Eng. Bldg. A}\hspace{1mm}{\color{black!70}Goal}}\par
+\end{minipage}\par\smallskip
+{\small The numbers are the lecture numbers. In every building, you hear what the building teaches at the entrance, see three key slides in the exhibit hall, and answer one question in the quiz room (13 questions in all).}
+
+\vfill
+\begin{tcolorbox}[colback=white, colframe=msiporange, boxrule=0.8pt, arc=3pt, left=3mm, right=3mm]
+\begin{tabularx}{\linewidth}{@{}>{\sffamily\bfseries}p{0.17\linewidth}>{\raggedright\arraybackslash}X@{}}
+  For & Students of Advanced Topics in Image Processing (to review all 13 lectures) \\
+  Time & Roughly 5--10 minutes per lecture (estimate). Play at your own pace, as often as you like \\
+  You need & Minecraft Education or Minecraft Bedrock Edition (PC or tablet). Without Minecraft, use the browser version \\
+  Get it & The world file (\code{MSIPQuest-en.mcworld}) and the browser version (\code{MSIPQuest-en.html}) are shared in the class Teams \\
+\end{tabularx}
+\end{tcolorbox}
+
+\newpage
+%=============================================================
+% Back
+%=============================================================
+{\sffamily\bfseries\Large\color{aslgreen} How to play}\par\medskip
+
+\begin{tikzpicture}[node distance=4mm]
+  \node[aslstep, text width=38mm] (a) {1. Open the file};
+  \node[aslstep, text width=38mm, right=of a] (b) {2. Talk to people};
+  \node[aslstep, text width=38mm, right=of b] (c) {3. Walk to the beam};
+  \node[aslstep, text width=38mm, right=of c] (d) {4. Answer the quiz};
+  \draw[-latex, thick, aslgreen] (a) -- (b);
+  \draw[-latex, thick, aslgreen] (b) -- (c);
+  \draw[-latex, thick, aslgreen] (c) -- (d);
+\end{tikzpicture}
+
+\medskip
+\begin{enumerate}[leftmargin=*, itemsep=0.3mm]
+  \item \textbf{Open the file:} Double-click \code{MSIPQuest-en.mcworld} to import the world into Minecraft. Open it and wait a moment: the map and buildings are built, and you are taken to the Main Gate. Without Minecraft, open \code{MSIPQuest-en.html} in a web browser.
+  \item \textbf{Talk to people:} Right-click a person (long-press on a tablet) to open the dialog, and the explanation plays with voice and subtitles. \textbf{[Next]} sets your next destination.
+  \item \textbf{Walk to the beam:} A beam of light rising to the sky marks your destination. Place names are written above each building's entrance gate and on the signs in the outdoor squares. When you leave a building, face your next destination as you walk out. The beam disappears when you arrive.
+  \item \textbf{Answer the quiz:} Talk to Mippy, choose an answer, and go where it leads. If you are right, the person at the entrance of the next building tells you ``Correct!'' If not, you reach a square somewhere on campus, hear why that answer is wrong, and go back to the quiz room to try again.
+\end{enumerate}
+
+\smallskip
+\begin{center}
+  \begin{tabular}{@{}c@{\hspace{2mm}}c@{\hspace{2mm}}c@{}}
+    \includegraphics[width=0.322\linewidth, height=0.1876\linewidth]{door.png} &
+    \includegraphics[width=0.322\linewidth, height=0.1876\linewidth]{hall.png} &
+    \includegraphics[width=0.322\linewidth, height=0.1876\linewidth]{quiz.png} \\
+    {\small Entrance (name sign and beam)} & {\small Exhibit hall (slides and guide)} & {\small Quiz room (question and Mippy)}
+  \end{tabular}
+\end{center}
+
+\begin{center}
+  \includegraphics[width=0.84\linewidth]{map.png}\\[0.5mm]
+  \parbox{0.84\linewidth}{\small The route (north is up). \qmark{aslgreen}{S} is the Main Gate, the numbers are the lectures, and \qmark{questgold}{G} is the goal. Depending on your answers, you may also stop at other squares on the way.}
+\end{center}
+
+\smallskip
+\begin{minipage}[c]{0.22\linewidth}
+  \begin{center}\begin{tikzpicture}\fill[questgold!25, rounded corners=3mm] (0,0) rectangle (3,3);\draw[questgold!80!black, line width=1.2pt, rounded corners=3mm] (0,0) rectangle (3,3);\node[font=\fontsize{60}{60}\selectfont\bfseries, text=questgold!80!black] at (1.5,1.5) {?};\end{tikzpicture}\end{center}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\linewidth}
+  {\sffamily\bfseries\color{questgold!80!black} What awaits at the goal?}\par\smallskip
+  {\small Solve all 13 questions and reach MSIPLab in Engineering Building A. A reward for clearing the quest awaits you there. Find out what it is when you arrive.}
+
+  \medskip
+  {\sffamily\bfseries\color{aslgreen} Safe to play}\par\smallskip
+  {\small You cannot break or place blocks. There are no monsters, you never get hungry, and falling does not hurt. It is always a sunny day. Questions? Ask in the class Teams.}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.24\linewidth}
+  \centering
+  \includegraphics[width=0.6\linewidth]{msiplab.png}\\
+  {\small Lab website}\\
+  {\fontsize{5.5}{7}\selectfont\texttt{www.eng.niigata-u.ac.jp/\textasciitilde msiplab/}}
+\end{minipage}
+
+\vfill
+\medskip
+{\scriptsize\linespread{1}\selectfont MSIP Lab (Multidimensional Signal and Image Processing Lab), Faculty of Engineering, Niigata University \quad December 2026 (trial)\\
+Map data \copyright\ OpenStreetMap contributors (ODbL); elevation: GSI (Geospatial Information Authority of Japan) elevation tiles. The guide Mippy and the wall pictures belong to MSIP Lab.
+Made with CraftedSlide. Minecraft is a trademark of Mojang Synergies AB.}
+
+\end{document}
