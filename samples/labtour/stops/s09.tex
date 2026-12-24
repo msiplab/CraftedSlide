@@ -1,17 +1,38 @@
 %% 9. 研究室発のソフトウェアと教材 (悠久会館)。元: ホームページのトップ「研究室発のソフトウェア」と「教材・資料」
+%% 図: figures/b09_saivdr_logo.png・b09_tansacnet_logo.png・b06_arive_logo.png・b04_radsrcest_logo.png・b09_sl_family.png (研究室のホームページ、2026-12)
 \tourentrance{9}{ソフトウェアと教材}{Software and Materials}{悠久会館}
   {研究の成果を\key{誰でも使える}形に}
   {講義と発表の\key{教材アプリ}}
   {asl_featured.png}
 
+% スライドと台本から作るアプリ。#1 = 強調するアプリの番号 (1: VoicedSlide、2: AnimatedSlide、3: CraftedSlide)。不正解の解説で使う
+\newcommand{\msipslideapps}[1]{%
+  \begin{tikzpicture}[x=1mm, y=1mm, >={Stealth[length=2.4mm]},
+      src/.style={draw=black!50, very thick, fill=black!5, rounded corners=2pt, minimum width=24mm, minimum height=20mm, align=center, font=\large},
+      app/.style={draw, very thick, rounded corners=2pt, minimum width=40mm, minimum height=9mm, font=\large\bfseries, anchor=west},
+      outl/.style={font=\large, anchor=west}]
+    \node[src] (s) at (12,0) {スライド\\＋\\台本};
+    \foreach \k/\y/\c/\n/\o in {1/12/msipblue/VoicedSlide/講義動画, 2/0/msipgreen/AnimatedSlide/ライブ発表, 3/-12/msiporange/CraftedSlide/ワールド} {
+      \ifnum#1=\k \def\fc{\c!20}\def\lw{2pt}\else\def\fc{white}\def\lw{1.2pt}\fi
+      \node[app, draw=\c, fill=\fc, line width=\lw] (a\k) at (34,\y) {\n};
+      \draw[->, thick, black!60] (s.east) -- (a\k.west);
+      \draw[->, thick, black!60] (a\k.east) -- ++(5,0) node[outl] {\o};
+    }
+  \end{tikzpicture}}
+
 %-------------------------------------------------------------
 \begin{frame}{研究室発のソフトウェア}
+  \vspace{1mm}
   \begin{center}
-  \begin{tikzpicture}[c/.style={draw, very thick, rounded corners=3pt, text width=44mm, minimum height=17mm, align=left, font=\large}]
-    \node[c, draw=msipblue, fill=msipblue!8] at (0,0) {\textbf{SaivDr}\\\normalsize 画像・ボリュームの復元};
-    \node[c, draw=msipgreen, fill=msipgreen!8] at (5.4,0) {\textbf{TanSacNet}\\\normalsize LSUN の実装};
-    \node[c, draw=msiporange, fill=msiporange!8] at (0,-2.2) {\textbf{ARivE}（開発中）\\\normalsize 河川の水位の予測};
-    \node[c, draw=questbase, fill=questpale] at (5.4,-2.2) {\textbf{RadSrcEst}（開発中）\\\normalsize 放射線源の推定};
+  \begin{tikzpicture}[x=1mm, y=1mm, d/.style={font=\large, anchor=north}]
+    \node at (0,0) {\includegraphics[width=46mm]{b09_saivdr_logo.png}};
+    \node[d] at (0,-6.5) {画像・ボリュームの復元};
+    \node at (54,0) {\includegraphics[width=46mm]{b09_tansacnet_logo.png}};
+    \node[d] at (54,-6.5) {LSUN の実装};
+    \node at (0,-24) {\includegraphics[width=46mm]{b06_arive_logo.png}};
+    \node[d] at (0,-30.5) {川の水位の予測（開発中）};
+    \node at (54,-24) {\includegraphics[width=46mm]{b04_radsrcest_logo.png}};
+    \node[d] at (54,-30.5) {放射線源の推定（開発中）};
   \end{tikzpicture}
   \end{center}
   \takeaway{MATLAB と PyTorch で、GitHub に公開}
@@ -19,13 +40,9 @@
 
 %-------------------------------------------------------------
 \begin{frame}{講義と発表のための教材アプリ}
-  \Large
-  \begin{itemize}
-    \setlength\itemsep{2.5mm}
-    \item \key{VoicedSlide}: ナレーションつきの講義動画
-    \item \key{AnimatedSlide}: キャラクターと声で発表
-    \item \key{SlideCore}: 3 つのアプリの共通の部品
-    \item \key{CraftedSlide}: このワールドを作ったアプリ
-  \end{itemize}
+  \begin{center}
+    \includegraphics[width=\textwidth]{b09_sl_family.png}
+  \end{center}
+  {\Large このワールドは \key{CraftedSlide} で作った}
   \takeaway{案内役のミッピーも、AnimatedSlide のキャラクター}
 \end{frame}

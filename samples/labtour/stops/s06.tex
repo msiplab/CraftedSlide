@@ -1,34 +1,67 @@
-%% 6. 防災技術 (災害・復興科学研究所)。元: ホームページ「研究プロジェクト > 防災技術」
-\tourentrance{6}{防災技術}{Disaster Prevention}{災害・復興科学研究所}
-  {河川の\key{観測・予測・制御}のループ}
-  {データから\key{時間発展}の式を}
-  {dp_featured.png}
+%% 6. データから方程式を見つける (災害・復興科学研究所)。元: 研究室の発表 (ICASSP 2026・MLPhys 2026・信号処理シンポジウム 2025・IEEE 信越支部 2026)、arXiv:2510.23078
+%% 図は TikZ の模式図だけ (2026-12-25 に新設。ホームページにまだ図が無い)。例の式は移流拡散方程式 (IEEE 信越支部 2026 の発表の対象)
+\tourentrance{6}{データから方程式を見つける}{Equation Discovery from Data}{災害・復興科学研究所}
+  {現象を支配する\key{方程式}}
+  {\key{クープマン}行列で、データと式を結ぶ}
+  {pj_featured.png}
+
+% 観測したデータ: 右へ動きながら広がる山 (移流と拡散)。3 つの時刻。#1 = 線の色
+\newcommand{\msipsnapshots}[1]{%
+  \foreach \t/\c/\s in {0/9/2.6, 1/18/3.8, 2/27/5.0} {
+    \draw[black!30, thin] (0,{14-\t*13}) -- (38,{14-\t*13});
+    \draw[#1, line width=1.6pt, domain=0:38, samples=70] plot (\x, {14-\t*13 + 23.4/\s*exp(-(\x-\c)*(\x-\c)/(2*\s*\s))});
+    \node[font=\normalsize, anchor=east, black!70] at (-1,{15.5-\t*13}) {$t_{\t}$};
+  }}
 
 %-------------------------------------------------------------
-\begin{frame}{河川のサイバー・フィジカル・システム}
+\begin{frame}{現象を支配する式を、データから}
   \begin{center}
-  \begin{tikzpicture}[s/.style={circle, draw, very thick, minimum size=15mm, font=\large\bfseries, align=center}, scale=0.8]
-    \node[s, draw=msipblue, fill=msipblue!10] (a) at (90:2.3) {観測};
-    \node[s, draw=msipgreen, fill=msipgreen!10] (b) at (0:3.6) {モデル};
-    \node[s, draw=msiporange, fill=msiporange!10] (c) at (-90:2.3) {予測};
-    \node[s, draw=questbase, fill=questpale] (d) at (180:3.6) {制御};
-    \draw[-{Stealth}, very thick] (a) to[bend left=20] (b);
-    \draw[-{Stealth}, very thick] (b) to[bend left=20] (c);
-    \draw[-{Stealth}, very thick] (c) to[bend left=20] (d);
-    \draw[-{Stealth}, very thick] (d) to[bend left=20] (a);
+  \begin{tikzpicture}[x=0.95mm, y=0.78mm, >={Stealth[length=3mm]}]
+    % 観測したデータ
+    \node[font=\large\bfseries, msipblue, anchor=south] at (19,25) {観測したデータ};
+    \msipsnapshots{msipblue}
+    \node[font=\normalsize, black!70, anchor=north] at (19,-15.5) {山が動きながら広がる};
+    % 矢印
+    \draw[->, line width=2.4pt, questbase] (42,7) -- (53,7);
+    \node[font=\Large\bfseries, questbase, anchor=south] at (47.5,8) {？};
+    % 支配方程式
+    \node[font=\large\bfseries, msiporange, anchor=south] at (80,25) {支配方程式};
+    \node[draw=msiporange, line width=1.4pt, rounded corners=3pt, fill=msiporange!6, inner sep=2.5mm, font=\large] (eq) at (80,7)
+      {$\dfrac{\partial u}{\partial t} = -\textcolor{msiporange}{c}\,\dfrac{\partial u}{\partial x} + \textcolor{msiporange}{D}\,\dfrac{\partial^2 u}{\partial x^2}$};
+    \node[font=\normalsize, black!70, anchor=north, align=center] at (80,-5) {例: 移流拡散方程式\\（係数 $c$, $D$ は未知）};
   \end{tikzpicture}
   \end{center}
-  \takeaway{河川（フィジカル）とモデル（サイバー）を 1 つのループで結ぶ}
+  \vspace{-1mm}
+  {\Large 観測した\key{データ}から、動きを決める\key{式}を見つける}\par
+  {\hfill\scriptsize 科研費 JP22H00512（代表: 村松正吾）}
+  \takeaway{式が分かれば、\key{予測}も、なぜそう動くかの\key{説明}もできる}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{データから動きの式を}
-  \Large
-  \begin{itemize}
-    \setlength\itemsep{3mm}
-    \item \key{動的モード分解}（DMD）: 時空間データを時間発展するモードに
-    \item 河床の変動の予測（CSC-DMD・LSUN）
-    \item 河川網の\key{水位}の予測（グラフ構造の上で）
-  \end{itemize}
-  \takeaway{Web アプリ ARivE（開発中）で、予測を地図に重ねて示す}
+\begin{frame}{クープマン行列で、データと式を結ぶ}
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=0.84mm, >={Stealth[length=2.6mm]},
+      bx/.style={draw, very thick, rounded corners=3pt, minimum height=11.5mm, align=center, font=\large, fill=white}]
+    % チェビシェフ多項式の基底 (共通の土台)
+    \fill[questpale, rounded corners=4pt] (37,-22) rectangle (73,26);
+    \node[font=\normalsize\bfseries, questbase, align=center, anchor=north] at (55,25) {チェビシェフ多項式で表す};
+    % データの側
+    \node[bx, draw=msipblue, minimum width=27mm] (d) at (14,10) {観測した\\データ};
+    \node[bx, draw=msipblue, minimum width=31mm] (kd) at (55,10) {クープマン行列\\[-0.5mm]{\normalsize（データから）}};
+    \draw[->, very thick, msipblue] (d.east) -- (kd.west);
+    % 式の側
+    \node[bx, draw=msiporange, minimum width=27mm] (e) at (14,-13) {式の候補\\[-0.5mm]{\normalsize（係数は未知）}};
+    \node[bx, draw=msiporange, minimum width=31mm] (ke) at (55,-13) {クープマン行列\\[-0.5mm]{\normalsize（式から）}};
+    \draw[->, very thick, msiporange] (e.east) -- (ke.west);
+    % 結ぶ
+    \draw[<->, line width=2pt, questbase] (kd.south) -- (ke.north) node[midway, right=0.5mm, font=\large\bfseries, questbase] {結ぶ};
+    % 結果
+    \node[bx, draw=questbase, fill=questbase!10, minimum width=25mm, minimum height=15mm] (r) at (94,-1.5) {係数が決まる\\[-0.3mm]→ \key{方程式}};
+    \draw[->, line width=2pt, questbase] (73,-1.5) -- (r.west);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-1mm}
+  {\Large 2 つの行列を\key{結んで}、式の\key{係数}を決める}\par\vspace{0.5mm}
+  {\small 国際会議 ICASSP 2026・MLPhys 2026 で発表\par}
+  \takeaway{予測だけでなく、\key{式の形で説明できる}モデルへ}
 \end{frame}

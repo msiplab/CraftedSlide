@@ -1,35 +1,29 @@
-%% 5. 生命科学 (総合研究棟 (生命・環境系))。元: ホームページ「研究プロジェクト > 生命科学」
-\tourentrance{5}{生命科学}{Life Science}{総合研究棟}
-  {光で体の中を測る \key{OCT}}
-  {ぼけた立体データの\key{復元}}
-  {ls_featured.png}
+%% 5. 河川の水位を予測 (総合研究棟 (生命・環境系))。元: ホームページ「研究プロジェクト > 防災技術」と研究業績 (2024〜2026)
+%% 図: figures/b06_arce_overview.png・b06_river_graph.png・b06_arive_logo.png (研究室のホームページ、2026-12)
+%% 2026-12-25: 最近の研究業績でいちばん発表の多いテーマなので、6 つ目から 5 つ目へ移して業績を足した
+\tourentrance{5}{河川の水位を予測}{River Water-Level Prediction}{総合研究棟}
+  {河川の\key{観測・予測・制御}のループ}
+  {川の網目を\key{グラフ}とみなして予測}
+  {dp_featured.png}
 
 %-------------------------------------------------------------
-\begin{frame}{光コヒーレンストモグラフィー（OCT）}
+\begin{frame}{河川のサイバー・フィジカル・システム}
   \begin{center}
-  \begin{tikzpicture}
-    \foreach \k in {0,...,4} \draw[thick, fill=msipblue!\the\numexpr 10+12*\k\relax] (\k*0.35,\k*0.35) rectangle ++(3.2,-2.2);
-    \draw[-{Stealth}, very thick, msiporange] (1.5,-3.0) -- (2.8,-1.6);
-    \node[font=\large\bfseries, msiporange] at (1.2,-3.3) {光の干渉};
-    \node[font=\large, align=left, anchor=west] at (5.0,0) {断層像を\\積み重ねて\\立体（ボリューム）に};
-  \end{tikzpicture}
+    \includegraphics[width=\textwidth]{b06_arce_overview.png}
   \end{center}
-  {\Large \key{数 μm} の細かさで、生きた組織の中を測る}
-  \takeaway{ねらいは、内耳（蝸牛）の\key{振動}と聴こえる仕組みの解明}
+  {\Large 川を\key{観測}し、モデルで\key{予測}して、川を\key{制御}する}\par
+  {\hfill\scriptsize 科研費 JP24K21314（代表: 村松正吾）・JP24H00365（代表: 安田浩保）}
+  \takeaway{2016 年から続く、河川工学などとの\key{異分野融合}の研究}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{立体データをきれいに戻す}
+\begin{frame}{川の網目の水位を、グラフの上で予測}
   \begin{center}
-  \begin{tikzpicture}[b/.style={draw, very thick, rounded corners=3pt, minimum width=26mm, minimum height=12mm, font=\large\bfseries}]
-    \node[b, draw=black!50, fill=black!8] (a) at (0,0) {ノイズ・ぼけ};
-    \node[b, draw=questbase, fill=questpale] (b) at (3.8,0) {復元};
-    \node[b, draw=msipblue, fill=msipblue!10] (c) at (7.6,0) {きれいな立体};
-    \draw[-{Stealth}, very thick] (a) -- (b); \draw[-{Stealth}, very thick] (b) -- (c);
-    \node[font=\large, align=center] at (3.8,-1.6) {観測のモデル + スパース性 + 3 次元 NSOLT};
-  \end{tikzpicture}
+    \includegraphics[width=0.72\textwidth]{b06_river_graph.png}
   \end{center}
-  \vspace{2mm}
-  {\large 劣化の元: 撮像素子の感度ノイズ、レンズ収差によるぼけ}
-  \takeaway{ソースコード（OctVolRstr）は GitHub で公開}
+  \vspace{-2.5mm}
+  {\Large 川の網目を\key{有向グラフ}に。\key{動的モード分解}で予測}\par\vspace{0.8mm}
+  {\small APSIPA ASC 2025 Best Paper Finalist ／ IEICE Trans.・APSIPA Trans.（2026）\par
+   IEEE SPS Tokyo Joint Chapter Student Award（2026）\par}
+  \takeaway{\raisebox{-0.35\height}{\includegraphics[height=6mm]{b06_arive_logo.png}}（開発中）で、予測を地図に重ねる}
 \end{frame}

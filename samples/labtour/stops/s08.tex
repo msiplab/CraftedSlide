@@ -1,32 +1,46 @@
 %% 8. 高速判別 (総合研究棟 (情報理工系))。元: ホームページ「研究プロジェクト > 高速判別」
+%% 2026-12-25: 2 枚目の小さい行を最近の業績 (APSIPA Trans. 2025・IEEE 信越支部 2026) に
+%% 図: figures/b08_flow.png (研究室のホームページ、2026-12) と TikZ (CPU と FPGA の分担)
 \tourentrance{8}{高速判別}{Fast Classifier}{総合研究棟}
   {\key{混合ガウス分布}で分類}
-  {計算を\key{ハードウェア向け}に軽く}
+  {\key{FPGA} の回路で速く}
   {fc_featured.png}
 
 %-------------------------------------------------------------
-\begin{frame}{混合ガウス分布（GMM）}
+\begin{frame}{比べ方をくふうして速く}
+  \vspace{2mm}
   \begin{center}
-  \begin{tikzpicture}
-    \begin{axis}[width=0.8\textwidth, height=42mm, axis lines=left, xtick=\empty, ytick=\empty, domain=-4:6, samples=80, xmin=-4, xmax=6, ymin=0]
-      \addplot[very thick, msipblue] {exp(-(x+1.5)^2/1.0) + 0.7*exp(-(x-3)^2/0.8)};
-      \addplot[thick, dashed, msiporange] {0.7*exp(-(x-1)^2/8)};
-    \end{axis}
-    \node[font=\large\bfseries, msipblue] at (2.2,2.9) {山が 2 つ（GMM）};
-    \node[font=\large, msiporange] at (7.4,1.2) {ガウス分布 1 つ};
-  \end{tikzpicture}
+    \makebox[\textwidth]{\includegraphics[width=0.9\paperwidth]{b08_flow.png}}
   \end{center}
-  \takeaway{山が複数ある分布は、ガウス分布を\key{混ぜて}表す。ただし計算が重い}
+  \vspace{1mm}
+  {\Large 指数関数の比較を、\key{区間の比較}に置き換える}\par\vspace{1mm}
+  {\large 重なるときだけ、精度を上げて区間を狭める}
+  \takeaway{区間は、かけ算・切り捨て・\key{ビットシフト}で計算}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{比べ方をくふうして速く}
-  \Large
-  \begin{itemize}
-    \setlength\itemsep{3mm}
-    \item 指数関数の値の比較を、\key{区間の比較}に置き換える
-    \item かけ算・切り捨て・\key{ビットシフト}だけで計算できる
-    \item 必要なだけの精度で計算して、むだを減らす
-  \end{itemize}
-  \takeaway{DSP で効果を確かめ、日本と米国の\key{特許}にもなった}
+\begin{frame}{FPGA の回路で、速く・小さく}
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=1mm, >={Stealth[length=2.2mm]},
+      blk/.style={draw, very thick, rounded corners=2pt, minimum height=7mm, align=center, font=\large, fill=white},
+      area/.style={rounded corners=4pt, very thick}]
+    % CPU の領域
+    \draw[area, draw=msipblue, fill=msipblue!6] (0,-17) rectangle (26,15);
+    \node[font=\large\bfseries, msipblue, anchor=north] at (13,14.5) {CPU};
+    \node[blk, draw=msipblue, text width=18mm] (pre) at (13,-4) {特徴の\\前処理};
+    % FPGA の領域 (区間計算は並列)
+    \draw[area, draw=msiporange, fill=msiporange!6] (31,-17) rectangle (87,15);
+    \node[font=\large\bfseries, msiporange, anchor=north] at (59,14.5) {FPGA（並列）};
+    \foreach \k/\y in {1/3,2/-4,3/-11}
+      \node[blk, draw=msiporange, minimum width=22mm] (iv\k) at (46,\y) {区間計算};
+    \node[blk, draw=msiporange, minimum width=17mm, minimum height=21mm] (cmp) at (75,-4) {区間\\比較};
+    \foreach \k in {1,2,3} {\draw[->, thick] (pre.east) -- (iv\k.west); \draw[->, thick] (iv\k.east) -- (iv\k.east -| cmp.west);}
+    % 出力
+    \node[font=\large\bfseries, questbase, anchor=west] (cls) at (92,-4) {クラス};
+    \draw[->, very thick] (cmp.east) -- (cls.west);
+  \end{tikzpicture}
+  \end{center}
+  {\Large かけ算・切り捨て・ビットシフトだけ\par → FPGA の回路で\key{速く・小さく}}\par\vspace{1.5mm}
+  {\small $\ell_2$ ノルムを回転 $\ell_1$ ノルムで近似した回路の RTL 評価（APSIPA Trans. 2025）\par ナンバープレート文字認識の CPU/FPGA 分割（IEEE 信越支部 2026）\par}
+  \takeaway{日本と米国の\key{特許}にもなった}
 \end{frame}

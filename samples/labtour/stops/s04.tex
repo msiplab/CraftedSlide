@@ -1,47 +1,69 @@
-%% 4. 伝統工芸 (産学連携共同研究棟)。元: ホームページ「研究プロジェクト > 伝統工芸」
-\tourentrance{4}{伝統工芸}{Traditional Crafts}{産学連携共同研究棟}
-  {工芸品の\key{バーチャルショウケース}}
-  {\key{質感}を決めるもの}
-  {tc_featured.png}
+%% 4. 放射線源の分布推定 (産学連携共同研究棟)。元: 研究室の発表 (IWAIT 2026・SIP 2026・信越支部 2026)。図は模式図だけ (実測のデータの図は使わない)。入口の絵は figures/b04_radsrcest_logo.png (研究室のホームページ、2026-12)
+\tourentrance{4}{放射線源の分布推定}{Radiation Source Estimation}{産学連携共同研究棟}
+  {車で走りながら\key{向きごとに数える}}
+  {\key{スパース推定}で線源の地図を作る}
+  {b04_radsrcest_logo.png}
 
 %-------------------------------------------------------------
-\begin{frame}{バーチャルショウケース}
+\begin{frame}{車で走りながら、向きごとに数える}
   \begin{center}
-  \begin{tikzpicture}[b/.style={draw, very thick, rounded corners=3pt, minimum width=27mm, minimum height=12mm, font=\large\bfseries}]
-    \node[b, draw=msipblue, fill=msipblue!10] (a) at (0,0) {工芸品};
-    \node[b, draw=msipgreen, fill=msipgreen!10] (b) at (4,0) {デジタル化};
-    \node[b, draw=msiporange, fill=msiporange!10] (c) at (8,0) {CG で展示};
-    \draw[-{Stealth}, very thick] (a) -- (b); \draw[-{Stealth}, very thick] (b) -- (c);
-    \node[font=\large] at (8,-1.2) {ブラウザで世界へ};
+  \begin{tikzpicture}[x=1cm, y=1cm, >={Stealth[length=2.6mm]}]
+    % 道と走る向き
+    \fill[black!12] (-0.4,-0.55) rectangle (10.4,0.55);
+    \draw[white, line width=1.6pt, dash pattern=on 6mm off 4mm] (-0.4,0) -- (10.4,0);
+    \draw[->, very thick, black!60] (7.8,-0.8) -- (9.6,-0.8) node[midway, below=0.5mm, font=\normalsize, black!70] {走る向き};
+    % 線源 (地面の点。強さは丸の大きさ)
+    \foreach \x/\y/\r/\n in {2.6/2.15/0.30/A, 7.4/1.75/0.20/B} {
+      \fill[questgold] (\x,\y) circle (\r);
+      \foreach \a in {90,210,330} \fill[questdeep] (\x,\y) -- ++(\a-30:{0.8*\r}) arc (\a-30:\a+30:{0.8*\r}) -- cycle;
+      \fill[questdeep] (\x,\y) circle ({0.18*\r});
+      \node[font=\normalsize\bfseries, above=1.2mm] at (\x,{\y+\r}) {線源 \n};
+    }
+    % 車 (上から見た形) と、屋根の検出器 (4 つの向き)
+    \begin{scope}[shift={(4.9,0)}]
+      \foreach \x in {-0.5,0.5} \foreach \y in {-0.36,0.36} \fill[black!70] ({\x-0.14},{\y-0.06}) rectangle ++(0.28,0.12);
+      \fill[msipblue, rounded corners=2.5pt] (-0.8,-0.33) rectangle (0.8,0.33);
+      \fill[msipblue!55, rounded corners=1.5pt] (0.38,-0.25) rectangle (0.6,0.25);
+      \fill[white] (0,0) circle (0.24);
+      \foreach \a/\c in {0/msiporange, 90/msipgreen, 180/msipblue!45, 270/msipblue!45}
+        \fill[\c] (0,0) -- (\a-45:0.21) arc (\a-45:\a+45:0.21) -- cycle;
+      \draw[white, line width=0.6pt] (-0.21,-0.21) -- (0.21,0.21) (-0.21,0.21) -- (0.21,-0.21);
+    \end{scope}
+    \node[font=\normalsize, msipblue, anchor=north] at (4.9,-0.62) {検出器を積んだ車};
+    % 届く放射線 (遠いほど弱い: 線の太さ)
+    \draw[->, msiporange, line width=2.2pt] (2.85,1.95) -- (4.75,0.25);
+    \draw[->, msipgreen, line width=1.0pt] (7.2,1.6) -- (5.1,0.3);
+    \node[font=\normalsize, msiporange, align=center] at (2.4,0.95) {近い・強い\\→ 多く数える};
+    \node[font=\normalsize, msipgreen, align=center] at (7.75,0.85) {遠い・弱い\\→ 少ない};
   \end{tikzpicture}
   \end{center}
-  \vspace{2mm}
-  {\Large いつでもどこでも、\key{高い質感}で工芸品を見られるように}\par\vspace{2mm}
-  {\normalsize 受託研究（新潟県工業技術総合研究所・新潟大学、平成 27〜29 年度）}
-  \takeaway{日本の伝統的工芸品を、世界の市場で広く売るための技術}
+  \takeaway{向きごとに数える。数は距離の\key{2 乗に反比例}}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{質感 = 模様 + 光の反射}
-  \begin{columns}[c]
-    \begin{column}{0.45\textwidth}
-      \begin{center}
-      \begin{tikzpicture}
-        \shade[ball color=msiporange!70] (0,0) circle (1.5);
-        \foreach \a in {0,40,...,320} \draw[msiporange!40!black, thick] (\a:0.8) circle (0.22);
-        \draw[-{Stealth}, very thick, questgold] (-2.4,2.2) -- (-1.0,1.0);
-        \node[font=\large] at (-2.4,2.5) {光};
-      \end{tikzpicture}
-      \end{center}
-    \end{column}
-    \begin{column}{0.53\textwidth}
-      \Large
-      \begin{itemize}
-        \setlength\itemsep{3mm}
-        \item \key{テクスチャ}: 表面の細かな模様
-        \item \key{反射特性}（BRDF）: 光の当たり方で変わる
-      \end{itemize}
-    \end{column}
-  \end{columns}
-  \takeaway{主な対象は\key{鎚起銅器}。超解像・CNN・DCGAN・圧縮センシングで}
+\begin{frame}{少ない計測から、線源の地図を作る}
+  \begin{center}
+  \begin{tikzpicture}[x=1cm, y=1cm, >={Stealth[length=2.6mm]},
+      bx/.style={draw, very thick, rounded corners=3pt, minimum height=11mm, align=center, font=\large}]
+    % 計数 y
+    \foreach \i/\h in {0/0.9,1/1.5,2/0.6,3/1.2,4/0.4} \fill[msipblue] ({0.32*\i},0) rectangle ++(0.24,\h);
+    \node[font=\large] at (0.7,-0.45) {計数 $\mathbf{y}$};
+    % 推定の箱
+    \node[bx, draw=questbase, fill=questpale, minimum width=46mm] (e) at (4.5,0.7) {非負・スパース推定\\[-0.5mm]{\normalsize（反復して少しずつ直す）}};
+    \draw[->, very thick] (1.75,0.7) -- (e.west);
+    % 線源の地図 x (格子のうち、ごく一部だけが光る)
+    \begin{scope}[shift={(7.4,-0.35)}]
+      \foreach \i in {0,...,5} \foreach \j in {0,...,3} \draw[black!25, fill=white] ({0.36*\i},{0.36*\j}) rectangle ++(0.36,0.36);
+      \fill[questgold] (0.36,0.72) rectangle ++(0.36,0.36);
+      \fill[questgold!55] (1.44,0.36) rectangle ++(0.36,0.36);
+      \draw[black!50, thick] (0,0) rectangle (2.16,1.44);
+      \node[font=\large] at (1.08,-0.4) {線源の地図 $\mathbf{x}$};
+    \end{scope}
+    \draw[->, very thick] (e.east) -- (7.3,0.7);
+  \end{tikzpicture}
+  \end{center}
+  \keyeq{\mathbf{y} \approx \mathbf{A}\mathbf{x},\quad \mathbf{x} \ge \mathbf{0}\ \text{で、ほとんどが } 0}
+  {\small 国際会議 IWAIT 2026・信号処理研究会 2026 で発表\par}
+  {\hfill\scriptsize 新潟大学 U-go グラント（代表: 後藤淳）}
+  \takeaway{反復の 1 回を層とみなす\key{深層展開}にも取り組む}
 \end{frame}

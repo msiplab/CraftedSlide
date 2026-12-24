@@ -5,7 +5,8 @@ function pdf = makeLabTourSlides(opts)
 %
 %   ページ: 1 表紙、N 番目の建物 (N = 1〜9) は 2 + 6 (N - 1) から 入口・要点 2 枚 (stops/sNN.tex)・クイズ (台本の @quiz)・
 %   不正解の解説 2 枚 (stops/sNN-wrong.tex)、56 ゴール (研究室への行き方と、ホームページの QR コード)。
-%   ページの番号は台本 (labtour-ja.md) のスライドの番号と同じ。内容は研究室のホームページから (2026-12-23 に読んだもの)。
+%   ページの番号は台本 (labtour-ja.md) のスライドの番号と同じ。内容は研究室のホームページから (2026-12-23 に読んだもの。
+%   2026-12-25 に最近の研究業績に合わせて 5〜7 つ目を組み替えた: 5 河川の水位を予測・6 データから方程式を見つける・7 共同研究のひろがり)。
 %   体裁は tourslides.sty (MSIP Quest の questslides.sty をもとに。基調は緑 008855、図はロゴの三色)。
 %   入口の絵はホームページのアイキャッチ (resources/msiplab-featured)。lualatex が無い所では、置いてある PDF を使う。
 
@@ -24,7 +25,7 @@ for ln = readlines(md, Encoding="UTF-8")'
 end
 if numel(Q) ~= 9, error("labtour:quiz", "台本のクイズが 9 問ではありません (%d 問)", numel(Q)); end
 
-root = replace(fullfile(here, "..", ".."), "\", "/");
+root = "../..";                                         % tex からの相対 (lualatex は here で動かす。tex に手元の絶対パスを残さない)
 logo = root + "/resources/logomsiplab.png";
 qr = root + "/resources/qr/msiplab.png";
 band = [
@@ -35,7 +36,7 @@ t = [
     "% このファイルは samples/labtour/makeLabTourSlides.m が作る (手で直さない)。各所の中身は stops/sNN.tex・sNN-wrong.tex"
     "\documentclass[10pt]{beamer}"
     "\usepackage{tourslides}"
-    "\graphicspath{{" + root + "/resources/msiplab-featured/}}"
+    "\graphicspath{{" + root + "/resources/msiplab-featured/}{figures/}}"
     "\begin{document}"
     "\begin{frame}[plain]"
     band
@@ -52,12 +53,12 @@ for i = 1:numel(Q)
     t = [t
         sprintf("\\input{stops/s%02d.tex}", q.n)
         "\begin{frame}[t]{" + q.n + " つ目の建物　クイズ}"
-        "\vspace{3mm}{\Large\textbf{" + esc(q.q) + "}}\par\vspace{5mm}"]; %#ok<AGROW>
+        "\vspace{3mm}{\Large\textbf{" + esc(q.q) + "}}\par\vspace{3mm}"]; %#ok<AGROW>
     for c = 1:numel(q.choices)
         t(end+1, 1) = sprintf("\\choice{%d}{%s}", c, esc(q.choices(c))); %#ok<AGROW>
     end
     t = [t
-        "\takeaway{答えを選ぶと、答えごとに行き先が変わる。行き先で正解かどうかが分かるよ}"
+        "\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}答えごとに行き先が変わる。行き先で正解かどうかが分かるよ\end{beamercolorbox}\vspace{3mm}"   % 下の帯との間をあける
         "\end{frame}"
         sprintf("\\input{stops/s%02d-wrong.tex}", q.n)]; %#ok<AGROW>
 end
@@ -87,7 +88,7 @@ for e = [".aux", ".log", ".nav", ".out", ".snm", ".toc"]
     f = fullfile(here, "labtour-slides-" + opts.Language + e); if isfile(f), delete(f); end
 end
 fprintf("MSIP Lab ツアーのスライド: %s (%d ページ)\n", pdf, 6 * numel(Q) + 2);
-T = crs.checkMargins(pdf);                              % 字や図が左右の余白に入ったページ (先生の指摘 2026-12-24)
+T = crs.checkMargins(pdf);                              % 字や図が左右の余白に入ったページ
 for i = 1:height(T), warning("labtour:margin", "%d ページの%sの余白に字や図が入っています", T.page(i), T.side(i)); end
 end
 

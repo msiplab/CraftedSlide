@@ -1,16 +1,21 @@
-%% 3. 不正解の解説 (選択肢 1・2 の順)
+%% 3. 不正解の解説 (選択肢 1・2 の順)。図は TikZ (冗長度の数直線)
+% 冗長度の数直線。#1 = 強調する点の組 (x/ラベル)、#2 = 色
+\newcommand{\msipredundancy}[2]{%
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \draw[very thick, -{Stealth[length=3mm]}] (0,0) -- (88,0) node[right, font=\large] {冗長度};
+    \foreach \x in {10,40,70} \draw[very thick, black!60] (\x,-1.5) -- (\x,1.5);
+    \foreach \x/\l in {10/1, 40/2, 70/3} \node[below=2.5mm, font=\large, black!60] at (\x,0) {$\l$};
+    \foreach \x/\l in {#1} {\fill[#2] (\x,0) circle (1.8); \node[above=3mm, font=\Large\bfseries, #2, minimum height=9mm] at (\x,0) {$\l$};}
+  \end{tikzpicture}}
+
 \tourwrong{3}{2 だけ}{%
-  \begin{center}\begin{tikzpicture}
-    \draw[very thick, -{Stealth}] (0,0) -- (9.5,0) node[right, font=\large] {冗長度};
-    \foreach \x/\l in {1/1, 2.5/{3/2}, 4/2, 6.2/{7/3}, 8/3} {\fill[msipgreen] (\x,0) circle (0.13); \node[below=2mm, font=\large] at (\x,0) {$\l$};}
-  \end{tikzpicture}\end{center}
-  \vspace{3mm}
+  \vspace{6mm}
+  \begin{center}\msipredundancy{25/\dfrac{3}{2}, 40/2, 53.3/\dfrac{7}{3}}{msipgreen}\end{center}
+  \vspace{4mm}
   {\Large NSOLT の冗長度は 2 に限らず、\key{任意の有理数}に設定できます}}
 
 \tourwrong{3}{整数だけ}{%
-  \begin{center}\begin{tikzpicture}
-    \draw[very thick, -{Stealth}] (0,0) -- (9.5,0) node[right, font=\large] {冗長度};
-    \foreach \x/\l in {2.5/{3/2}, 6.2/{7/3}} {\fill[msiporange] (\x,0) circle (0.15); \node[below=2mm, font=\large\bfseries, msiporange] at (\x,0) {$\l$};}
-  \end{tikzpicture}\end{center}
-  \vspace{3mm}
+  \vspace{6mm}
+  \begin{center}\msipredundancy{25/\dfrac{3}{2}, 53.3/\dfrac{7}{3}}{msiporange}\end{center}
+  \vspace{4mm}
   {\Large 分数でもかまいません。冗長度は\key{任意の有理数}。メモリの制約に合わせて選べます}}

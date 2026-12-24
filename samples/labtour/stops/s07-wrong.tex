@@ -1,10 +1,29 @@
-%% 7. 不正解の解説 (選択肢 2・3 の順)
-\tourwrong{7}{色が分かる}{%
-  \vspace{4mm}
-  {\Large 色が分かるのは光学\key{カメラ}です。\par\vspace{3mm}
-  ミリ波レーダは、遠くまで正確に測れて、雨・霧・雪の\key{悪天候に強い}のが特長}}
+%% 7. 不正解の解説 (選択肢 2・3 の順)。図は TikZ (連携先の研究室が測り、MSIP Lab が信号処理をする)
+% 分担の図。#1 = 強調する行 (1 = 生命科学、2 = 運転支援)
+\newcommand{\msipcollab}[1]{%
+  \begin{tikzpicture}[x=1mm, y=1mm, >={Stealth[length=2.8mm]},
+      bx/.style={draw, very thick, rounded corners=3pt, minimum height=12mm, minimum width=40mm, align=center, font=\large, fill=white}]
+    \node[font=\large\bfseries, msipblue, anchor=south] at (20,22) {連携先の研究室};
+    \node[font=\large\bfseries, questbase, anchor=south] at (82,22) {MSIP Lab};
+    \foreach \k/\y/\a/\b in {1/13/{光で測る顕微鏡（OCT）}/{立体データの復元}, 2/-4/{車載ミリ波レーダ}/{縞の雑音の除去}} {
+      \ifnum\k=#1\relax
+        \node[bx, draw=msipblue, fill=msipblue!10] (a\k) at (20,\y) {\a};
+        \node[bx, draw=questbase, fill=questbase!12] (b\k) at (82,\y) {\b};
+        \draw[->, line width=2pt, msiporange] (a\k.east) -- (b\k.west) node[midway, above, font=\normalsize\bfseries, msiporange] {データ};
+      \else
+        \node[bx, draw=black!30, text=black!45] (a\k) at (20,\y) {\a};
+        \node[bx, draw=black!30, text=black!45] (b\k) at (82,\y) {\b};
+        \draw[->, very thick, black!30] (a\k.east) -- (b\k.west);
+      \fi
+    }
+    \node[font=\large, anchor=north] at (20,-12.5) {測る・装置を作る};
+    \node[font=\large, anchor=north] at (82,-12.5) {\key{信号処理}};
+  \end{tikzpicture}}
 
-\tourwrong{7}{音を測る}{%
-  \vspace{4mm}
-  {\Large ミリ波は\key{電波}です。音ではありません。\par\vspace{3mm}
-  電波なので、雨・霧・雪の\key{悪天候に強い}のが特長です}}
+\tourwrong{7}{顕微鏡の開発}{%
+  \begin{center}\msipcollab{1}\end{center}
+  {\Large 顕微鏡は連携先。MSIP Lab は\key{信号処理}で支えます}}
+
+\tourwrong{7}{レーダの開発}{%
+  \begin{center}\msipcollab{2}\end{center}
+  {\Large レーダは連携先。MSIP Lab は\key{信号処理}で支えます}}

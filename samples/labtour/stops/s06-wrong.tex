@@ -1,10 +1,19 @@
-%% 6. 不正解の解説 (選択肢 1・2 の順)
-\tourwrong{6}{離散コサイン変換}{%
-  \vspace{4mm}
-  {\Large 離散コサイン変換は、画像を\key{周波数}の成分に分ける変換（JPEG など）。\par\vspace{3mm}
-  時空間データを時間発展するモードに分けるのは\key{動的モード分解}（DMD）}}
+%% 6. 不正解の解説 (選択肢 1・2 の順)。図は TikZ (観測したデータ → 支配方程式)
+% データから式へ (\msipsnapshots は s06.tex)。#1 = データの線の色
+\newcommand{\msipeqfind}[1]{%
+  \begin{tikzpicture}[x=1mm, y=0.82mm, >={Stealth[length=3mm]}]
+    \node[font=\large\bfseries, #1, anchor=south] at (19,25) {観測したデータ};
+    \msipsnapshots{#1}
+    \draw[->, line width=2.4pt, questbase] (43,5) -- (55,5);
+    \node[font=\large\bfseries, msiporange, anchor=south] at (79,25) {見つけるもの};
+    \node[draw=msiporange, line width=1.4pt, rounded corners=3pt, fill=msiporange!6, inner sep=3mm, font=\Large\bfseries, align=center] at (79,5)
+      {\textcolor{msiporange}{支配方程式}\\[1mm]{\large\mdseries 動きを決める式}};
+  \end{tikzpicture}}
 
-\tourwrong{6}{主成分分析}{%
-  \vspace{4mm}
-  {\Large 主成分分析は、データの\key{ばらつきの大きい向き}を探す方法。\par\vspace{3mm}
-  時間とともにどう動くか（時間発展）まで捉えるのは\key{動的モード分解}（DMD）}}
+\tourwrong{6}{雑音の大きさ}{%
+  \begin{center}\msipeqfind{msipblue}\end{center}
+  {\Large 雑音は取り除くもの。見つけるのは\key{支配方程式}}}
+
+\tourwrong{6}{センサの位置}{%
+  \begin{center}\msipeqfind{msipgreen}\end{center}
+  {\Large 測ったデータから、\key{支配方程式}を見つけます}}

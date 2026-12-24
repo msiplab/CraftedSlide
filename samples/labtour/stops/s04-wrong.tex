@@ -1,10 +1,35 @@
 %% 4. 不正解の解説 (選択肢 2・3 の順)
-\tourwrong{4}{重さ}{%
-  \vspace{4mm}
-  {\Large 画面で見る質感は、\key{見た目}で決まります。\par\vspace{3mm}
-  表面の模様（\key{テクスチャ}）と、光の当たり方で変わる\key{反射特性}（BRDF）です}}
+\tourwrong{4}{2 分の 1}{%
+  \begin{center}
+  \begin{tikzpicture}[x=0.85mm, y=0.85mm]
+    % 線源から広がる放射線: 距離 r で 1 マス、2r で 4 マス
+    \fill[msipblue!8] (0,0) -- (50,10) -- (50,-10) -- cycle;
+    \draw[msipblue!60, thick] (0,0) -- (50,10) (0,0) -- (50,-10);
+    \fill[msipblue!25, draw=msipblue, very thick] (25,-5) rectangle (35,5);
+    \fill[msipblue!25, draw=msipblue, very thick] (50,-10) rectangle (70,10);
+    \draw[msipblue, very thick] (60,-10) -- (60,10) (50,0) -- (70,0);
+    \fill[questgold] (0,0) circle (2.6);
+    \foreach \a in {90,210,330} \fill[questdeep] (0,0) -- ++(\a-30:2.1) arc (\a-30:\a+30:2.1) -- cycle;
+    \fill[questdeep] (0,0) circle (0.5);
+    \node[font=\large\bfseries, below=1mm] at (30,-5) {1 マス};
+    \node[font=\large\bfseries, below=1mm, msiporange] at (60,-10) {4 マス};
+    \draw[|-|, thick, black!60] (0,15) -- (25,15) node[midway, above, font=\large, black] {$r$};
+    \draw[|-|, thick, black!60] (0,22) -- (50,22) node[midway, above, font=\large, black] {$2r$};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  {\Large 2 倍離れると\key{4 倍}の面に広がる → \key{4 分の 1}}}
 
-\tourwrong{4}{色の名前}{%
-  \vspace{4mm}
-  {\Large 色の名前だけでは、表面のきらめきは表せません。\par\vspace{3mm}
-  光の向きで見え方が変わる\key{反射特性}（BRDF）が、質感のもう 1 つの元です}}
+\tourwrong{4}{変わらない}{%
+  \begin{center}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (82,0) node[right, font=\large] {距離};
+    \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (0,30) node[above, font=\large] {計数};
+    \draw[line width=2pt, msiporange, domain=8:78, samples=60] plot (\x, {26*64/(\x*\x)});
+    \foreach \d/\l in {8/1, 16/2} \draw[black!40, dashed] (\d,0) -- (\d,{26*64/(\d*\d)});
+    \node[font=\large, below] at (8,0) {$r$}; \node[font=\large, below] at (16,0) {$2r$};
+    \node[font=\large\bfseries, msiporange, anchor=west] at (24,18) {離れるほど急に減る};
+  \end{tikzpicture}
+  \end{center}
+  \vspace{1mm}
+  {\Large 距離で変わるからこそ、\key{どこに}線源があるかを推定できます}}

@@ -1,4 +1,5 @@
 %% 3. 信号変換 (理学部棟)。元: ホームページ「研究プロジェクト > 信号変換」
+%% 図: figures/b01_sparse.png・b03_lattice.png (研究室のホームページ、2026-12)
 \tourentrance{3}{信号変換}{Signal Transforms}{理学部棟}
   {画像変換は\key{要素技術}}
   {研究室が作った変換 \key{NSOLT}・\key{LSUN}}
@@ -7,31 +8,21 @@
 %-------------------------------------------------------------
 \begin{frame}{画像変換は、いろいろな技術の土台}
   \begin{center}
-  \begin{tikzpicture}[u/.style={draw=msipblue, very thick, rounded corners=3pt, fill=msipblue!10, minimum width=30mm, minimum height=11mm, font=\large\bfseries}]
-    \node[draw=questbase, very thick, fill=questpale, rounded corners=4pt, minimum width=36mm, minimum height=13mm, font=\Large\bfseries] (c) at (0,0) {画像変換};
-    \node[u] (a) at (-4,-2.2) {圧縮符号化};
-    \node[u] (b) at (0,-2.2) {画像復元};
-    \node[u] (d) at (4,-2.2) {特徴抽出};
-    \foreach \x in {a,b,d} \draw[-{Stealth}, very thick] (c) -- (\x);
-    \node[font=\normalsize] at (-4,-3.2) {JPEG・MPEG};
-    \node[font=\normalsize] at (0,-3.2) {ノイズ除去・超解像};
-    \node[font=\normalsize] at (4,-3.2) {画像認識};
-  \end{tikzpicture}
+    \includegraphics[width=\textwidth]{b01_sparse.png}
   \end{center}
-  \takeaway{代表は\key{離散コサイン変換}（DCT）と\key{離散ウェーブレット変換}（DWT）}
+  {\Large \key{分析}で係数に分け、\key{合成}で画像に戻す}\par\vspace{1mm}
+  {\large 圧縮（JPEG）・ノイズ除去・画像認識に使う}
+  \takeaway{代表は\key{離散コサイン変換}（DCT）とウェーブレット変換}
 \end{frame}
 
 %-------------------------------------------------------------
 \begin{frame}{研究室が作ってきた変換}
   \begin{center}
-  \begin{tikzpicture}[st/.style={draw, very thick, rounded corners=3pt, text width=28mm, align=center, minimum height=22mm, font=\large}]
-    \node[st, draw=msipblue, fill=msipblue!10] (a) at (0,0) {\textbf{NSLOT}\\非分離\\重複直交変換};
-    \node[st, draw=msipgreen, fill=msipgreen!10] (b) at (3.7,0) {\textbf{NSOLT}\\冗長度を\\\key{任意の有理数}に};
-    \node[st, draw=msiporange, fill=msiporange!10] (c) at (7.4,0) {\textbf{LSUN}\\自己教師あり\\学習ができる};
-    \draw[-{Stealth}, very thick] (a) -- (b); \draw[-{Stealth}, very thick] (b) -- (c);
-  \end{tikzpicture}
+    \includegraphics[width=0.8\textwidth]{b03_lattice.png}
   \end{center}
-  \vspace{2mm}
-  {\large NSOLT: 非分離冗長重複変換\par LSUN: 局所構造化ユニタリネットワーク\par}
-  \takeaway{どれも、任意の次元の信号（テンソル）を扱える}
+  \vspace{-2mm}
+  {\Large \key{NSOLT}: 冗長度を\key{任意の有理数}にできる}\par
+  {\small LSUN: APSIPA Trans. 2024（論文）・APSIPA ASC 2026（国際会議）\par}
+  {\hfill\scriptsize 科研費 JP22H00512（代表: 村松正吾）}
+  \takeaway{発展形の \key{LSUN} は、自己教師あり学習ができる}
 \end{frame}

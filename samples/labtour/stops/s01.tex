@@ -1,43 +1,47 @@
 %% 1. MSIP Lab ってどんな研究室？ (中央図書館)。元: 研究室のホームページのトップ (研究室の紹介・研究プロジェクト)
+%% 図: figures/b01_flow.png・b01_overview.png (研究室のホームページ、2026-12)
 \tourentrance{1}{どんな研究室？}{Welcome to MSIP Lab}{中央図書館}
   {\key{多次元信号}と画像の処理}
   {理論・アルゴリズム・\key{システム}}
   {pj_featured.png}
 
+% 多次元信号の 3 つの例 (画像・ボリューム・動画)。不正解の解説でも使う。#1 = 強調する色
+\newcommand{\msipdims}{%
+  \begin{tikzpicture}[x=1mm, y=1mm, lab/.style={font=\large\bfseries, anchor=north}]
+    % 画像 (2 次元)
+    \foreach \i in {0,...,3} \foreach \j in {0,...,3}
+      \fill[msipblue!\the\numexpr 18+14*\i+8*\j\relax, draw=white, line width=0.6pt] (\j*4.5,-\i*4.5) rectangle ++(4.5,-4.5);
+    \node[lab] at (9,-21) {画像（2 次元）};
+    % ボリューム (3 次元): 立方体
+    \begin{scope}[xshift=36mm, yshift=-18mm]
+      \fill[msipgreen!45, draw=white, line width=0.6pt] (0,0) rectangle (13,13);
+      \fill[msipgreen!25, draw=white, line width=0.6pt] (0,13) -- (5,18) -- (18,18) -- (13,13) -- cycle;
+      \fill[msipgreen!65, draw=white, line width=0.6pt] (13,0) -- (18,5) -- (18,18) -- (13,13) -- cycle;
+      \foreach \t in {4.33,8.67} {\draw[white, line width=0.6pt] (\t,0) -- (\t,13) -- ++(5,5); \draw[white, line width=0.6pt] (0,\t) -- (13,\t) -- ++(5,5);}
+    \end{scope}
+    \node[lab] at (45,-21) {ボリューム（3 次元）};
+    % 動画 (時空間): 重なったフレーム
+    \begin{scope}[xshift=72mm, yshift=-18mm]
+      \foreach \t in {0,1,2,3} \fill[msiporange!\the\numexpr 25+18*\t\relax, draw=white, line width=0.8pt] (\t*3,\t*2) rectangle ++(12,12);
+      \draw[-{Stealth[length=2.2mm]}, very thick, black!60] (0,-2.2) -- (22,-2.2);
+    \end{scope}
+    \node[lab] at (83,-21) {動画（時空間）};
+  \end{tikzpicture}}
+
 %-------------------------------------------------------------
 \begin{frame}{多次元信号・画像処理研究室}
   \begin{center}
-  \begin{tikzpicture}[font=\large]
-    \foreach \i in {0,...,3} \foreach \j in {0,...,3} \fill[msipblue!\the\numexpr 20+15*\i+10*\j\relax] (\j*0.55,-\i*0.55) rectangle ++(0.5,-0.5);
-    \node[below, font=\large\bfseries] at (1.05,-2.4) {画像（2 次元）};
-    \begin{scope}[xshift=3.8cm]
-      \foreach \k in {2,1,0} \foreach \i in {0,...,2} \foreach \j in {0,...,2}
-        \fill[msipgreen!\the\numexpr 25+20*\k\relax, draw=white] (\j*0.55+\k*0.3,-\i*0.55+\k*0.3) rectangle ++(0.5,-0.5);
-      \node[below, font=\large\bfseries] at (1.0,-2.4) {ボリューム（3 次元）};
-    \end{scope}
-    \begin{scope}[xshift=7.4cm]
-      \foreach \t in {0,1,2} \draw[thick, fill=msiporange!\the\numexpr 20+20*\t\relax] (\t*0.45,\t*0.3) rectangle ++(1.4,-1.4);
-      \draw[-{Stealth}, very thick] (0,-1.9) -- (1.9,-1.9) node[above left, font=\normalsize] {時間};
-      \node[below, font=\large\bfseries] at (1.0,-2.4) {動画・時空間};
-    \end{scope}
-  \end{tikzpicture}
+    \makebox[\textwidth]{\includegraphics[width=0.9\paperwidth]{b01_flow.png}}\par\vspace{3mm}
+    \scalebox{0.8}{\msipdims}
   \end{center}
-  \vspace{3mm}
-  {\Large 研究の柱: \key{信号復元}・\key{画像解析}・\key{組込みビジョン}}
-  \takeaway{画像・ボリューム・時空間データなどの多次元信号を研究}
+  \takeaway{画像・ボリューム・動画などの\key{多次元信号}を研究}
 \end{frame}
 
 %-------------------------------------------------------------
 \begin{frame}{数理でとらえて、社会に届ける}
   \begin{center}
-  \begin{tikzpicture}[box/.style={draw, very thick, rounded corners=3pt, minimum width=30mm, minimum height=12mm, font=\Large\bfseries}]
-    \node[box, draw=msipblue, fill=msipblue!12] (t) at (0,0) {理論};
-    \node[box, draw=msipgreen, fill=msipgreen!12] (a) at (3.6,0) {アルゴリズム};
-    \node[box, draw=msiporange, fill=msiporange!12] (s) at (7.2,0) {システム};
-    \draw[-{Stealth}, very thick] (t) -- (a); \draw[-{Stealth}, very thick] (a) -- (s);
-    \node[font=\large, align=center] at (3.6,-1.9) {核: フィルタバンク・スパースモデリング・\\深層学習の構造設計};
-    \node[font=\large\bfseries, questbase, align=center] at (3.6,-3.1) {防災・生命科学・文化資産などの分野へ};
-  \end{tikzpicture}
+    \includegraphics[width=\textwidth]{b01_overview.png}
   \end{center}
+  {\Large \key{理論・アルゴリズム・システム}を一体で研究}
   \takeaway{成果は\key{オープンなソフトウェア}として公開している}
 \end{frame}

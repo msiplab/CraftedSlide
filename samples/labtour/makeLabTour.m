@@ -5,12 +5,14 @@ function [cfg, mcworld, info] = makeLabTour(opts)
 %
 %   道順 (五十嵐キャンパス。MSIP Quest と同じ地図):
 %     正門 (表紙) → 中央図書館 (どんな研究室？) → 農学部棟 (研究室で育てる力) → 理学部棟 (信号変換) →
-%     産学連携共同研究棟 (伝統工芸) → 総合研究棟 (生命・環境系) (生命科学) → 災害・復興科学研究所 (防災技術) →
-%     自然科学研究棟 (運転支援) → 総合研究棟 (情報理工系) (高速判別) → 悠久会館 (ソフトウェアと教材) →
+%     産学連携共同研究棟 (放射線源の分布推定) → 総合研究棟 (生命・環境系) (河川の水位を予測) →
+%     災害・復興科学研究所 (データから方程式を見つける) → 自然科学研究棟 (共同研究のひろがり: OCT・車載ミリ波レーダ) →
+%     総合研究棟 (情報理工系) (高速判別) → 悠久会館 (ソフトウェアと教材) →
 %     工学部 A棟 (ゴール: 研究室への行き方と、ホームページの QR コード)
 %   建物ごとに: 入口 (「ここの見どころ」とホームページのアイキャッチ)、解説の広間 (要点 2 枚)、クイズの部屋 (軽い 1 問)。
 %   答えごとに行き先が違い、正解は次の建物 (入口の人が「正解です！」)、不正解は外の広場で解説を聞いて戻る。
 %   内容は研究室のホームページ (https://www.eng.niigata-u.ac.jp/~msiplab/、2026-12-23 に読んだもの) から。
+%   建物の重みは最近の研究業績 (2024〜2026。2026-12-25 に数えた。labtour-notes.md) に合わせた。
 %   スライドは makeLabTourSlides (stops/sNN.tex)、台本は labtour-ja.md、読み方は labtour_dict.csv。
 %
 %   [cfg, mcworld, info] = makeLabTour(MapSource="generated", Seed=1)   % 生成の地図 (架空のキャンパス) で
@@ -46,7 +48,7 @@ if strlength(opts.Cache) > 0, cfg.mapCache = opts.Cache; end
 out = fullfile(d, "labtour_out");
 if opts.MapSource == "generated"
     cfg.mapSource = "generated"; cfg.mapSeed = opts.Seed; cfg.mapSize = opts.MapSize;
-    cfg.title = "MSIP Lab ツアー (生成の地図)";
+    cfg.title = "MSIP Lab ツアー";
     out = fullfile(d, "labtour_generated_out");
 end
 cfg.speech = opts.Speech;

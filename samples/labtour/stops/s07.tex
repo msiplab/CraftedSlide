@@ -1,36 +1,32 @@
-%% 7. 運転支援 (自然科学研究棟)。元: ホームページ「研究プロジェクト > 運転支援」
-\tourentrance{7}{運転支援}{Driving Assistance}{自然科学研究棟}
-  {車に積む\key{ミリ波レーダ}}
-  {縞の雑音と障害物を\key{分ける}}
-  {da_featured.png}
+%% 7. 共同研究のひろがり (自然科学研究棟)。元: ホームページ「研究プロジェクト > 生命科学・運転支援」
+%% 図: figures/b05_oct_restoration.png・b07_rpca.png (研究室のホームページ、2026-12)
+%% 2026-12-25: 先生の指示「OCT と運転支援は、主たる研究は別の研究室で、今あまり力が入っていないので少し控えめに」。1 枚ずつにまとめた
+\tourentrance{7}{共同研究のひろがり}{Collaborations}{自然科学研究棟}
+  {学内の研究室との\key{共同研究}}
+  {MSIP Lab は\key{信号処理}で支える}
+  {co_featured.png}
 
 %-------------------------------------------------------------
-\begin{frame}{車載ミリ波レーダで画像を}
+\begin{frame}{生命科学: 光で測った立体データを復元}
   \begin{center}
-  \begin{tikzpicture}
-    \fill[msipblue] (0,0) rectangle (1.8,0.8); \fill[msipblue!70] (0.3,0.8) rectangle (1.4,1.3);
-    \foreach \r in {1.2,1.9,2.6} \draw[msiporange, very thick] ([shift={(25:\r)}]1.8,0.4) arc (25:-25:\r);
-    \fill[msipgreen] (6.2,-0.2) rectangle (6.8,1.2); \node[font=\large] at (6.5,-0.6) {障害物};
-  \end{tikzpicture}
+    \includegraphics[width=0.94\textwidth]{b05_oct_restoration.png}
   \end{center}
-  \Large
-  \begin{itemize}
-    \setlength\itemsep{2mm}
-    \item カメラ・赤外線より\key{遠くまで}、\key{正確に}
-    \item 雨・霧・雪の\key{悪天候に強い}
-  \end{itemize}
-  \takeaway{合成開口レーダ（SAR）で、前方の障害物を高い分解能で捉える}
+  \vspace{-1mm}
+  {\large 内耳を光で測る \key{OCT} は、光学・生理学の研究グループが主}\par
+  {\hfill\scriptsize 科研費 JP19H02151・JP16H03164（代表: 崔森悦）}
+  \takeaway{MSIP Lab は、ノイズやぼけを除く\key{復元}の信号処理で協力}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{縞と反射を分ける}
-  \keyeq{M = \underbrace{L}_{\text{縞（低ランク）}} + \underbrace{S}_{\text{障害物（スパース）}}}
-  \vspace{2mm}
-  \Large
-  \begin{itemize}
-    \setlength\itemsep{2mm}
-    \item 縞は規則的 → \key{低ランク}
-    \item 障害物の反射はまばら → \key{スパース}
-  \end{itemize}
-  \takeaway{\key{ロバスト PCA} で分け、区間ごとに逐次処理する}
+\begin{frame}{運転支援: レーダ画像の縞を取り除く}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \includegraphics[width=\textwidth]{b07_rpca.png}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      {\large \key{車載ミリ波レーダ}の研究は\par 山田寛喜研究室が主}\par\vspace{4mm}
+      {\large 縞（低ランク）と\par 反射（スパース）に分ける\par \key{ロバスト PCA}}
+    \end{column}
+  \end{columns}
+  \takeaway{MSIP Lab は、縞の雑音を除く信号処理で協力}
 \end{frame}
