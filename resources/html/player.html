@@ -100,7 +100,7 @@ function initGl() {
   gl.linkProgram(prog); gl.useProgram(prog);
   for (const n of ["uMvp", "uEye", "uTex", "uAlpha", "uFog", "uFogR", "uCut"]) U[n] = gl.getUniformLocation(prog, n);
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);   // 画面のアルファは 1 のまま (半透明で下げると、ページの白と合わさって色が崩れた)
 }
 function loadImage(src) { return new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = src; }); }
 function makeTexture(img, mip, nearest) {   // nearest: ドット絵 (ぼかさない)
@@ -225,7 +225,7 @@ function drawNpcs(mvp) {
   const t = performance.now() / 1000;
   for (const [n, sk] of bills) {
     const p = n.pos, dx = me.pos[0] - p[0], dz = me.pos[2] - p[2], th = Math.atan2(dx, dz), c = Math.cos(th), s = Math.sin(th);
-    const bob = (0.5 - 0.5 * Math.cos(t * Math.PI)) * 0.4 / 16;   // ゆっくり滑らかに弾む (2 秒で 1 回。折り返しで向きが急に変わらない)
+    const bob = 0;   // 弾ませない (動くと細い指の画素が出たり消えたりした。先生の指摘 2026-12-24)
     const a = { v: [], i: [] };
     for (const q of sk.quads) {
       const P = [0, 1, 2, 3].map(k => { const x = q.p[3 * k], y = q.p[3 * k + 1], z = q.p[3 * k + 2];
@@ -398,17 +398,29 @@ function glassColor(name) {
 }
 function drawBeams() {
   if (!beams.size) return;
-  const a = { v: [], i: [] }, white = uvRect(0);
+  // 遠くの行き先の柱も見えるように: 霧をかけず、描ける距離 (FAR) より遠い柱は、目から同じ向きに縮めて近くに描く (画面の上の見え方は同じ)。
+  // 色は空に溶けない濃さで、ふつうの半透明で重ねる (足し合わせでは空の前でほとんど見えなかった。先生の指摘 2026-12-24)
+  const a = { v: [], i: [] }, w0r = uvRect(0), E = eye();
+  const cu = (w0r[0] + w0r[2]) / 2, cv_ = (w0r[1] + w0r[3]) / 2, white = [cu, cv_, cu, cv_];   // 白い枠の真ん中の 1 点 (細長い面に引き伸ばすと、縮めた段で隣の枠の色が混ざって赤く見えた)
   for (const [key, col] of beams) {
     const [x, y, z] = key.split(",").map(Number);
-    if (Math.hypot(x + .5 - me.pos[0], z + .5 - me.pos[2]) > FAR) continue;
-    for (const [w, al] of [[.35, 1], [.6, .5]]) pushBox(a, [x + .5 - w / 2, y + 1, z + .5 - w / 2], [x + .5 + w / 2, y + 120, z + .5 + w / 2], white, col.map(c => c * al + (1 - al) * .9));
+    const d = Math.hypot(x + .5 - E[0], z + .5 - E[2]), top = Math.hypot(d, y + 120 - E[1]);
+    const k = Math.min(1, (FAR - 10) / top), sq = P => P.map((v, i) => E[i] + (v - E[i]) * k);
+    const w0 = Math.max(.5, d / 120);                       // 遠いほど太く (遠くでも数画素の幅に)
+    // 外側は濃い色の縁、内側は白に近い明るい芯 (空の水色の前でも目立つように。外側を先に置き、芯を上に重ねる)
+    for (const [w, rgb] of [[w0 * 2, col.map(c => c * .7)], [w0, col.map(c => c * .4 + .6)]]) {
+      const n0 = a.v.length / 8;
+      pushBox(a, [x + .5 - w / 2, y + 1, z + .5 - w / 2], [x + .5 + w / 2, y + 120, z + .5 + w / 2], white, rgb);
+      for (let j = n0; j < a.v.length / 8; j++) { const P = sq(a.v.slice(8 * j, 8 * j + 3)); a.v.splice(8 * j, 3, ...P); }
+    }
   }
   if (!a.i.length) return;
   const g = upload({ ...a, page: 0, alpha: 1 });
-  gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.uniform1f(U.uAlpha, 0.28);
+  gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.uniform1f(U.uAlpha, 0.75);
+  gl.uniform2f(U.uFogR, 1e5, 1e5 + 1);
   gl.bindTexture(gl.TEXTURE_2D, pages[0]); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.uniform1f(U.uAlpha, 1);
+  gl.uniform2f(U.uFogR, FAR * 0.55, FAR);
+  gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.uniform1f(U.uAlpha, 1);
   gl.deleteVertexArray(g.vao); gl.deleteBuffer(g.vb); gl.deleteBuffer(g.ib);
 }
 
@@ -604,7 +616,7 @@ async function load() {
   pages = [];
   for (const src of [].concat(D.atlas.pages)) pages.push(makeTexture(await loadImage(src), true));
   // ミッピーの絵: 縮めたときはミップマップ (細い指・杖の画素がちらつかない)、近いときは点をぼかさない
-  for (const s of Object.values(D.skins)) skins[s.type] = { tex: makeTexture(await loadImage(s.src), true, true), quads: [].concat(s.quads) };
+  for (const s of Object.values(D.skins)) skins[s.type] = { tex: makeTexture(await loadImage(s.src), false, true), quads: [].concat(s.quads) };   // ドット絵: ぼかさない (縮めた段で隣の色・透明が混ざり、細い指がちらついた)
   for (let cz = 0; cz < NCZ; cz++) for (let cx = 0; cx < NCX; cx++) chunks.push({ cx, cz, dirty: true, parts: [] });
 }
 (async function main() {
