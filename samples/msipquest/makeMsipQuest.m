@@ -11,7 +11,7 @@ function [cfg, mcworld, info] = makeMsipQuest(opts)
 %   建物 (入口の人が「正解です！」)、不正解は外の地点 (答えごとに 1 つ。その答えがなぜ違うかのスライド) で解説を聞いて、もとの
 %   建物のクイズの部屋へ戻る。建物ごとに部屋の雰囲気 (@theme) を変える。行き先には光の柱、名前の板。
 %   スライドは講義のハンドアウトを切り出さず、CraftedSlide 用に整理して作り直したもの (lectures/lNN.tex。MATLAB に依存した
-%   内容は省く。図は描き直し。先生の指示 2026-12-23)。makeMsipQuestSlides が 93 ページの PDF に、makeMsipQuestScript が
+%   内容は省く。図は描き直し)。makeMsipQuestSlides が 93 ページの PDF に、makeMsipQuestScript が
 %   lectures/lNN-script.md から台本 msipquest-ja.md (93 枚) に、セリフ・クイズ・行き先を差し込む。
 
 arguments

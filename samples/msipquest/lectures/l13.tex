@@ -3,10 +3,10 @@
 \questentrance{13}{辞書学習}{Dictionary Learning}{悠久会館}
   {\key{KLT}（主成分分析）は固有値分解で求まる}
   {\key{k-SVD} は 2 つのステップを交互に}
-  {\key{たたみ込み辞書}はブロックひずみが出ない}
+  {\key{畳み込み辞書}でブロック境界の不連続を克服}
 
 %-------------------------------------------------------------
-\begin{frame}{KLT: データに合う正規直交の辞書}
+\begin{frame}{KLT: データに合う直交の辞書}
   \begin{columns}[c]
     \begin{column}{0.44\textwidth}
       \begin{tikzpicture}[x=8.5mm, y=8.5mm, >=Stealth]
@@ -22,22 +22,22 @@
       \large
       \begin{itemize}
         \setlength\itemsep{3mm}
-        \item 共分散行列を\key{固有値分解}
+        \item 分散共分散行列を\key{固有値分解}
         \item 固有値の\key{大きい順}に並べる
         \item 少ない基底で近似できる
       \end{itemize}
     \end{column}
   \end{columns}
   \keyeq{\hat{\boldsymbol{\Sigma}} = \boldsymbol{\Phi}\boldsymbol{\Lambda}\boldsymbol{\Phi}^{\top}}
-  \takeaway{KLT（\key{主成分分析}）はデータにとって最適な正規直交の辞書}
+  \takeaway{KLT（\key{主成分分析}）はデータにとって最適な直交の辞書}
 \end{frame}
 
 %-------------------------------------------------------------
 \begin{frame}{k-SVD: 2 つのステップを交互に}
   \begin{center}
-  \begin{tikzpicture}[>=Stealth, box/.style={draw=msipblue, fill=msipblue!12, line width=1.4pt, rounded corners, minimum height=15mm, text width=38mm, align=center, font=\large}]
-    \node[box] (s) at (0,0) {\textbf{スパース近似}\\辞書を固定して\\係数を求める};
-    \node[box, draw=msiporange, fill=msiporange!15] (d) at (5.8,0) {\textbf{辞書の更新}\\アトムを 1 つずつ\\SVD で直す};
+  \begin{tikzpicture}[>=Stealth, box/.style={draw=msipblue, fill=msipblue!12, line width=1.4pt, rounded corners, minimum height=15mm, text width=46mm, align=center, font=\large}]
+    \node[box] (s) at (0,0) {\textbf{スパース近似ステップ}\\辞書を固定して\\係数を求める};
+    \node[box, draw=msiporange, fill=msiporange!15] (d) at (5.8,0) {\textbf{辞書更新ステップ}\\アトムを 1 つずつ\\SVD で直す};
     \draw[->, line width=1.6pt] ([yshift=3mm]s.east) -- ([yshift=3mm]d.west);
     \draw[->, line width=1.6pt] ([yshift=-3mm]d.west) -- ([yshift=-3mm]s.west -| s.east);
     \node[font=\large\bfseries, msipgreen] at (2.9,-1.45) {交互にくり返す};
@@ -48,21 +48,26 @@
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{たたみ込み辞書: ブロックひずみが出ない}
+\begin{frame}{畳み込み辞書: ブロック境界の不連続を克服}
   \begin{center}
-  \begin{tikzpicture}[x=8mm, y=9mm]
+  \begin{tikzpicture}[x=8mm, y=8mm]
     \foreach \x in {0,3,6,9} \draw[dashed, thick, gray] (\x,-2.6) -- (\x,1.4);
     \node[font=\large\bfseries, anchor=east] at (-0.2,0.5) {ブロック};
     \foreach \x in {0,3,6} \draw[line width=2pt, msipblue] (\x,0) -- (\x+0.4,0) -- (\x+0.4,1) -- (\x+2.6,1) -- (\x+2.6,0) -- (\x+3,0);
-    \node[font=\large\bfseries, anchor=east] at (-0.2,-1.5) {たたみ込み};
+    \node[font=\large\bfseries, anchor=east] at (-0.2,-1.5) {畳み込み};
     \begin{scope}
-      \clip (0,-2.6) rectangle (9,-0.6);
-      \foreach \c in {0,1.5,3,4.5,6,7.5,9} \draw[line width=2pt, msiporange, domain=\c-2.2:\c+2.2, samples=40] plot (\x,{-2.2+1.1*exp(-0.9*(\x-\c)^2)});
+      \clip (-0.3,-2.6) rectangle (9.3,-0.6);
+      % カーネルの数はブロックと同じ 3 つ、ストライドもブロックと同じ M = 3 (先生 2026-12-24)。
+      % 幅は (ζ+1)M = 6 (重複ブロック数 ζ = 1、MsipText 6 章 フィルタバンク) で、隣のブロックへ半分ずつまたぐ
+      \foreach \c in {1.5,4.5,7.5} \draw[line width=2pt, msiporange, domain=\c-3:\c+3, samples=50] plot (\x,{-2.2+0.55*(1+cos(60*(\x-\c)))});
     \end{scope}
+    % ストライド M: となりのカーネルの中心の間
+    \foreach \c in {1.5,4.5} \draw[thin, black!60] (\c,-2.25) -- (\c,-2.95);
+    \draw[<->, >=Stealth, thick] (1.5,-2.85) -- (4.5,-2.85) node[midway, below, font=\large] {ストライド $M$};
     \node[font=\large, gray] at (4.5,1.75) {ブロックの境目};
   \end{tikzpicture}
   \end{center}
   \vspace{1mm}
   {\large フィルタが\key{境目をまたげる}ので、つなぎ目が目立たない}
-  \takeaway{こちらも\key{スパース近似}と\key{辞書の更新}を交互にくり返す}
+  \takeaway{こちらも\key{スパース近似}と\key{辞書更新}を交互にくり返す}
 \end{frame}

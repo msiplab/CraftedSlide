@@ -116,14 +116,14 @@ for k = 1:n
         bx1 = x - floor(cols / 2); bx2 = bx1 + cols - 1;
         plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", bx1 - 1, g + 1, bz, bx2 + 1, g + rows + 2, bz); %#ok<AGROW>
         nodes(k).board = [bx1, g + 2, bz, bx2, g + rows + 1, bz];
-        nodes(k).npc = [x - 5, g + 1, z - 2];                      % 板の左前 (人の正面を塞がない。広場の柵は ±6)
-        % 飾りの絵・QR コード: 板の上。横はスライドの板と同じ (左右の真ん中をそろえる)。壁を上へのばして枠にする (先生の頼み 2026-12-24)
+        nodes(k).npc = [x - 4, g + 1, z - 2];                      % 板の左前 (人の正面を塞がない)。広場の柵は ±6 なので、腕を広げたミッピーが柵に入らないよう 2 つ内側
+        % 飾りの絵・QR コード: 板の上。横はスライドの板と同じ (左右の真ん中をそろえる)。壁を上へのばして枠にする
         nodes(k).art = artAt(R(k).art, [bx1, g + rows + 6, bz], [1 0], cols);
         nodes(k).slot = struct(topLeft=[bx1, g + rows + 6, bz], right=[1 0], width=cols);
         if isempty(R(k).trophy) && (strlength(R(k).art) > 0 || ~isempty(R(k).qr))
             plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", bx1 - 1, g + rows + 3, bz, bx2 + 1, g + rows + 7, bz); %#ok<AGROW>
         end
-        nodes(k).plate = struct(topLeft=[bx1 - 1, g + rows + 2, bz], right=[1 0], width=cols + 2);   % 名前の板: 板の枠の上の段 (先生の頼み 2026-12-22)
+        nodes(k).plate = struct(topLeft=[bx1 - 1, g + rows + 2, bz], right=[1 0], width=cols + 2);   % 名前の板: 板の枠の上の段
         if ~isempty(R(k).trophy)                                     % エンディングの金の博士の帽子: 板の上に浮かべる
             [cmds, nodes(k).trophy] = trophyAt(R(k).trophy, x, g + rows + 4, bz + 2);
             plaza = [plaza; cmds]; nodes(k).art = []; nodes(k).slot = [];   %#ok<AGROW> 飾りの絵と同じ場所なので、帽子だけ
@@ -148,7 +148,7 @@ for k = 1:n
     [rx, rz] = find(max(abs(I - c(1)), abs(J - c(2))) == half);
     nodes(k).ring = [rx - 1, repmat(g + 1, numel(rx), 1), rz - 1];
     if nodes(k).fenced
-        % 光の柱 (先生の頼み 2026-12-22): 広場の真ん中の床の下にビーコン。床を色ガラスにすると光り、石に戻すと消える (crs/beam_k)
+        % 光の柱: 広場の真ん中の床の下にビーコン。床を色ガラスにすると光り、石に戻すと消える (crs/beam_k)
         nodes(k).beam = [x, g, z];
         plaza = [plaza; sprintf("fill %d %d %d %d %d %d iron_block", x - 1, g - 2, z - 1, x + 1, g - 2, z + 1); ...
             sprintf("setblock %d %d %d beacon", x, g - 1, z); sprintf("setblock %d %d %d polished_andesite", x, g, z)]; %#ok<AGROW>
@@ -164,7 +164,7 @@ for b = find([nodes.base] == 1:n & strlength([nodes.room]) > 0)
     ks = find([nodes.base] == b);
     names = unique([nodes(ks).room], "stable");
     m = arrayfun(@(r) nnz([nodes(ks).room] == r), names);
-    Ws = m * (cols + 4) + 1;                            % 部屋ごとの内側の幅
+    Ws = m * (cols + 4) + 2;                            % 部屋ごとの内側の幅 (西の壁とミッピーの間に 1 ブロック)
     Wt = sum(Ws + 1) + 1;                               % 並び全体の外側の幅 (壁は隣と共有)
     x = nodes(b).c(1) - 1; z = nodes(b).c(2) - 1;
     x0 = min(max(x - floor(Wt / 2), 1), nx - 2 - Wt); z0 = min(max(z - floor((Dr + 2) / 2), 1), nz - 3 - Dr);
@@ -186,9 +186,9 @@ for b = find([nodes.base] == 1:n & strlength([nodes.room]) > 0)
         plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d %s", xa + 2, y0 + Hr + 1, z0 + 2, xa + W - 1, y0 + Hr + 1, z0 + 2, th.light); %#ok<AGROW>
         kr = ks([nodes(ks).room] == names(r));
         for i = 1:numel(kr)
-            bx1 = xa + 3 + (i - 1) * (cols + 4); k = kr(i);
+            bx1 = xa + 4 + (i - 1) * (cols + 4); k = kr(i);
             nodes(k).board = [bx1, y0 + 2, z0, bx1 + cols - 1, y0 + rows + 1, z0];
-            nodes(k).npc = [bx1 - 2, y0 + 1, z0 + 3];          % 板の左前
+            nodes(k).npc = [bx1 - 2, y0 + 1, z0 + 3];          % 板の左前。西の壁から 2 つ内側 (腕を広げたミッピーが壁に入らない)
             nodes(k).spawn = [bx1 + floor(cols / 2), y0 + 1, z0 + Dr - 1];
             nodes(k).look = [bx1 + floor(cols / 2), y0 + 2 + floor(rows / 2), z0];
             if k ~= b                                   % 飾りの絵: 南の壁 (この板の向かい。建物の最初のスライドの絵は門の上)

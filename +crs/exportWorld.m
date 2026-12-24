@@ -40,7 +40,9 @@ c2 = cfg; c2.width = cols * px; c2.height = rows * px;
 imgs = strings(0, 1);
 for i = 1:numel(pdfs)
     sub = "slides"; if i > 1, sub = sprintf("slides%d", i); end
-    imgs = [imgs; reshape(string(slc.pdfToImages(pdfs(i), fullfile(work, sub), c2)), [], 1)]; %#ok<AGROW>
+    [im, m] = slc.pdfToImages(pdfs(i), fullfile(work, sub), c2);
+    imgs = [imgs; reshape(string(im), [], 1)]; %#ok<AGROW>
+    if strlength(m) > 0, msgs(end+1) = m; end %#ok<AGROW> Photoshop から pdftoppm に切り替えた理由
 end
 n = numel(imgs);
 pages = getf(cfg, "pages", []);                         % 使うページ (台本のスライド k = PDF の pages(k) ページ。同じページを何度使ってもよい)
@@ -126,8 +128,8 @@ for k = 1:n
             imwrite(img((r - 1) * px + (1:px), (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
             tex.(tn) = struct(textures="textures/blocks/" + tn);
             % 形 (geometry) は必須: 無いと統合版 (1.26.71 相当) は format の版にかかわらずブロックを捨て「?」にする
-            % (2026-12-21 先生の確かめ。公式サーバー 1.26.30.5 は format 1.26.30 のときだけエラーにする)
-            comp = tileComp(tn, "south");   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう、先生の指摘 2026-12-24)
+            % (公式サーバー 1.26.30.5 は format 1.26.30 のときだけエラーにする)
+            comp = tileComp(tn, "south");   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう)
             blk = struct(format_version="1.21.40", mc_block=struct( ...
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp));
             writeJson(fullfile(bp, "blocks", bid + ".json"), blk);
@@ -167,7 +169,7 @@ for k = 1:n
             bid = sprintf("a%d_%d_%d", k, r, c); tn = "crs_" + bid;
             imwrite(img((r - 1) * px + (1:px), (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
             tex.(tn) = struct(textures="textures/blocks/" + tn);
-            comp = tileComp(tn, faceOf(a.right));   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう、先生の指摘 2026-12-24)
+            comp = tileComp(tn, faceOf(a.right));   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう)
             writeJson(fullfile(bp, "blocks", bid + ".json"), struct(format_version="1.21.40", mc_block=struct( ...
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
             names_(end+1) = sprintf("tile.crs:%s.name=%s", bid, a.name); %#ok<AGROW>
@@ -198,7 +200,7 @@ for k = 1:n
             bid = sprintf("q%d_%d_%d", k, r, c); tn = "crs_" + bid;
             imwrite(img((r - 1) * px + (1:px), (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
             tex.(tn) = struct(textures="textures/blocks/" + tn);
-            comp = tileComp(tn, faceOf(sl.right));   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう、先生の指摘 2026-12-24)
+            comp = tileComp(tn, faceOf(sl.right));   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう)
             writeJson(fullfile(bp, "blocks", bid + ".json"), struct(format_version="1.21.40", mc_block=struct( ...
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
             names_(end+1) = sprintf("tile.crs:%s.name=QR", bid); %#ok<AGROW>
@@ -233,7 +235,7 @@ for k = 1:n
         end
     end
 end
-% --- 名前の板 (地図のワールド): 外の地点は板の枠の上、建物の入口は門の上に、場所の名前 (先生の頼み 2026-12-22) ---
+% --- 名前の板 (地図のワールド): 外の地点は板の枠の上、建物の入口は門の上に、場所の名前 ---
 if layout == "map"
     nf = [];   % 名前の板の絵を描く窓は 1 つを使い回す (1 枚ごとに開くと遅かった)
     for k = 1:n
@@ -244,7 +246,7 @@ if layout == "map"
             bid = sprintf("n%d_%d", k, c); tn = "crs_" + bid;
             imwrite(img(:, (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
             tex.(tn) = struct(textures="textures/blocks/" + tn);
-            comp = tileComp(tn, faceOf(pl.right));   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう、先生の指摘 2026-12-24)
+            comp = tileComp(tn, faceOf(pl.right));   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう)
             writeJson(fullfile(bp, "blocks", bid + ".json"), struct(format_version="1.21.40", mc_block=struct( ...
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
             names_(end+1) = sprintf("tile.crs:%s.name=%s", bid, G.nodes(k).name); %#ok<AGROW>
@@ -445,7 +447,7 @@ for k = 1:n
         if hasVoice(k), enter{end+1} = sprintf("/playsound crs.s%d @initiator", k); end
         dtext = L_("doorText", nd.name, nd.room); dopen = {};
         if ~isempty(nd.beam), dopen = {"/function crs/beam_off"}; end   % 着いたら光の柱を消す
-        if strlength(R(k).correctText) > 0                 % 正解の知らせは入口の人が (先生の頼み 2026-12-22)
+        if strlength(R(k).correctText) > 0                 % 正解の知らせは入口の人が
             dtext = R(k).correctText + newline + dtext;
             if hasCorrect(k), dopen = [{sprintf("/playsound crs.c%d @initiator", k)}, dopen]; end
         end
@@ -466,7 +468,7 @@ end
 end
 
 function s = answerTitle(r, i, k, L_)
-% 答えたときの title: 選んだ答えだけ (正解かどうかは行き先のセリフで分かる。先生の決定 2026-12-22)。
+% 答えたときの title: 選んだ答えだけ (正解かどうかは行き先のセリフで分かる)。
 % 行き先がその場 (もう一度答える) なら「ざんねん」、終わり (クリア) なら「正解」 (ほかに知らせる所が無いため)
 t = r.dest(i);
 if t == k, s = L_("wrong");
@@ -497,8 +499,10 @@ end
 if G.nodes(nt.base).fenced, c{end+1} = sprintf("/function crs/open_%d", nt.base); end
 if ~isempty(G.nodes(nt.base).beam), c{end+1} = sprintf("/function crs/beam_%d", nt.base); end   % 行き先に光の柱
 dk = G.nodes(G.nodes(k).base).door;
-if ~isempty(dk)                                          % 建物の中から入口の外へ (行き先の方を向いて。先生の決定 2026-12-23)
-    f = [G.nodes(nt.base).c(1) - 1, dk.spawn(2) + 1, G.nodes(nt.base).c(2) - 1];
+if ~isempty(dk)                                          % 建物の中から入口の外へ (行き先の方を向いて)
+    % 少し上 (25 度) を向く: 手前の建物の陰でも、光の柱の上のほうが見える
+    f = [G.nodes(nt.base).c(1) - 1, 0, G.nodes(nt.base).c(2) - 1];
+    f(2) = dk.spawn(2) + 2 + round(tand(25) * hypot(f(1) - dk.spawn(1), f(3) - dk.spawn(3)));
     c{end+1} = sprintf("/tp @initiator %d %d %d facing %d %d %d", dk.spawn, f);
 end
 h = hintText(R, G, Mp, k, t, L_);

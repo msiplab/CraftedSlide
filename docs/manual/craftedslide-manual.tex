@@ -97,7 +97,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   MATLAB（R2026b で確認） & アプリ本体 & 必須（単独アプリでは MATLAB Runtime） \\
   MATLAB Compiler & 単独アプリを組み立てる（\ref{sec:app} 章） & 配る人だけ \\
   SlideCore（共通の部品。別のリポジトリ。CraftedSlide の隣のフォルダに置く） & 台本の読み込み・PDF の画像化・音声合成 & 必須 \\
-  Poppler（\code{pdftoppm}・\code{pdfinfo}）か Adobe Photoshop & PDF を画像にする & どちらか必須 \\
+  Poppler（\code{pdftoppm}・\code{pdfinfo}） & PDF を画像にする & 必須 \\
   ffmpeg & 声を \code{.ogg} にする & 声を入れるとき \\
   音声合成（Windows の標準の声、または pyopenjtalk など SlideCore が扱うもの） & セリフの声 & 声を入れるとき \\
   Mapping Toolbox とインターネット & 地図のワールドの「地理データ」の作り方（\ref{sec:map-source} 節） & 地理データの地図のとき（生成・手で決めるときは要らない） \\
@@ -145,7 +145,7 @@ SlideCore を探す順は、\code{CraftedSlide/SlideCore} → 隣の \code{../Sl
 \section{アプリで作る}\label{sec:app}
 %=============================================================
 
-窓のアプリ \code{CraftedSlideApp} で、PDF と台本からワールドを書き出します（先生の依頼、2026-12-22）。MATLAB のコマンドで書き出すのと同じ中身です（中で \code{crs.make} を呼びます）。窓の作りと色は AnimatedSlide に合わせてあります。
+窓のアプリ \code{CraftedSlideApp} で、PDF と台本からワールドを書き出します。MATLAB のコマンドで書き出すのと同じ中身です（中で \code{crs.make} を呼びます）。窓の作りと色は AnimatedSlide に合わせてあります。
 
 \begin{Verbatim}
 >> crsSetup
@@ -329,7 +329,7 @@ CraftedSlide へようこそ。問題に答えて、最終問題の部屋を目�
 \end{note}
 
 \begin{note}{クイズの選択肢の長さ}
-  統合版の会話のボタンは幅が決まっていて、長い選択肢ははみ出します（先生の確かめ、2026-12-22）。選択肢は\textbf{全角なら 8 文字、英数字だけなら 20 文字}までにしてください。越えると、書き出すときに注意が出ます（\code{info.msgs}、アプリの記録）。長い言葉は問題の文に書き、ボタンは短い言葉にします。
+  統合版の会話のボタンは幅が決まっていて、長い選択肢ははみ出します。選択肢は\textbf{全角なら 8 文字、英数字だけなら 20 文字}までにしてください。越えると、書き出すときに注意が出ます（\code{info.msgs}、アプリの記録）。長い言葉は問題の文に書き、ボタンは短い言葉にします。
 \end{note}
 
 \subsection{行き先の書き方と決まり}
@@ -350,7 +350,7 @@ CraftedSlide へようこそ。問題に答えて、最終問題の部屋を目�
   \item \textbf{正解のとき}: \code{@branch correct=}、無ければ［次へ］の行き先。
   \item \textbf{間違いのとき}: \code{@branch wrong=}、無ければ \code{@goto ... when=<id>.wrong}、それも無ければ \code{stay}（その部屋でもう一度）。
   \item \textbf{選択肢ごと}: \code{@branch c1= c2= …} を書いた選択肢はその行き先（書かない選択肢は上の正解・間違いの行き先）。
-  \item \textbf{答えたときの表示}（先生の決定、2026-12-22）: 答えたその場では「正解！」「ざんねん」を出さず、「「…」を選んだ」と行き先だけを出します。正解かどうかは、行き先のセリフ（「正解です！」「ざんねん。…」）で伝えるので、行き先のスライドのセリフをそう書いてください。ただし、行き先がその場（\code{stay}）なら「ざんねん」（もう一度答える）、終わり（\code{end}）なら「正解！」を出します。
+  \item \textbf{答えたときの表示}: 答えたその場では「正解！」「ざんねん」を出さず、「「…」を選んだ」と行き先だけを出します。正解かどうかは、行き先のセリフ（「正解です！」「ざんねん。…」）で伝えるので、行き先のスライドのセリフをそう書いてください。ただし、行き先がその場（\code{stay}）なら「ざんねん」（もう一度答える）、終わり（\code{end}）なら「正解！」を出します。
   \begin{itemize}
     \item よくある使い方: 正解の選択肢は次の場所（着いたセリフを「正解です！」で始める）、間違いの選択肢はそれぞれ別の場所（なぜ違うかを話し、\code{@goto} で問題の所へ戻す）。受講者は行き先で正解かどうかを知り、間違いなら解説を聞いてから戻ってもう一度答えます。
   \end{itemize}
@@ -372,7 +372,6 @@ cfg = crs.defaultConfig();
 cfg.pdfFile    = "talk.pdf";
 cfg.scriptFile = "talk.md";
 cfg.title      = "講義 第 1 回";          % ワールドの名前 (空なら台本のファイル名)
-cfg.converter  = "pdftoppm";             % Photoshop が無い PC では Poppler で
 cfg.ttsEngine  = "windows";              % 声: Windows の標準の声
 [mcworld, info] = crs.exportWorld(cfg, "talk_out");
 disp(info.msgs)                          % 台本の注意 (あれば)
@@ -628,10 +627,6 @@ crs.geo.writeMapImage(M, "campus.png");    % 絵と表に書き出す
   地理データの地図のデータは OpenStreetMap（© OpenStreetMap contributors、ODbL）と国土地理院の標高タイルです（生成と手で決める地図は、出典の代わりに作り方を出します）。ワールドの中では、最初の地点の NPC の話の \ui{地図の出典} のボタン（別の画面。最初の話に入れると長くて枠の下で切れたため）と、建ったときのチャットに出典を出します。配るときの資料にも出典を書いてください。地図のデータは初めて書き出すときにネットから取り、\code{cfg.mapCache} のフォルダに取っておきます。
 \end{warn}
 
-\subsection{第 3 回の試作とクイズ集（管理から外した）}\label{sec:atip}
-
-講義「画像処理特論」の第 3 回だけを 1 つのワールドにした試作（\code{samples/atip03}）は、先生の決定（2026-12-23）で不要になり、git の管理から外しました（前の版は履歴に残り、手元のフォルダは \code{.gitignore} に入れて残しています）。第 3 回の内容は MSIP Quest（\ref{sec:quest} 節）の生協の建物にあります。全部の回のクイズだけを集めたクイズ集（\code{samples/atipquiz}、第 3 回の 4 問）も、同じ日に管理から外しました。MSIP Quest のクイズは、MSIP Quest のスライド（\ref{sec:quest} 節）の各建物のクイズのページにあります。
-
 \subsection{特別な教材: MSIP Quest}\label{sec:quest}
 
 画像処理特論の第 1〜13 回を、1 つのワールドにまとめた特別な教材です（日本語版。英語版は後で）。\code{addpath samples/msipquest; makeMsipQuest} で \code{msipquest_out/MSIP Quest.mcworld} とブラウザ版の \code{.html} を作ります（地点 93、スライドは 93 ページの PDF 1 つ）。
@@ -639,9 +634,9 @@ crs.geo.writeMapImage(M, "campus.png");    % 絵と表に書き出す
 \begin{itemize}
   \item \textbf{道順}: 正門（MSIP Quest の表紙）から東西に歩き、13 の建物（中央図書館・農学部棟・生協・教育学部棟・理学部棟・産学連携共同研究棟・総合研究棟（生命・環境系）・災害・復興科学研究所・第 1 体育館・第 2・第 3 体育館・自然科学研究棟・総合研究棟（情報理工系）・悠久会館）を 1 回ずつ回り、最後は工学部 A棟 MSIPLab の前。
   \item \textbf{1 回分（7 枚）}: 建物の入口の板に「この建物で学ぶこと」、解説の広間に要点 3 枚、クイズの部屋に 1 問、不正解の行き先 2 つに「その答えがなぜ違うか」のスライド。正解の行き先は次の建物で、\textbf{入口の人}が「正解です！…」と知らせます（\code{@correct}）。不正解の行き先（答えごとに 1 つ、計 26）では解説を聞き、もとの建物のクイズの部屋へ戻ります。
-  \item \textbf{スライドは作り直したもの}（先生の頼み、2026-12-23）: 講義のハンドアウトのページを切り出さず、CraftedSlide 用に整理しました。1 枚に 1 つの考え、字は大きく、式は大事なものだけ、図はすべて TikZ・pgfplots で描き直し、基調は緑（008855）、図と強調は MSIP Lab のロゴの三色（青 2E75B6・緑 548235・橙 C55A11）。MATLAB に依存した内容（関数・型・コード）は省きました。クイズで問うことは、必ず広間の要点のどれかに出ています。言い換えた所・省いた所は回ごとの覚え書き（\code{lectures/lNN-notes.md}）にあります。
+  \item \textbf{スライドは作り直したもの}: 講義のハンドアウトのページを切り出さず、CraftedSlide 用に整理しました。1 枚に 1 つの考え、字は大きく、式は大事なものだけ、図はすべて TikZ・pgfplots で描き直し、基調は緑（008855）、図と強調は MSIP Lab のロゴの三色（青 2E75B6・緑 548235・橙 C55A11）。MATLAB に依存した内容（関数・型・コード）は省きました。クイズで問うことは、必ず広間の要点のどれかに出ています。言い換えた所・省いた所は回ごとの覚え書き（\code{lectures/lNN-notes.md}）にあります。
   \item \textbf{建物ごとの雰囲気}: \code{@theme} で回ごとに部屋の壁・床・明かりを変えます（第 1 回の図書館は本棚、第 7 回は海の神殿、第 13 回は果ての城など）。
-  \item \textbf{行き先の案内}（先生の頼み、2026-12-22）: 答えると、行き先の広場に\textbf{光の柱}（ビーコン）が立ち、着いて人に話しかけると消えます。建物の中から入口の外へ出るときは、行き先の方を向きます。どの広場にも\textbf{場所の名前の板}（外の地点は板の上、建物の入口は門の上）。
+  \item \textbf{行き先の案内}: 答えると、行き先の広場に\textbf{光の柱}（ビーコン）が立ち、着いて人に話しかけると消えます。建物の中から入口の外へ出るときは、行き先の方を向きます。どの広場にも\textbf{場所の名前の板}（外の地点は板の上、建物の入口は門の上）。
   \item \textbf{エンディング}: 第 13 回に正解すると、MSIPLab の前の広場で、MSIP Lab のロゴの入った\textbf{金の博士の帽子}（\code{@trophy}）が板の上に浮かんで待っています。最後のスライド（クリアの画面）に研究室のホームページの QR コード、会話に［研究室のホームページへ］のボタン（\code{@qr}）。
   \item \textbf{作り}: 回ごとに \code{lectures/lNN.tex}（入口と要点 3 枚）・\code{lNN-wrong.tex}（不正解の解説 2 枚）・\code{lNN-script.md}（セリフ・クイズ・正解の知らせ）・\code{lNN-notes.md}。体裁は \code{questslides.sty}。\code{makeMsipQuestSlides} が 93 ページの PDF に（lualatex。ページの番号 = スライドの番号）、\code{makeMsipQuestScript} が台本 \code{msipquest-ja.md} にセリフ・\code{@quiz}・\code{@branch}・\code{@correct} を差し込みます（場所の行はそのまま）。読み方は \code{msipquest_dict.csv}（「値」は「あたい」、絶対値・中央値などの熟語は「ち」）。
   \item 選択肢は全角 8 文字までにしてあります（統合版のボタンの幅）。
@@ -653,7 +648,7 @@ crs.geo.writeMapImage(M, "campus.png");    % 絵と表に書き出す
   {\small MSIP Quest のゴール（プレビュー）: 板の上に浮かぶ金の博士の帽子と、クリアのスライド（QR コードつき）}
 \end{center}
 
-\paragraph{研究室のホームページへ（QR コード）} 地図の見本のゴールの MSIPLab の壁に、研究室のホームページ（\url{https://www.eng.niigata-u.ac.jp/~msiplab/}）の QR コード（\code{@qr}）を貼り、会話に［研究室のホームページへ］（英語版は ``Visit the lab website''）のボタンを足しました（先生の頼み、2026-12-22）。
+\paragraph{研究室のホームページへ（QR コード）} 地図の見本のゴールの MSIPLab の壁に、研究室のホームページ（\url{https://www.eng.niigata-u.ac.jp/~msiplab/}）の QR コード（\code{@qr}）を貼り、会話に［研究室のホームページへ］（英語版は ``Visit the lab website''）のボタンを足しました。
 
 \begin{center}
   \includegraphics[width=0.5\linewidth]{qr-wall.png}\\[1mm]
@@ -661,7 +656,7 @@ crs.geo.writeMapImage(M, "campus.png");    % 絵と表に書き出す
 \end{center}
 
 \begin{note}{コマンドでの近道}
-  歩いて行くだけでは、行き先の広場の柵が開くまで先へ進めません（アドベンチャーモードでは柵を壊せない）。ただし、ワールドはコマンドを使える設定（\code{commandsEnabled}）なので、1 人で遊ぶと \code{/tp} や \code{/gamemode creative} でゴールへ直接行けます。先生の決定（2026-12-22）で、この近道はふさぎません（先生が見回るときの近道にもなります）。
+  歩いて行くだけでは、行き先の広場の柵が開くまで先へ進めません（アドベンチャーモードでは柵を壊せない）。ただし、ワールドはコマンドを使える設定（\code{commandsEnabled}）なので、1 人で遊ぶと \code{/tp} や \code{/gamemode creative} でゴールへ直接行けます。この近道はふさぎません（先生が見回るときの近道にもなります）。
 \end{note}
 
 \subsection{研究室紹介: MSIP Lab ツアー}\label{sec:labtour}
@@ -671,7 +666,7 @@ crs.geo.writeMapImage(M, "campus.png");    % 絵と表に書き出す
   \item \textbf{道順}: MSIP Quest と同じ地図で、正門から 9 つの建物を回り、最後は工学部 A棟の前（研究室への行き方と、ホームページの QR コード）。
   \item \textbf{9 つの建物}: どんな研究室？（中央図書館）・研究室で育てる力（農学部棟）・信号変換（理学部棟）・伝統工芸（産学連携共同研究棟）・生命科学（総合研究棟（生命・環境系））・防災技術（災害・復興科学研究所）・運転支援（自然科学研究棟）・高速判別（総合研究棟（情報理工系））・ソフトウェアと教材（悠久会館）。
   \item \textbf{1 か所（6 枚）}: 入口に「ここの見どころ」とホームページのアイキャッチの絵、解説の広間に要点 2 枚、クイズの部屋に軽い 1 問、不正解の行き先 2 つに解説。正解は次の建物の入口の人が知らせます（MSIP Quest と同じ仕組み）。
-  \item \textbf{余白の点検}: \code{makeLabTourSlides}・\code{makeMsipQuestSlides} は、作った PDF を \code{crs.checkMargins} で調べ、字や図が左右の余白（ページの幅の 5\%）に入ったページを注意として出します（先生の指摘、2026-12-24）。表紙・入口・下の帯のように端まで塗った作りは見つけません。
+  \item \textbf{余白の点検}: \code{makeLabTourSlides}・\code{makeMsipQuestSlides} は、作った PDF を \code{crs.checkMargins} で調べ、字や図が左右の余白（ページの幅の 5\%）に入ったページを注意として出します。表紙・入口・下の帯のように端まで塗った作りは見つけません。
   \item \textbf{作り}: 建物ごとに \code{stops/sNN.tex}（入口と要点 2 枚）と \code{sNN-wrong.tex}（不正解の解説 2 枚）。体裁は \code{tourslides.sty}（MSIP Quest の体裁をもとに）。\code{makeLabTourSlides} が台本 \code{labtour-ja.md} の \code{@quiz} からクイズのページを足して 56 ページの PDF に。読み方は \code{labtour_dict.csv}。先生に確かめてほしいことは \code{labtour-notes.md}。
   \item \textbf{生成の地図で}: \code{makeLabTour(MapSource="generated", Seed=1)} で、架空のキャンパス（\ref{sec:map-source} 節、400×240 ブロック）の上に同じツアーを作ります（\code{labtour_generated_out}。Mapping Toolbox もインターネットも要りません）。台本の本物の名前は、生成の地図の場所に割り当てます（\ui{地図に無い名前を割り当てる}、\ref{sec:map-source} 節。アプリで台本 \code{labtour-ja.md} と PDF を選び、地図の作り方を「生成」にしても同じものができます）。看板・ヒントは本物の名前のままです。9 つの建物は地図の真ん中のまわりを正門から一回りする順、ゴール（MSIP Lab の前）は中央広場です。
 \end{itemize}
@@ -784,7 +779,7 @@ L = crs.linkDemo();      % 待ち受けを始める。表示される /connect �
 \section{ブラウザ版（HTML）}\label{sec:html}
 %=============================================================
 
-書き出したワールドを、Minecraft なしでブラウザで遊べる 1 つの HTML ファイルにします（先生の依頼、2026-12-22）。Minecraft Education が使えない受講者や、授業の前にさっと見せたいときに使います。中身はワールドと同じです。ワールドを MATLAB の中で動かして（\ref{sec:preview} 章のプレビューと同じ \code{crs.World}）、建った後のブロック・NPC・会話・声・関数をそのまま HTML に入れます。
+書き出したワールドを、Minecraft なしでブラウザで遊べる 1 つの HTML ファイルにします。Minecraft Education が使えない受講者や、授業の前にさっと見せたいときに使います。中身はワールドと同じです。ワールドを MATLAB の中で動かして（\ref{sec:preview} 章のプレビューと同じ \code{crs.World}）、建った後のブロック・NPC・会話・声・関数をそのまま HTML に入れます。
 
 \begin{lstlisting}
 file = crs.exportHtml(info.worldDir);                  % ワールドの隣に <題>.html
@@ -805,9 +800,9 @@ MSIP Quest の \code{makeMsipQuest} と地図の見本の \code{makeMapDemo} は
   \item[操作] \ui{W}・\ui{A}・\ui{S}・\ui{D}（矢印）で歩く、\ui{Shift} で走る、\ui{スペース} で跳ぶ。画面をクリックするとマウスで見回せます（\ui{Esc} で戻る）。人に向いてクリック・\ui{E}・右クリックで話します。タッチの端末は、左下の円で歩き、画面をなぞって見回し、人をタップして話します。
   \item[会話と命令] 会話のボタンの命令（\code{dialogue}・\code{playsound}・\code{title}・\code{tellraw}・\code{tp}・\code{setblock}・\code{fill}・\code{function}）を HTML の中で動かします。答えで柵が開き、title とヒントが出て、行き先は Minecraft と同じです。［もう一度聞く］では会話を開いたままにします。
   \item[光の柱・板の裏] 答えると、行き先の広場に光の柱が立ちます（着いて話しかけると消える。Minecraft のビーコンの光と同じ）。白に近い芯と濃い色の縁で描き、霧をかけないので、空の前でも、描ける距離（150 ブロック）より遠くからも見えます。スライド・名前の板・飾りの絵・QR コードのブロックは、表の面にだけ絵を出し、裏・横・上下は石の壁の絵です（Minecraft でも同じ。裏から見て絵の並びが逆に見えないように、2026-12-24）。
-  \item[ミッピー] ブロックの体をこちらに向けて立ちます。弾ませず、絵はぼかさずに（ドット絵のまま）描きます（動かしたりぼかしたりすると、細い指の画素が出たり消えたりした。先生の指摘 2026-12-24）。話しかけたときに杖を振る動きは、ブラウザ版にはありません。
+  \item[ミッピー] ブロックの体をこちらに向けて立ちます。弾ませず、絵はぼかさずに（ドット絵のまま）描きます（動かしたりぼかしたりすると、細い指の画素が出たり消えたりした）。話しかけたときに杖を振る動きは、ブラウザ版にはありません。
   \item[画面の左上の座標] ヒントの「広場は x …、z …」と比べられるように、左上に位置を出します。
-  \item[始めの画面の商標の 1 行] 受講者が見るのはこの画面だけなので、「Minecraft は Mojang・Microsoft の商標で、このブラウザ版は公式のものではありません。」（英語版は “Minecraft is a trademark of Mojang and Microsoft. This browser edition is not official.”）を出します（先生の決定、2026-12-22）。
+  \item[始めの画面の商標の 1 行] 受講者が見るのはこの画面だけなので、「Minecraft は Mojang・Microsoft の商標で、このブラウザ版は公式のものではありません。」（英語版は “Minecraft is a trademark of Mojang and Microsoft. This browser edition is not official.”）を出します。
 \end{description}
 
 \begin{note}{ブラウザ版の呼び方}
@@ -889,7 +884,7 @@ MSIP Quest の \code{makeMsipQuest} と地図の見本の \code{makeMapDemo} は
   \code{pdfFile} & \code{""} & 入力の PDF。いくつか並べる（\code{["a.pdf", "b.pdf"]}）と、ページを順につないで使う（縦横比は 1 つ目の PDF に合わせる） \\
   \code{scriptFile} & \code{""} & 台本 \\
   \code{dictFile} & \code{""} & 読み替え辞書（CSV: \code{from,to}） \\
-  \code{converter} & \code{"photoshop"} & PDF → 画像: \code{"photoshop"} / \code{"pdftoppm"} \\
+  \code{converter} & \code{"pdftoppm"} & PDF → 画像: \code{"pdftoppm"}（Poppler、既定）/ \code{"photoshop"}（Photoshop が使えないときは pdftoppm に切り替え、その理由を記録に出す） \\
   \code{pdftoppm} & \code{"pdftoppm"} & \code{pdftoppm} のパス \\
   \code{ttsEngine} & \code{"windows"} & 音声合成: \code{"windows"} / \code{"pyopenjtalk"} など（SlideCore の説明を参照） \\
   \code{voice} & Haruka & Windows の声の名前 \\
@@ -978,7 +973,7 @@ MSIP Quest の \code{makeMsipQuest} と地図の見本の \code{makeMapDemo} は
   こんなとき & 見るところ \\
   \midrule
   「SlideCore が見つかりません」 & SlideCore を CraftedSlide の隣に置くか、\code{SLIDECORE_ROOT} を設定する（\ref{sec:setup} 章） \\
-  PDF の画像化で止まる & Photoshop が無い PC では \code{cfg.converter = "pdftoppm"}、Poppler を入れる \\
+  PDF の画像化で止まる & Poppler（\code{pdftoppm}）を入れる。場所が違うときは \code{cfg.pdftoppm} にパスを書く \\
   声が入らない & \code{cfg.speech} が \code{true} か、音声合成（\code{cfg.ttsEngine}）と ffmpeg が使えるか \\
   書き出しで「注意」が出る & \code{info.msgs} を読む。行き先の書き方（\code{slide:N} の N がスライドの数を超えていないか）、クイズの \code{choices}（2〜6 個）と \code{answer} \\
   開いたら何も無い所にいる & 初めて開いたときは 2 秒ほど待つ（部屋が建つ） \\

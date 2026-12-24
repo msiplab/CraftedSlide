@@ -18,7 +18,7 @@
         \pgfmathsetmacro{\t}{0.42*rand}\pgfmathsetmacro{\u}{0.07*rand}
         \fill[msipblue] (0.55+\t+\u, 0.55+\t-\u) circle (1.3pt);
       }
-      \node[font=\large\bfseries, msipblue] at (0.6,-0.42) {変換の前　相関 0.85};
+      \node[font=\large\bfseries, msipblue] at (0.6,-0.42) {変換の前　相関 0.95};
     \end{scope}
     \draw[->, line width=2.5pt, msiporange] (1.45,0.55) -- (2.15,0.55) node[midway, above=2pt, font=\large\bfseries] {$\mathbf{H}_2$};
     % 変換の後: 軸を 45 度回すと、横の軸に沿って並ぶ
@@ -30,7 +30,7 @@
         \pgfmathsetmacro{\t}{0.42*rand}\pgfmathsetmacro{\u}{0.07*rand}
         \fill[msipgreen] (1.414*0.55+1.414*\t, 1.414*\u) circle (1.3pt);
       }
-      \node[font=\large\bfseries, msipgreen] at (0.85,-0.95) {変換の後　相関 0.01};
+      \node[font=\large\bfseries, msipgreen] at (0.85,-0.95) {変換の後　相関ほぼ 0};
     \end{scope}
   \end{tikzpicture}
   \end{center}
@@ -71,7 +71,7 @@
   \end{tikzpicture}
   \end{center}
   \vspace{1mm}
-  {\large 基底画像: 白は $+\frac12$、黒は $-\frac12$。縦と横の基底ベクトルの\key{外積}}
+  {\large 基底画像: 白は $+\frac12$、黒は $-\frac12$。縦と横の基底ベクトルの\key{テンソル積}（外積）}
   \keyeq{\text{画像} = \sum (\text{係数}) \times (\text{基底画像})}
   \takeaway{係数を並べた配列が\key{展開係数}（変換の結果）}
 \end{frame}

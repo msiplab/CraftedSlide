@@ -1,25 +1,25 @@
 %% 第 12 回「画像復元」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
 %% 元: AtipSlides atip2027-12.tex (Image Restoration)。言い換え・省いた所は l12-notes.md
 \questentrance{12}{画像復元}{Image Restoration}{総合研究棟 (情報理工系)}
-  {観測のモデル $\mathbf{v}=\mathbf{H}\mathbf{x}+\mathbf{w}$}
-  {\key{正則化}で雑音の増幅をおさえる}
-  {問題ごとの\key{観測行列} $\mathbf{H}$}
+  {観測モデル $\mathbf{v}=\mathbf{H}\mathbf{x}+\mathbf{w}$}
+  {\key{正則化}でノイズの増幅をおさえる}
+  {問題ごとの\key{測定行列} $\mathbf{H}$}
 
 %-------------------------------------------------------------
-\begin{frame}{観測のモデルと逆問題}
+\begin{frame}{観測モデルと逆問題}
   \begin{center}
   \begin{tikzpicture}[>=Stealth, x=3.7mm, y=3.7mm]
-    % 元 x
+    % 原画像 x
     \foreach \i in {0,...,3} \foreach \j in {0,...,3} {
       \pgfmathsetmacro{\g}{ifthenelse(\i==\j || \i+\j==3, 80, 10)}
       \fill[black!\g] (\j,-\i) rectangle ++(1,-1);
     }
     \draw[thick] (0,0) rectangle (4,-4);
-    \node[font=\large] at (2,-5) {元 $\mathbf{x}$};
+    \node[font=\large] at (2,-5) {原画像 $\mathbf{x}$};
     \node[draw=msipblue, fill=msipblue!12, line width=1.4pt, minimum size=9mm, font=\Large] (H) at (7.5,-2) {$\mathbf{H}$};
     \node[draw, thick, circle, inner sep=1pt, font=\large] (a) at (11,-2) {$+$};
     \node[font=\large] (w) at (11,1.2) {$\mathbf{w}$};
-    % 観測 v (ぼけ)
+    % 観測 v (ボケ)
     \foreach \i in {0,...,3} \foreach \j in {0,...,3} {
       \pgfmathsetmacro{\g}{ifthenelse(\i==\j || \i+\j==3, 50, 25)+mod(13*\i+7*\j,3)*5}
       \fill[black!\g] (\j+14,-\i) rectangle ++(1,-1);
@@ -32,11 +32,11 @@
   \end{tikzpicture}
   \end{center}
   \keyeq{\mathbf{v} = \mathbf{H}\mathbf{x} + \mathbf{w}}
-  \takeaway{観測 $\mathbf{v}$ から元の $\mathbf{x}$ を求める\key{逆問題}。$\mathbf{H}$ は観測行列}
+  \takeaway{観測 $\mathbf{v}$ から原画像 $\mathbf{x}$ を求める\key{逆問題}。$\mathbf{H}$ は測定行列}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{正則化で雑音の増幅をおさえる}
+\begin{frame}{正則化でノイズの増幅をおさえる}
   \begin{columns}[c]
     \begin{column}{0.52\textwidth}
       \begin{tikzpicture}
@@ -44,12 +44,12 @@
             xlabel={\large 周波数}, xtick=\empty, ytick={1}, tick label style={font=\large},
             axis lines=left, line width=1pt, clip=false]
           \addplot[domain=0:1, samples=60, line width=2pt, black!60] {exp(-6*x^2)};
-          \addplot[domain=0:0.53, samples=60, line width=2pt, msiporange] {exp(6*x^2)};
+          \addplot[domain=0:0.489, samples=60, line width=2pt, msiporange] {exp(6*x^2)};
           \addplot[domain=0:1, samples=60, line width=2pt, msipblue] {exp(-6*x^2)/(exp(-12*x^2)+0.06)};
           \node[font=\large, anchor=south west] at (axis cs:0,4.25) {倍率};
           \node[font=\large\bfseries, msiporange, anchor=west] at (axis cs:0.55,3.7) {逆フィルタ};
           \node[font=\large\bfseries, msipblue, anchor=south] at (axis cs:0.62,2.1) {ウィーナー};
-          \node[font=\large\bfseries, black!60, anchor=south west] (b) at (axis cs:0.74,0.9) {ぼけ};
+          \node[font=\large\bfseries, black!60, anchor=south west] (b) at (axis cs:0.74,0.9) {ボケ};
           \draw[thick, black!60] (axis cs:0.76,0.95) -- (axis cs:0.45,0.32);
         \end{axis}
       \end{tikzpicture}
@@ -58,31 +58,31 @@
       \large
       \begin{itemize}
         \setlength\itemsep{3mm}
-        \item そのまま解くと (逆フィルタ) 雑音が\key{大きく増える}
+        \item そのまま解くと (逆フィルタ) ノイズが\key{大きく増える}
         \item ウィーナーフィルタは倍率を\key{おさえる}
       \end{itemize}
     \end{column}
   \end{columns}
   \keyeq{\min_{\mathbf{x}}\ \tfrac12\|\mathbf{v}-\mathbf{H}\mathbf{x}\|_2^2+\tfrac{\lambda}{2}\|\mathbf{L}\mathbf{x}\|_2^2}
-  \takeaway{ぼけの除去: 最小二乗 $-104$ dB → ウィーナー \key{23.6 dB}}
+  \takeaway{PSNR: 最小二乗 $-104$ dB → ウィーナー \key{23.6 dB}}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{問題ごとの観測行列 $\mathbf{H}$}
+\begin{frame}{問題ごとの測定行列 $\mathbf{H}$}
   \renewcommand{\arraystretch}{1.25}
   \large
   \begin{center}
   \begin{tabular}{@{}c@{\quad}l@{\quad}l@{}}
     \tikz[x=2.6mm, y=2.6mm, baseline=-6mm]{\foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{mod(11*\i+7*\j,5)*12+10}\fill[black!\g] (\j,-\i) rectangle ++(1,-1);} \draw[thick] (0,0) rectangle (4,-4);}
-      & 雑音除去 & 単位行列 $\mathbf{I}$ \\
+      & ノイズ除去 & 単位行列 $\mathbf{I}$ \\
     \tikz[x=2.6mm, y=2.6mm, baseline=-6mm]{\shade[inner color=black!70, outer color=black!5] (0,0) rectangle (4,-4); \draw[thick] (0,0) rectangle (4,-4);}
-      & ぼけの除去 & たたみ込み \\
+      & ボケ除去 & 畳み込み \\
     \tikz[x=2.6mm, y=2.6mm, baseline=-6mm]{\foreach \i in {0,1} \foreach \j in {0,1} {\pgfmathsetmacro{\g}{20+25*\i+15*\j}\fill[black!\g] (2*\j,-2*\i) rectangle ++(2,-2);} \draw[thick] (0,0) rectangle (4,-4);}
-      & \textbf{\textcolor{msipblue}{超解像}} & \key{ぼかしと間引き} \\
+      & \textbf{\textcolor{msipblue}{超解像}} & \key{ボケと間引き} \\
     \tikz[x=2.6mm, y=2.6mm, baseline=-6mm]{\fill[black!40] (0,0) rectangle (4,-4); \foreach \p in {(1,0),(3,-1),(0,-2),(2,-3)} \fill[white] \p rectangle ++(1,-1); \draw[thick] (0,0) rectangle (4,-4);}
-      & インペインティング & 画素の欠落 (0 か 1) \\
+      & 画像修復 & 画素の欠損 (0 か 1) \\
     \tikz[x=2.6mm, y=2.6mm, baseline=-6mm]{\foreach \i in {0,...,3} \foreach \j in {0,...,3} {\pgfmathsetmacro{\g}{mod(29*\i+17*\j+5,7)*12+5}\fill[msipgreen!\g] (\j,-\i) rectangle ++(1,-1);} \draw[thick] (0,0) rectangle (4,-4);}
-      & 圧縮センシング & ランダムな写像 \\
+      & 圧縮センシング & ランダムな写像と間引き \\
   \end{tabular}
   \end{center}
   \takeaway{$\mathbf{H}$ を変えるだけで、いろいろな復元を\key{同じ枠組み}で解ける}

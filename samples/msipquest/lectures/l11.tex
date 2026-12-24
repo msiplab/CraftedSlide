@@ -1,21 +1,21 @@
 %% 第 11 回「画像の雑音除去」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
 %% 元: AtipSlides atip2027-11.tex (Image Denoising)。言い換え・省いた所は l11-notes.md
 \questentrance{11}{画像の雑音除去}{Image Denoising}{自然科学研究棟}
-  {雑音除去は\key{MAP 推定}}
+  {ノイズ除去は\key{MAP 推定}}
   {小さい係数を消す\key{ソフト閾値処理}}
   {くり返して解く\key{ISTA}}
 
 %-------------------------------------------------------------
-\begin{frame}{雑音除去は MAP 推定}
+\begin{frame}{ノイズ除去は MAP 推定}
   \begin{center}
   \begin{tikzpicture}[x=4.2mm, y=4.2mm, >=Stealth]
-    % 元の画像 x (なめらか)
+    % 原画像 x (なめらか)
     \foreach \i in {0,...,3} \foreach \j in {0,...,3} {
       \pgfmathsetmacro{\g}{15+12*\i+8*\j}
       \fill[black!\g] (\j,-\i) rectangle ++(1,-1);
     }
     \draw[thick] (0,0) rectangle (4,-4);
-    \node[font=\large] at (2,-5) {元 $\mathbf{x}$};
+    \node[font=\large] at (2,-5) {原画像 $\mathbf{x}$};
     % 観測 v (ざらざら)
     \foreach \i in {0,...,3} \foreach \j in {0,...,3} {
       \pgfmathsetmacro{\g}{15+12*\i+8*\j+mod(37*\i+53*\j+11,5)*9-18}
@@ -35,7 +35,7 @@
   \end{tikzpicture}
   \end{center}
   \keyeq{\min_{\mathbf{s}}\ \underbrace{\tfrac12\|\mathbf{v}-\mathbf{D}\mathbf{s}\|_2^2}_{\text{忠実項}}+\underbrace{\mathfrak{R}(\mathbf{s})}_{\text{正則化項}}}
-  \takeaway{雑音はランダムで引き算できない。係数の\key{事前の知識}を正則化項に入れる}
+  \takeaway{ノイズはランダムで引き算できない。係数の\key{事前の知識}を正則化項に入れる}
 \end{frame}
 
 %-------------------------------------------------------------
@@ -58,11 +58,11 @@
         \setlength\itemsep{3mm}
         \item $|c|\le\lambda$ の係数は\key{0}
         \item 大きい係数は\key{$\lambda$ だけ} 0 に近づける
-        \item 辞書が正規直交なら係数ごとに解ける
+        \item 辞書が直交なら係数ごとに解ける
       \end{itemize}
     \end{column}
   \end{columns}
-  \takeaway{画像の係数は\key{スパース}、雑音は全体に広がる。$\ell_1$ 正則化で雑音を消す}
+  \takeaway{画像の係数は\key{スパース}、ノイズは全体に広がる。1-ノルム正則化でノイズを抑える}
 \end{frame}
 
 %-------------------------------------------------------------
@@ -76,6 +76,6 @@
   \end{tikzpicture}
   \end{center}
   \vspace{1mm}
-  \keyeq{\ell_1\ \text{ノルムの近接写像} = \text{ソフト閾値処理}}
-  \takeaway{一般の辞書でも使える\key{近接勾配法}。$\ell_1$ 正則化のときを \key{ISTA} と呼ぶ}
+  \keyeq{\text{1-ノルムの近接写像} = \text{ソフト閾値処理}}
+  \takeaway{一般の辞書でも使える\key{近接勾配法}。1-ノルム正則化のときを \key{ISTA} と呼ぶ}
 \end{frame}

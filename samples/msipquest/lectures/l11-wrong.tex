@@ -18,9 +18,9 @@
   \end{tikzpicture}
   \end{center}
   \vspace{1mm}
-  {\large ハード閾値処理は大きい係数を\key{そのまま}残す。$\ell_1$ ノルムの近接写像は、大きい係数も縮める\key{ソフト閾値処理}}}
+  {\large ハード閾値処理は大きい係数を\key{そのまま}残す。1-ノルムの近接写像は、大きい係数も縮める\key{ソフト閾値処理}}}
 
-\questwrong{11}{移動平均}{%
+\questwrong{11}{平均値フィルタ}{%
   \begin{center}
   \begin{tikzpicture}[x=10mm, >=Stealth]
     \foreach \v/\x in {3/0, 8/1, 2/2, 7/3, 5/4} \draw[thick, fill=msipblue!15] (\x,0) rectangle ++(0.9,0.9) node[midway, font=\large] {\v};
@@ -31,4 +31,4 @@
   \end{tikzpicture}
   \end{center}
   \vspace{1mm}
-  {\large 移動平均は近くの値の平均をとる\key{線形}のフィルタ。$\ell_1$ ノルムの近接写像は、係数を\key{1 つずつ}縮める\key{ソフト閾値処理}}}
+  {\large 平均値フィルタは近くの値の平均をとる\key{線形}のフィルタ。1-ノルムの近接写像は、係数を\key{1 つずつ}縮める\key{ソフト閾値処理}}}

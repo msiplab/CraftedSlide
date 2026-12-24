@@ -30,7 +30,7 @@ for ln = readlines(md, Encoding="UTF-8")'
 end
 if numel(Q) ~= 13, error("msipquest:quiz", "台本のクイズが 13 問ではありません (%d 問)", numel(Q)); end
 
-root = replace(fullfile(here, "..", ".."), "\", "/");
+root = "../..";                                         % tex からの相対 (lualatex は here で動かす。tex に手元の絶対パスを残さない)
 logo = root + "/resources/logomsiplab.png";
 qr = root + "/resources/qr/msiplab.png";                % 研究室のホームページの QR コード (台本の @qr msiplab と同じ絵。tools/makeQr で作る)
 t = [
@@ -45,7 +45,7 @@ t = [
     "\vspace*{2mm}\begin{center}"
     "{\fontsize{34}{38}\selectfont\textbf{\textcolor{white}{MSIP Quest}}}\par\vspace{2mm}"
     "{\large\textcolor{white}{画像処理特論 13 回をめぐる冒険}}\par\vspace{5mm}"
-    "\goldcap{0.8}{" + logo + "}\par\vspace{5mm}"
+    "\colorbox{white}{\includegraphics[height=26mm]{" + logo + "}}\par\vspace{5mm}"   % 金の博士の帽子は最後 (ゴール) だけに見せる
     "{\small\textcolor{white}{正門 → 13 の建物 → 工学部 A棟 MSIPLab　｜　新潟大学 MSIP Lab}}"
     "\end{center}"
     "\end{frame}"
@@ -55,12 +55,12 @@ for i = 1:numel(Q)
     t = [t
         sprintf("\\input{lectures/l%02d.tex}", q.n)
         "\begin{frame}[t]{第 " + q.n + " 回　クイズ}"
-        "\vspace{3mm}{\Large\textbf{" + esc(q.q) + "}}\par\vspace{5mm}"]; %#ok<AGROW>
+        "\vspace{1mm}{\Large\textbf{" + esc(q.q) + "}}\par\vspace{3mm}"]; %#ok<AGROW>
     for c = 1:numel(q.choices)
         t(end+1, 1) = sprintf("\\choice{%d}{%s}", c, esc(q.choices(c))); %#ok<AGROW>
     end
     t = [t
-        "\takeaway{答えを選ぶと、答えごとに行き先が変わる。行き先で正解かどうかが分かるよ}"
+        "\vfill\begin{beamercolorbox}[wd=\textwidth,sep=1.6mm,rounded=true]{takeaway}答えごとに行き先が変わる。行き先で正解かどうかが分かるよ\end{beamercolorbox}\vspace{3mm}"   % 下の帯との間をあける
         "\end{frame}"
         sprintf("\\input{lectures/l%02d-wrong.tex}", q.n)]; %#ok<AGROW>
 end
@@ -91,7 +91,7 @@ for e = [".aux", ".log", ".nav", ".out", ".snm", ".toc"]
     f = fullfile(here, "msipquest-slides-" + opts.Language + e); if isfile(f), delete(f); end
 end
 fprintf("MSIP Quest のスライド: %s (%d ページ)\n", pdf, 7 * numel(Q) + 2);
-T = crs.checkMargins(pdf);                              % 字や図が左右の余白に入ったページ (先生の指摘 2026-12-24)
+T = crs.checkMargins(pdf);                              % 字や図が左右の余白に入ったページ
 for i = 1:height(T), warning("msipquest:margin", "%d ページの%sの余白に字や図が入っています", T.page(i), T.side(i)); end
 end
 

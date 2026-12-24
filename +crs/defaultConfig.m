@@ -4,6 +4,7 @@ function cfg = defaultConfig()
 %   cfg = crs.defaultConfig()
 
 cfg = slc.defaultConfig();
+cfg.converter   = "pdftoppm";     % PDF → 画像は Poppler の pdftoppm (Photoshop を試して待たない。Windows で 2 分ほど待っていた)
 cfg.title       = "";             % ワールドの名前 (空なら台本の名前)
 cfg.outDir      = "";             % 書き出す先 (crs.make・アプリ。空なら台本の隣の <台本の名前>_out)
 cfg.slideCols   = 8;              % スライドの横のブロックの数 (縦は画像の縦横比から)

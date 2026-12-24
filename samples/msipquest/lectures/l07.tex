@@ -1,17 +1,17 @@
 %% 第 7 回「幾何学的画像処理」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
 %% 元: AtipSlides atip2027-07.tex (Geometric Image Processing)。言い換え・省いた所は l07-notes.md
 \questentrance{7}{幾何学的画像処理}{Geometric Image Processing}{総合研究棟 (生命・環境系)}
-  {小さくする前に\key{帯域を絞る}（デシメータ）}
-  {0 を入れた後に\key{イメージングを取る}（補間）}
+  {間引く前に\key{エリアシング抑圧フィルタ}（デシメータ）}
+  {0 を入れた後に\key{補間フィルタ}（インタポレータ）}
   {画像は\key{縦と横に順に}補間する（双線形）}
 
 %-------------------------------------------------------------
-\begin{frame}{デシメータ：絞ってから間引く}
+\begin{frame}{デシメータ：フィルタをかけてから間引く}
   \begin{center}
   \begin{tikzpicture}[>={Stealth[length=3mm]}, font=\large,
       blk/.style={draw, very thick, msipblue, fill=msipblue!12, text=black, minimum height=10mm, inner sep=2mm}]
     \node (x) {$x$};
-    \node[blk, right=7mm of x, align=center] (h) {帯域を絞る\\フィルタ};
+    \node[blk, right=7mm of x, align=center] (h) {エリアシング\\抑圧フィルタ};
     \node[blk, circle, right=8mm of h] (d) {$\downarrow M$};
     \node[right=7mm of d] (y) {$y$};
     \draw[->, very thick] (x) -- (h); \draw[->, very thick] (h) -- (d); \draw[->, very thick] (d) -- (y);
@@ -26,18 +26,18 @@
     \node[font=\large\bfseries, msipgreen, anchor=west] at (14,16) {通す};
   \end{tikzpicture}
   \end{center}
-  {\Large 帯域を $1/M$ に絞れば、間引いても\key{重ならない}}
-  \takeaway{間引く前のフィルタは\key{エイリアシングを防ぐ}}
+  {\Large 通す帯域を $1/M$ にすれば、間引いても\key{エリアシング成分が重ならない}}
+  \takeaway{間引く前のフィルタは\key{エリアシングを抑える}}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{補間：0 を入れてから絞る}
+\begin{frame}{インタポレータ：0 を入れてから補間フィルタ}
   \begin{center}
   \begin{tikzpicture}[>={Stealth[length=3mm]}, font=\large,
       blk/.style={draw, very thick, msipblue, fill=msipblue!12, text=black, minimum height=10mm, inner sep=2mm}]
     \node (x) {$x$};
     \node[blk, circle, right=7mm of x] (u) {$\uparrow M$};
-    \node[blk, right=8mm of u, align=center] (f) {イメージングを\\取るフィルタ};
+    \node[blk, right=8mm of u, align=center] (f) {補間\\フィルタ};
     \node[right=7mm of f] (y) {$y$};
     \draw[->, very thick] (x) -- (u); \draw[->, very thick] (u) -- (f); \draw[->, very thick] (f) -- (y);
   \end{tikzpicture}
@@ -59,7 +59,7 @@
   \end{tikzpicture}
   \end{center}
   {\Large 入れた 0 の分を補うため、\key{直流の利得は $M$}}
-  \takeaway{0 を入れた後のフィルタは\key{イメージングを取り除く}}
+  \takeaway{0 を入れた後の補間フィルタは\key{イメージングを抑える}}
 \end{frame}
 
 %-------------------------------------------------------------
@@ -89,7 +89,7 @@
   \begin{tikzpicture}
     \foreach \sx/\vals/\lab in {
       0/{100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,0,0,100,100,100,100,100,100,100,100,0,0,100,100,100,100,100,100,100,100,0,0,0,0,100,100,100,100,100,100,0,0,0,0,100,100,100,100,100,100,0,0,0,0,0,0,100,100,100,100,0,0,0,0,0,0,100,100,100,100,0,0,0,0,0,0,0,0,100,100,0,0,0,0,0,0,0,0,100,100}/{最近傍：ギザギザ},
-      5/{100,100,100,100,100,100,100,100,100,100,75,81,94,100,100,100,100,100,100,100,25,44,81,100,100,100,100,100,100,100,0,19,56,81,94,100,100,100,100,100,0,6,19,44,81,100,100,100,100,100,0,0,0,19,56,81,94,100,100,100,0,0,0,6,19,44,81,100,100,100,0,0,0,0,0,19,56,81,94,100,0,0,0,0,0,6,19,44,81,100,0,0,0,0,0,0,0,25,75,100}/{双線形：なめらか}} {
+      5/{100,100,100,100,100,100,100,100,100,100,50,75,100,100,100,100,100,100,100,100,0,50,100,100,100,100,100,100,100,100,0,25,50,75,100,100,100,100,100,100,0,0,0,50,100,100,100,100,100,100,0,0,0,25,50,75,100,100,100,100,0,0,0,0,0,50,100,100,100,100,0,0,0,0,0,25,50,75,100,100,0,0,0,0,0,0,0,50,100,100,0,0,0,0,0,0,0,50,100,100}/{双線形：なめらか}} {
       \begin{scope}[xshift=\sx cm]
         \foreach \v [count=\k from 0] in \vals {
           \pgfmathtruncatemacro{\r}{div(\k,10)}
@@ -103,5 +103,5 @@
     }
   \end{tikzpicture}
   \end{center}
-  \takeaway{縦と横に線形補間 → \key{双線形補間}。ジャギーが減る}
+  \takeaway{縦と横に線形補間 → \key{双線形補間}。ジャギーを抑える}
 \end{frame}

@@ -25,12 +25,12 @@
       \Large
       \begin{itemize}
         \setlength\itemsep{3mm}
-        \item 白黒: \key{2 次元}
+        \item グレースケール: \key{2 次元}
         \item カラー: \key{3 次元}（色の軸）
-        \item 動画: \key{4 次元}（時間の軸）
+        \item カラー動画: \key{4 次元}（時間の軸）
       \end{itemize}
       \vspace{2mm}
-      \large 要素は\key{画素}（立体では\key{ボクセル}）
+      \large グレースケールでは要素 = \key{画素}\\（ボリュームデータでは\key{ボクセル}）
     \end{column}
   \end{columns}
 \end{frame}
@@ -42,19 +42,19 @@
   \begin{center}
   \begin{tikzpicture}
     \begin{axis}[xbar, width=0.82\textwidth, height=40mm, xmin=0, xmax=230,
-        symbolic y coords={カラー 64 ビット, 白黒 8 ビット}, ytick=data,
-        y tick label style={font=\large}, xlabel={\large メガバイト}, bar width=6mm,
+        symbolic y coords={rgb, gray}, ytick={rgb, gray}, yticklabels={{カラー\\倍精度}, {グレースケール\\8 ビット}},
+        y tick label style={font=\large, align=center}, xlabel={\large メガバイト}, bar width=6mm,
         nodes near coords, every node near coord/.append style={font=\large\bfseries},
         enlarge y limits=0.6, axis x line*=bottom, axis y line*=left]
-      \addplot[fill=msipblue, draw=none] coordinates {(8,白黒 8 ビット) (191,カラー 64 ビット)};
+      \addplot[fill=msipblue, draw=none] coordinates {(8,gray) (191,rgb)};
     \end{axis}
   \end{tikzpicture}
   \end{center}
-  \takeaway{2304×3456 の画像: 白黒 8 ビットで約 8 MB、カラー倍精度で約 191 MB（24 倍）}
+  \takeaway{2304×3456 の画像: グレースケール 8 ビットで約 8 MB、カラー倍精度で約 191 MB（24 倍）}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{8 ビットは 256 段階}
+\begin{frame}{8 ビットは 256 階調}
   \begin{center}
   \begin{tikzpicture}
     \shade[left color=black, right color=white, draw=black, thick] (0,0) rectangle (9,1.2);
@@ -63,6 +63,6 @@
   \end{tikzpicture}
   \end{center}
   \vspace{2mm}
-  \keyeq{\text{段階の数} = 2^{\text{ビット数}} \qquad 2^8 = 256}
+  \keyeq{\text{階調数} = 2^{\text{ビット数}} \qquad 2^8 = 256}
   \takeaway{いちばん大きい値は 255、取れる値は 0 を含めて \key{256 通り}}
 \end{frame}

@@ -20,22 +20,22 @@
 
 \questwrong{2}{一様な分布になる}{%
   \begin{center}
-  \begin{tikzpicture}[x=3.2mm, y=0.8mm]
+  \begin{tikzpicture}[x=3.2mm, y=0.6mm]
     \foreach \h [count=\i from 0] in {4,12,18,14,8,3,1,0} \fill[msipblue] (\i,0) rectangle ++(0.75,\h);
     \draw[very thick] (0,0) -- (8,0);
     \node[font=\large, below] at (4,-1) {入力};
     \draw[-{Stealth[length=3mm]}, line width=1.8pt, msipgreen] (8.8,12) -- (14.2,24) node[midway, sloped, above, font=\large\bfseries] {$\gamma<1$};
-    \draw[-{Stealth[length=3mm]}, line width=1.8pt, msiporange] (8.8,6) -- (14.2,-6) node[midway, sloped, above, font=\large\bfseries] {平坦化};
-    \begin{scope}[xshift=48mm, yshift=18mm]
-      \foreach \h [count=\i from 0] in {0,1,4,8,12,16,11,6} \fill[msipgreen] (\i,0) rectangle ++(0.75,\h);
+    \draw[-{Stealth[length=3mm]}, line width=1.8pt, msiporange] (8.8,6) -- (14.2,-6) node[midway, sloped, above, font=\large\bfseries] {均等化};
+    \begin{scope}[xshift=48mm, yshift=15mm]
+      \foreach \h [count=\i from 0] in {4,0,0,12,18,22,4,0} \fill[msipgreen] (\i,0) rectangle ++(0.75,\h);
       \draw[very thick] (0,0) -- (8,0);
       \node[font=\large, anchor=west] at (8.3,6) {明るい方へ};
     \end{scope}
-    \begin{scope}[xshift=48mm, yshift=-10mm]
-      \foreach \h [count=\i from 0] in {7,8,7,8,7,8,7,8} \fill[msiporange] (\i,0) rectangle ++(0.75,\h);
+    \begin{scope}[xshift=48mm, yshift=-8mm]
+      \foreach \h [count=\i from 0] in {4,0,12,0,18,0,14,12} \fill[msiporange] (\i,0) rectangle ++(0.75,\h);
       \draw[very thick] (0,0) -- (8,0);
-      \node[font=\large, anchor=west] at (8.3,4) {一様に};
+      \node[font=\large, anchor=west] at (8.3,4) {一様に近づく};
     \end{scope}
   \end{tikzpicture}
   \end{center}
-  {\Large 一様に広げるのは\key{ヒストグラム平坦化}。\\$\gamma<1$ のべき乗変換は\key{明るくする}}}
+  {\Large 一様に近づけるのは\key{ヒストグラム均等化}。\\$\gamma<1$ のべき乗則変換は\key{明るくする}}}

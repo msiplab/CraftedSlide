@@ -11,14 +11,14 @@
     \end{scope}
     \begin{scope}[xshift=55mm]
       \node[box] (s) at (0,1.5) {スパース近似};
-      \node[box, draw=msiporange, fill=msiporange!15] (d) at (0,-0.5) {辞書の更新};
+      \node[box, draw=msiporange, fill=msiporange!15] (d) at (0,-0.5) {辞書更新};
       \draw[<->, line width=1.4pt] (s) -- (d);
       \node[font=\large\bfseries, msipblue] at (0,-1.45) {k-SVD};
     \end{scope}
   \end{tikzpicture}
   \end{center}
   \vspace{1mm}
-  {\large 固有値分解は \key{KLT}（主成分分析）の辞書の求め方。k-SVD は\key{辞書の更新}と交互にくり返す}}
+  {\large 固有値分解は \key{KLT}（主成分分析）の辞書の求め方。k-SVD はスパース近似と\key{辞書更新}を交互に}}
 
 \questwrong{13}{ソフト閾値処理}{%
   \begin{center}
@@ -27,15 +27,15 @@
       \draw[->, thick, gray] (-2.6,0) -- (2.7,0);
       \draw[->, thick, gray] (0,-1.9) -- (0,2);
       \draw[line width=2pt, msiporange] (-2.4,-1.4) -- (-1,0) -- (1,0) -- (2.4,1.4);
-      \node[font=\large\bfseries, msiporange] at (0,-2.6) {ISTA の係数};
+      \node[font=\large\bfseries, msiporange] at (0,-2.6) {ソフト閾値処理};
     \end{scope}
     \begin{scope}[xshift=55mm]
       \node[box] (s) at (0,1.5) {スパース近似};
-      \node[box, draw=msiporange, fill=msiporange!15] (d) at (0,-0.5) {辞書の更新};
+      \node[box, draw=msiporange, fill=msiporange!15] (d) at (0,-0.5) {辞書更新};
       \draw[<->, line width=1.4pt] (s) -- (d);
       \node[font=\large\bfseries, msipblue] at (0,-1.45) {k-SVD};
     \end{scope}
   \end{tikzpicture}
   \end{center}
   \vspace{1mm}
-  {\large ソフト閾値処理は \key{ISTA} で係数を求める処理。k-SVD は\key{辞書の更新}と交互にくり返す}}
+  {\large ソフト閾値処理は \key{ISTA} で係数を求める処理。k-SVD はスパース近似と\key{辞書更新}を交互に}}

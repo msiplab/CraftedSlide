@@ -375,7 +375,7 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyEqual([G.nodes.base], [1 2 2 4 5 5]);
             tc.verifyEqual([G.nodes.fenced], [false true false true true false], "建物の続きは柵が要らない");
             tc.verifyEqual(G.nodes(3).npc([2 3]), G.nodes(2).npc([2 3]), "同じ建物の部屋は同じ高さに東へ並ぶ");
-            tc.verifyEqual(G.nodes(3).board(1) - G.nodes(2).board(1), info.cols + 4 + 2, "隣の部屋 (壁 1 枚を挟む)");
+            tc.verifyEqual(G.nodes(3).board(1) - G.nodes(2).board(1), info.cols + 4 + 3, "隣の部屋 (壁 1 枚を挟む)");
             tc.verifyEqual(G.nodes(6).board(1) - G.nodes(5).board(1), info.cols + 4, "同じ部屋 (広間) の板は横に並ぶ");
             tc.verifyEqual(G.nodes(6).board([2 3]), G.nodes(5).board([2 3]));
             tc.verifyTrue(any(G.plaza == sprintf("fill %d %d %d %d %d %d air", G.nodes(2).board(1) + info.cols + 3, ...
@@ -383,6 +383,12 @@ classdef tCrs < matlab.unittest.TestCase
             P = crs.preview(mcworld); W = P.world;
             tc.verifyTrue(P.ok, strjoin(P.issues.Message(P.issues.Level == "エラー"), newline));
             tc.verifyEqual([W.Rooms.base], [1 2 2 4 5 5], "プレビューも建物を知る (tag crs_inK)");
+            for i = find(string({W.Npcs.type}) == "crs:mippy")      % 腕を広げたミッピーが壁・柵に入らない (先生 2026-12-24)
+                p = W.Npcs(i).pos;
+                for d = [1 0 0; -1 0 0; 0 0 1; 0 0 -1; 1 1 0; -1 1 0; 0 1 1; 0 1 -1]'
+                    tc.verifyFalse(W.isSolid(p + d'), sprintf("ミッピー %d の隣 (%d %d %d) が空いている", i, d));
+                end
+            end
             R = P.routes;
             to = @(k, b) R.To(R.Room == k & R.Button == b);
             tc.verifyEqual(to(2, "Next"), 3, "英語のボタン");

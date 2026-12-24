@@ -21,7 +21,7 @@ function R = routes(T, n)
 %   規則: @goto (when なし) があればそこ、無ければ次のスライド (最後のスライドの次は終わり)。
 %   クイズの正解は @branch correct= か「次へ」の行き先、間違いは @branch wrong= → @goto when=<id>.wrong → stay (もう一度)。
 %   @branch on=<id> c1=slide:N c2=slide:M … は選択肢ごとの行き先 (書かない選択肢は正解・間違いの行き先)。
-%   答えたときは正解・不正解を出さず、選んだ答えと行き先だけを出す (行き先のセリフで分かる。先生の決定 2026-12-22)。
+%   答えたときは正解・不正解を出さず、選んだ答えと行き先だけを出す (行き先のセリフで分かる)。
 %   ただし行き先がその場 (stay) なら「ざんねん」、終わり (end) なら「正解」を出す (exportWorld)。
 
 R = repmat(struct(next=0, quiz=[], correct=0, wrong=0, dest=zeros(1, 0), art="", says=strings(0, 1), msgs=strings(0, 1), at=[], hint="", theme="", trophy=[], qr=[], correctText=""), n, 1);
@@ -77,7 +77,7 @@ for k = 1:n
         R(k).msgs(end+1) = sprintf("スライド %d: クイズは choices を 2〜6 個 (| で区切る)、answer を正解の番号にしてください", k);
         continue
     end
-    for c = ch                                          % 統合版の会話のボタンは、長い選択肢がはみ出す (2026-12-22 先生の確かめ)
+    for c = ch                                          % 統合版の会話のボタンは、長い選択肢がはみ出す
         [w, lim] = choiceWidth(c);
         if w > lim, R(k).msgs(end+1) = sprintf("スライド %d: 選択肢「%s」が長く、統合版のボタンからはみ出すおそれがあります (幅 %d。全角なら 8 文字、英数字なら 20 文字まで)", k, c, w); end
     end

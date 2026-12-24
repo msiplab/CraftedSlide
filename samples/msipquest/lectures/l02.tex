@@ -1,12 +1,12 @@
 %% 第 2 回「画像の入出力」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
 %% 元: AtipSlides atip2027-02.tex (Input and Output of Images)。言い換え・省いた所は l02-notes.md
 \questentrance{2}{画像の入出力}{Input and Output of Images}{農学部棟}
-  {画素ごとの\key{べき乗変換}（ガンマ）}
-  {\key{ヒストグラム平坦化}で値を広げる}
+  {画素ごとの\key{べき乗則変換}（ガンマ）}
+  {\key{ヒストグラム均等化}で一様分布に近づける}
   {色の表し方（\key{RGB} と \key{HSV}）}
 
 %-------------------------------------------------------------
-\begin{frame}{べき乗変換（ガンマ）}
+\begin{frame}{べき乗則変換（ガンマ）}
   \begin{columns}[c]
     \begin{column}{0.50\textwidth}
       \begin{tikzpicture}
@@ -34,11 +34,11 @@
       \large 値は 0〜1 にしておき、\\すべての画素に同じ変換
     \end{column}
   \end{columns}
-  \takeaway{256 段階の 64 は、$\gamma=0.5$ で 128、$\gamma=2$ で 16}
+  \takeaway{256 階調の 64 は、$\gamma=0.5$ で 128、$\gamma=2$ で 16}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{ヒストグラム平坦化}
+\begin{frame}{ヒストグラム均等化}
   \begin{center}
   \begin{tikzpicture}[x=4.2mm, y=1mm]
     % 入力: 暗い所に集まる
@@ -47,17 +47,17 @@
     \node[font=\large, below] at (4,-1) {入力（暗い所に集まる）};
     % 矢印
     \draw[-{Stealth[length=3.5mm]}, line width=2pt, msiporange] (9,9) -- (13,9) node[midway, above, font=\large\bfseries] {累積和};
-    % 出力: 一様に広がる
+    % 出力: 参照表 0→0, 1→2, 2→4, 3→6, 4〜7→7 (MsipText 式 (histeq) で計算。棒は分けられず、間が空いて広がる)
     \begin{scope}[xshift=58.8mm]
-      \foreach \h [count=\i from 0] in {7,8,7,8,7,8,7,8} \fill[msipgreen] (\i,0) rectangle ++(0.8,\h);
+      \foreach \h [count=\i from 0] in {4,0,12,0,18,0,14,12} \fill[msipgreen] (\i,0) rectangle ++(0.8,\h);
       \draw[very thick] (0,0) -- (8,0);
-      \node[font=\large, below] at (4,-1) {出力（一様に広がる）};
+      \node[font=\large, below] at (4,-1) {出力（全体に広がる）};
     \end{scope}
   \end{tikzpicture}
   \end{center}
   \keyeq{y = (L-1)\sum_{v=0}^{x} p_v}
   {\large $p_v$: 値 $v$ の出る割合。ガンマのような設定は要らない}
-  \takeaway{ヒストグラムから変換表を作り、値を\key{一様に広げる}}
+  \takeaway{ヒストグラムから参照表を作り、\key{一様分布に近づける}}
 \end{frame}
 
 %-------------------------------------------------------------
@@ -85,7 +85,7 @@
       \begin{itemize}
         \setlength\itemsep{3mm}
         \item 色相 H = \key{角度}\\ 赤 0°・緑 120°・青 240°
-        \item 彩度 S = 灰色の軸\\からの\key{距離}
+        \item 彩度 S = 色の\key{純度}\\（灰色から離れるほど大）
         \item 明度 V = 最大の成分
       \end{itemize}
     \end{column}

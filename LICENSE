@@ -24,5 +24,10 @@ SOFTWARE.
 
 Exceptions: the MIT License above does not cover the MSIP Lab logo
 (resources/logomsiplab.png) or the design of the character "Mippy"
-(characters/msip/). They belong to MSIP Lab, Niigata University, and may not
-be reused outside the lab. See CREDITS.md for third-party materials.
+(resources/mippy/, and images made from it such as docs/manual/figures/mippy-*.png
+and samples/msipquest/guide/figures/mippy-*.png), or the figures from the lab
+homepage in samples/labtour/figures/. They belong to MSIP Lab,
+Niigata University, and may not be reused outside the lab. Minecraft is a
+trademark of Mojang Synergies AB; this project is not affiliated with Mojang or
+Microsoft. Map data in generated worlds: (c) OpenStreetMap contributors (ODbL)
+and the Geospatial Information Authority of Japan (GSI).

@@ -53,7 +53,7 @@ writelines([
     "@hint ""工学部 A棟の東の入口です。"""], md, Encoding="UTF-8");
 cfg = crs.defaultConfig();
 cfg.pdfFile = pdf; cfg.scriptFile = md; cfg.title = "CraftedSlide地図見本";
-dict = fullfile(d, "mapdemo_dict.csv");                 % 読み方 (MSIPLab をエムシップラボと読む。先生の決定 2026-12-22)
+dict = fullfile(d, "mapdemo_dict.csv");                 % 読み方 (MSIPLab をエムシップラボと読む)
 writelines(["from,to,lang", "MSIPLab,エムシップラボ,ja"], dict, Encoding="UTF-8"); cfg.dictFile = dict;
 cfg.layout = "map";
 cfg.mapCenter = [37.8673 138.9424]; cfg.mapSize = [480 160];   % 正門と工学部 A棟が入るよう、東西に長く

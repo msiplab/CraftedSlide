@@ -1,35 +1,35 @@
 %% 第 6 回「サンプリング」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
 %% 元: AtipSlides atip2027-06.tex (Sampling)。言い換え・省いた所は l06-notes.md
 \questentrance{6}{サンプリング}{Sampling}{産学連携共同研究棟}
-  {サンプリングで\key{スペクトルがくり返す}}
-  {\key{間引く}と間隔が広がり、\key{エイリアシング}}
-  {\key{0 を入れる}と余分なコピー、\key{イメージング}}
+  {標本化で\key{スペクトルがくり返す}}
+  {\key{間引き処理}と\key{エリアシング}}
+  {\key{零値挿入処理}と\key{イメージング}}
 
 %-------------------------------------------------------------
-\begin{frame}{サンプリングでスペクトルがくり返す}
+\begin{frame}{標本化でスペクトルがくり返す}
   \begin{center}
   \begin{tikzpicture}[x=1mm, y=1mm]
     % 間隔が小さい: 重ならない
     \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (98,0) node[right, font=\large] {$\nu$};
     \foreach \c in {14,46,78} \draw[very thick, msipblue, fill=msipblue!20] (\c-11,0) -- (\c,8) -- (\c+11,0);
     \draw[{Stealth[length=2.5mm]}-{Stealth[length=2.5mm]}, thick, msipgreen] (14,10) -- node[above, font=\large] {$\nu_\mathrm{s}$} (46,10);
-    \node[font=\large, anchor=west] at (52,12) {間隔が\key{小さい}};
+    \node[font=\large, anchor=west] at (52,12) {標本化間隔 $\Delta$ が\key{小さい}};
     % 間隔が大きい: 重なる
     \begin{scope}[yshift=-20mm]
       \draw[-{Stealth[length=3mm]}, thick] (0,0) -- (98,0) node[right, font=\large] {$\nu$};
       \foreach \c in {22,40,58,76} \draw[very thick, msipblue, fill=msipblue!20, fill opacity=0.7] (\c-11,0) -- (\c,8) -- (\c+11,0);
-      \foreach \m in {31,49,67} \fill[msiporange] (\m-4,0) -- (\m,2.9) -- (\m+4,0) -- cycle;
-      \node[font=\large, anchor=west] at (0,12) {間隔が\key{大きい}};
+      \foreach \m in {31,49,67} \fill[msiporange] (\m-2,0) -- (\m,1.45) -- (\m+2,0) -- cycle;
+      \node[font=\large, anchor=west] at (0,12) {標本化間隔 $\Delta$ が\key{大きい}};
       \node[font=\large\bfseries, msiporange, anchor=west] at (62,12) {重なる};
     \end{scope}
   \end{tikzpicture}
   \end{center}
-  \keyeq{\text{くり返しの周期}\ \ \nu_\mathrm{s} = \frac{2\pi}{\Delta}\qquad(\Delta\text{: 間隔})}
-  \takeaway{コピーが重なるのが\key{エイリアシング}}
+  \keyeq{\text{周期}\ \ \nu_\mathrm{s} = \frac{2\pi}{\Delta}\qquad(\Delta\text{: 標本化間隔})}
+  \takeaway{コピーが重なるのが\key{エリアシング}}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{ダウンサンプリング：M 個に 1 つ残す}
+\begin{frame}{間引き処理：M 個に 1 つ残す}
   \begin{center}
   \begin{tikzpicture}[x=1mm, y=1mm]
     \node[font=\large, anchor=east] at (-3,4) {$x$};
@@ -51,16 +51,16 @@
         \draw[line width=2.5pt, msipblue] (8+30*\k,0) -- (8+30*\k,2.2*\v); \fill[msipblue] (8+30*\k,2.2*\v) circle (1.3);
         \node[font=\large\bfseries, msipblue, above] at (8+30*\k,2.2*\v+1) {\v};
       }
-      \draw[{Stealth[length=2.5mm]}-{Stealth[length=2.5mm]}, thick, msipgreen] (8,-4) -- node[below, font=\large] {間隔が $M$ 倍} (38,-4);
+      \draw[{Stealth[length=2.5mm]}-{Stealth[length=2.5mm]}, thick, msipgreen] (8,-4) -- node[below, font=\large] {標本化間隔が $M$ 倍} (38,-4);
     \end{scope}
   \end{tikzpicture}
   \end{center}
-  \keyeq{y[n] = x[Mn] \qquad (M = 2)}
-  \takeaway{スペクトルは $M$ 倍に広がり、重なると\key{エイリアシング}}
+  \keyeq{y[n] = x[Mn] \qquad (\text{間引き率 } M = 2)}
+  \takeaway{周期が $1/M$ に狭まり、\key{エリアシング}成分が重なる}
 \end{frame}
 
 %-------------------------------------------------------------
-\begin{frame}{アップサンプリング：0 を入れる}
+\begin{frame}{零値挿入処理：間に 0 を入れる}
   \begin{columns}[c]
     \begin{column}{0.5\textwidth}
       \begin{center}
@@ -86,12 +86,13 @@
         \draw[very thick, msipblue, fill=msipblue!20] (-8,0) -- (0,12) -- (8,0);
         \foreach \c in {-20,20} \draw[very thick, msiporange, fill=msiporange!25] (\c-8,0) -- (\c,12) -- (\c+8,0);
         \node[font=\large, msipblue, below] at (0,-1) {もと};
+        \foreach \x/\l in {-20/{$-\pi$}, 20/{$\pi$}} \node[font=\large, below] at (\x,-1) {\l};
         \node[font=\large\bfseries, msiporange, above] at (20,13) {コピー};
       \end{tikzpicture}
       \end{center}
     \end{column}
   \end{columns}
   \vspace{3mm}
-  {\Large スペクトルは $1/M$ に縮み、\key{余分なコピー}が現れる}
-  \takeaway{余分なコピーが\key{イメージング}。取り除き方は第 7 回で}
+  {\Large スペクトルの周期が $M$ 倍に広がり、\key{余分なコピー}が現れる}
+  \takeaway{余分なコピーが\key{イメージング}。抑え方は第 7 回で}
 \end{frame}

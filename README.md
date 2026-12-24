@@ -120,7 +120,7 @@ crs.preview(mcworld, Show=true);                     % 中を歩ける窓 (W・S
 |---|---|---|
 | MATLAB（R2026b で確認） | アプリ本体 | 必須（単独アプリでは MATLAB Runtime） |
 | [SlideCore](https://github.com/msiplab/SlideCore) | 共通の部品。隣のフォルダ `../SlideCore` に置く | 必須 |
-| Poppler（`pdftoppm`・`pdfinfo`）か Adobe Photoshop | PDF を画像にする | どちらか必須 |
+| Poppler（`pdftoppm`・`pdfinfo`） | PDF を画像にする | 必須 |
 | ffmpeg | 声を `.ogg` にする | 声を入れるとき |
 | 音声合成（Windows の標準の声、または pyopenjtalk など） | セリフの声 | 声を入れるとき |
 | Mapping Toolbox とインターネット | 地図の作り方「地理データ」 | 地理データの地図のとき |
@@ -174,6 +174,6 @@ crs.preview(mcworld, Show=true);                     % 中を歩ける窓 (W・S
 Copyright (c) 2026 Shogo Muramatsu (MSIP Lab, Niigata University)
 
 - コードは MIT License です（[LICENSE](LICENSE)。共通の部品 SlideCore も MIT）。
-- **MSIP Lab のロゴ（`resources/logomsiplab.png`）とキャラクター「ミッピー」の意匠（`resources/mippy/`）は研究室のもので、MIT の対象外**です。研究室以外での転用はできません。
+- **MSIP Lab のロゴ（`resources/logomsiplab.png`）とキャラクター「ミッピー」の意匠（`resources/mippy/` と、そこから作った絵 `docs/manual/figures/mippy-*.png`・`samples/msipquest/guide/figures/mippy-*.png`）、ツアーの挿絵（`samples/labtour/figures/`、研究室のホームページの図）は研究室のもので、MIT の対象外**です。研究室以外での転用はできません。
 - Minecraft は Mojang Synergies AB・Microsoft の商標で、CraftedSlide は Mojang・Microsoft の公式のものではありません。書き出したワールドの利用は、Minecraft の利用規約（Minecraft Education の利用条件）に従ってください。
 - 地図のワールドの「地理データ」は、© OpenStreetMap contributors（Open Database License）と国土地理院の標高タイルを使います。ワールドを配るときは出典を示してください（ワールドの中にも出ます）。

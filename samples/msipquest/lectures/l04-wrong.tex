@@ -12,9 +12,10 @@
       \node[draw=msipblue, line width=1.6pt, minimum width=10mm, minimum height=9mm, font=\Large\bfseries] (t) at (3,1) {T};
       \draw[-{Stealth[length=3mm]}, very thick] (1.0,1) -- (t);
       \draw[-{Stealth[length=3mm]}, very thick] (t) -- (5.2,1);
-      \foreach \k/\v in {0/0.8,1/2,2/1.5,3/0.7} {\draw[line width=2pt, msipgreen] (\k*0.8+5.6,0) -- (\k*0.8+5.6,\v); \fill[msipgreen] (\k*0.8+5.6,\v) circle (0.16);}
+      % h[0] は δ と同じく軸の左端から 0.7 の所 (原点をそろえる)
+      \foreach \k/\v in {0/0.8,1/2,2/1.5,3/0.7} {\draw[line width=2pt, msipgreen] (\k*0.8+5.9,0) -- (\k*0.8+5.9,\v); \fill[msipgreen] (\k*0.8+5.9,\v) circle (0.16);}
       \draw[thick, black!50] (-0.2,0) -- (1.2,0) (5.2,0) -- (8.6,0);
-      \node[font=\large\bfseries, below, msipgreen] at (6.8,-0.1) {インパルス応答};
+      \node[font=\large\bfseries, below, msipgreen] at (7.1,-0.1) {インパルス応答};
     \end{scope}
   \end{tikzpicture}
   \end{center}
@@ -34,4 +35,4 @@
   \end{tikzpicture}
   \end{center}
   \vspace{1mm}
-  {\Large 中央値は\key{線形ではない}。LSI システムは\\\key{インパルス応答}との畳み込みで表せる}}
+  {\Large 中央値は\key{線形ではない}。\\線形シフト不変システムの出力は、\\\key{インパルス応答}との畳み込み}}

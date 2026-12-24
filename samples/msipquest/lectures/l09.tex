@@ -3,7 +3,7 @@
 \questentrance{9}{離散ウェーブレット変換}{Discrete Wavelet Transforms}{第 1 体育館}
   {平均と差に分けて、\key{元に戻す}}
   {ブロック変換の\key{ひずみ}}
-  {DWT と\key{多重解像度}}
+  {DWT と\key{多重解像度解析}}
 
 %-------------------------------------------------------------
 \begin{frame}{平均と差に分けて、元に戻す}
@@ -17,21 +17,22 @@
     \node[blk] (d) at (2.1,-0.75) {差};
     \node[smp] (da) at (3.75,0.75) {$\downarrow 2$};
     \node[smp] (dd) at (3.75,-0.75) {$\downarrow 2$};
-    \node[syn] (s) at (7.4,0) {合成};
-    \node[font=\Large] (y) at (9.3,0) {$x$};
+    \node[syn, align=center] (s) at (7.4,0) {合成\\FB};
+    \node[font=\Large] (y) at (9.3,0) {$\hat{x}$};
     \draw[very thick] (x) -- (0.7,0);
     \draw[->, very thick] (0.7,0) |- (a); \draw[->, very thick] (0.7,0) |- (d);
     \draw[->, very thick] (a) -- (da); \draw[->, very thick] (d) -- (dd);
     \draw[->, very thick] (da) -- node[above, msipblue] {近似} (s.west |- da);
     \draw[->, very thick] (dd) -- node[above, msipblue] {詳細} (s.west |- dd);
     \draw[->, very thick] (s) -- (y);
-    \node[font=\normalsize, msipgreen] at (7.4,-1.45) {2 つ遅れ};
+    \node[font=\normalsize, msipgreen] at (7.4,-1.45) {2 標本遅れ};
+    \node[font=\normalsize, msipblue] at (2.9,-1.45) {分析 FB};
   \end{tikzpicture}
   \end{center}
   \vspace{1mm}
   {\Large 組 $(3,\,1)$ → 平均 \key{2}、半分の差 \key{1}\par
    \vspace{1mm}戻す: $2+1=3$、$2-1=1$}
-  \takeaway{分けても、元にぴったり戻る = \key{完全再構成}}
+  \takeaway{分析 FB → 合成 FB でぴったり戻る = \key{完全再構成}}
 \end{frame}
 
 %-------------------------------------------------------------
@@ -83,6 +84,7 @@
         \node at (6,6) {HL}; \node at (2,2) {LH}; \node at (6,2) {HH};
         \node[font=\normalsize, msipblue, below] at (6,0) {1 段目};
         \node[font=\normalsize, msipblue, left] at (0,5) {2 段目};
+        \node[font=\normalsize, msipblue, above] at (1,8) {3 段目};
         \draw[<-, very thick, msiporange] (-0.2,7.5) -- (-0.9,7.5) node[left, font=\large\bfseries] {LL3};
       \end{tikzpicture}
     \end{column}

@@ -39,7 +39,7 @@
   \end{center}
   \vspace{1mm}
   {\Large どの周波数の波が、どれだけ含まれるか}
-  \takeaway{その分布が\key{スペクトル}（振幅と位相を持つ）}
+  \takeaway{その分布が\key{周波数スペクトル}（振幅スペクトルと位相スペクトル）}
 \end{frame}
 
 %-------------------------------------------------------------
@@ -76,13 +76,13 @@
         }
         \draw[thick] (0,0) rectangle (2.88,-2.88);
         \pgfmathsetmacro{\nn}{sqrt(\a*\a+\b*\b)}
-        \draw[-{Stealth[length=3.5mm]}, line width=2.5pt, msiporange] (1.44,-1.44) -- ++({0.95*\b/\nn},{-0.95*\a/\nn});
+        \draw[-{Stealth[length=3mm]}, line width=2.5pt, msiporange] (1.44,-1.44) -- ++({0.55*\b},{-0.55*\a});
         \node[font=\large, below] at (1.44,-3.0) {\lab};
       \end{scope}
     }
   \end{tikzpicture}
   \end{center}
   \vspace{1mm}
-  {\Large 周波数ベクトル $\bm{\nu}$（\textcolor{msiporange}{\textbf{矢印}}）の向きに振動し、しまは\key{直角}に並ぶ}
+  {\Large 角周波数ベクトル $\bm{\nu}$（\textcolor{msiporange}{\textbf{矢印}}）の向きに振動し、しまは\key{直角}に並ぶ}
   \takeaway{$\bm{\nu}$ が長いほど、しまが\key{細かい}（周波数が高い）}
 \end{frame}
