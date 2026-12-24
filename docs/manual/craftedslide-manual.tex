@@ -66,7 +66,7 @@ CraftedSlide は、\textbf{PDF のスライド}と\textbf{台本}から、\textb
   \item[地図を歩く] 部屋の代わりに、地図（本物の場所・生成した架空のキャンパス・手で塗った絵から選ぶ。既定は新潟大学 五十嵐キャンパス）の上に地点を置き、ヒントを頼りに歩いて回るワールドも作れます（\ref{sec:map} 章）。
   \item[建物の中の部屋] 地図の地点を建物の入口にして、入口の人と話すと建物の中（たとえば MSIPLab）に入れます。建物の中では、解説のスライドを広間の壁に並べて歩いて見て回り、隣のクイズの部屋へ歩いて進めます。正門から研究室までを 1 つのワールドで歩けます（\ref{sec:map} 章）。
   \item[日本語と英語] ボタン・ヒントなどワールドの中の言葉を、日本語か英語にできます（\code{cfg.language}）。PDF をいくつかつないだり、ページを選んだり、同じページを何度も使ったりもできます（\code{cfg.pdfFile}・\code{cfg.pages}）。
-  \item[アプリの窓] PDF と台本を選んで［▶ ワールドを書き出す］を押すだけで、ワールドとブラウザ版ができます。設定はすべて窓のタブにあり、MATLAB を持たない人のための単独アプリにもできます（\ref{sec:app} 章）。
+  \item[アプリの窓] PDF と台本を選んで［▶ ワールドを書き出す］を押すだけで、ワールドとブラウザ版ができます。設定はすべて窓のタブにあり、MATLAB を持たない人のための単独アプリにもできます（\ref{sec:app} 章）。［？ 聞く］で、このマニュアルをもとに使い方の質問に答えます（AI は PC の中の Ollama か、ChatGPT・Claude・Gemini。検索だけでも使える。\ref{sec:help} 節）。
   \item[MATLAB の中で下見] 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先を、Minecraft を開かずに確かめられます（\ref{sec:preview} 章）。
   \item[ブラウザ版] 同じワールドを、Minecraft なしでブラウザで遊べる 1 つの HTML ファイルにもできます。3D の中を歩き、人に話しかけ、クイズに答えて進めます（\ref{sec:html} 章）。
   \item[MATLAB とつなぐ（試作）] 遊んでいるゲームを \code{/connect} で MATLAB とつなぎ、チャットの命令で MATLAB が計算した画像をワールドの壁に描けます。ワールドだけでも遊べ（簡易版）、つなぐと実験ができます（完全版、\ref{sec:link} 章）。
@@ -211,7 +211,20 @@ MATLAB Compiler で、MATLAB なしで動くアプリとインストーラーを
   \item MATLAB Compiler は、動かしている OS のものだけ作れます（Windows 版は Windows で）。Linux 版と Windows 版を組み立てて、窓・書き出し・下見の窓まで動きました（2026-12-22。Windows の組み立ては約 1 分、\code{CraftedSlide.exe} は 4.4 MB、インストーラーは 5.8 MB）。
   \item 窓を開かずに書き出すこともできます: \code{CraftedSlide --make project.json}（確かめや、まとめての書き出し用）。Windows の \code{CraftedSlide.exe} は窓のアプリなので、コマンドの画面に字が出ません。進み具合とできたファイルは設定のファイルの隣の \code{project.make.log} に書き、終わりのコードは 0（できた）か 1（エラー）です。
   \item 単独アプリでは、［台本を開く (エディタ)］は OS の既定のアプリ（メモ帳など）で台本を開きます（MATLAB のエディタは無いため）。
-  \item Poppler（\code{pdftoppm}）・ffmpeg・音声合成（Open JTalk・Kokoro の Python）は、MATLAB 版と同じく、その PC に入れたものを使います。地図のワールドにはインターネットが要ります。
+  \item Poppler（\code{pdftoppm}）・ffmpeg・音声合成（Open JTalk・Kokoro の Python）は、MATLAB 版と同じく、その PC に入れたものを使います。地理データの地図にはインターネットが要ります（生成・手で決める地図は要りません）。
+  \item ヘルプ（\ui{？ 聞く}、下）も単独アプリで使えます（AI は MATLAB の \code{webwrite} で直接呼ぶので、アドオンは要りません）。
+\end{itemize}
+
+\subsection{ヘルプ（？ 聞く）}\label{sec:help}
+
+上の帯の \ui{？ 聞く} で、使い方の質問に答える窓が開きます（AnimatedSlide・VoicedSlide と同じ、SlideCore のヘルプ・アシスト）。このマニュアルから質問に近い節を探し、それをもとに AI が答えます。答えの下には、AI に渡した節をそのまま出すので、そこでも確かめられます。
+
+\begin{itemize}
+  \item \textbf{答える AI}: PC の中（Ollama。既定）・ChatGPT（OpenAI）・Claude（Anthropic）・Gemini（Google）・検索だけ（AI を使わない）から選びます。モデルは空なら既定です。
+  \item \textbf{送るもの}: 質問とマニュアルの節だけです。スライド・台本・ファイル・アプリの状態は送りません。PC の外の AI に送るときは、毎回、送る中身を見せて確かめます。API キーは窓の \ui{キーを登録…} で MATLAB の保管庫に入れます（設定のファイルには書きません）。
+  \item \textbf{設定}（\ui{設定} → \ui{AI (ヘルプ)}）: \ui{PC の外に送らない}（\code{cfg.localOnly}。オンなら Ollama と検索だけ）と \ui{Ollama の URL}（\code{cfg.ollamaUrl}）。
+  \item AI はヘルプのときだけ使います。ワールドの書き出しなど、ほかの機能は AI が無くても全部動きます。
+  \item ヘルプが読むのは、このマニュアルから作った文 \code{resources/help-ja.md} です（単独アプリにも入ります）。マニュアルを直したら \code{tools/makeHelpText} で作り直します（テストが、作り直した文と同じかを確かめます）。
 \end{itemize}
 
 %=============================================================
@@ -512,6 +525,8 @@ mcworld = crs.exportWorld(cfg, "talk_out");
   {\small 生成の地図（種 1、480×160 ブロック）。どちらも上から見た地面の種類（\ui{地図を絵に書き出す…} で書き出した絵）}
 \end{center}
 
+\paragraph{本物の名前の台本をそのまま使う} \ui{地図に無い名前を割り当てる}（\code{cfg.mapRemap}、既定オン）がオンなら、台本の \code{@at place=} の名前が地図に無いとき、地図の場所に割り当てます。最初の地点は門（生成の地図の「正門」）、最後の地点は広場（「中央広場」）、建物の入口（\code{room=}）は建物（地図の真ん中のまわりを門の側から一回りする順に、間をあけて選ぶ）、ほかの外の地点は直前の建物の近くの建物です。同じ名前は同じ場所になります。看板・ヒント・ボタンには元の名前が出ます（\code{name=} があればそれ）。割り当てたことは書き出しの記録にお知らせとして出ます。地図にある名前はそのまま使います。オフにすると、地図に無い名前はエラーです（地理データの地図で名前の書き間違いに気づきたいとき）。
+
 \paragraph{生成の地図の名前} \code{@at place=} に書ける名前は、\code{正門}（南の端の門）・\code{中央広場}・\code{図書館}（広場にいちばん近い建物）・\code{池}・\code{1号館}・\code{2号館}…（ほかの建物。北から南、西から東の順）です。どこに何があるかは、\ui{地図を絵に書き出す…} で書き出した絵と表（CSV）で確かめられます。
 
 \paragraph{手で決める地図の絵} 1 画素が 1 ブロックです。右が東、下が南で、絵の横の画素の数が東西のブロックの数、縦が南北の数になります（\ui{地図の大きさ} は使いません）。色で地面の種類を決めます。塗る色は次の 6 色で、少し違う色でも、いちばん近い色の種類になります。
@@ -654,6 +669,7 @@ crs.geo.writeMapImage(M, "campus.png");    % 絵と表に書き出す
   \item \textbf{9 つの建物}: どんな研究室？（中央図書館）・研究室で育てる力（農学部棟）・信号変換（理学部棟）・伝統工芸（産学連携共同研究棟）・生命科学（総合研究棟（生命・環境系））・防災技術（災害・復興科学研究所）・運転支援（自然科学研究棟）・高速判別（総合研究棟（情報理工系））・ソフトウェアと教材（悠久会館）。
   \item \textbf{1 か所（6 枚）}: 入口に「ここの見どころ」とホームページのアイキャッチの絵、解説の広間に要点 2 枚、クイズの部屋に軽い 1 問、不正解の行き先 2 つに解説。正解は次の建物の入口の人が知らせます（MSIP Quest と同じ仕組み）。
   \item \textbf{作り}: 建物ごとに \code{stops/sNN.tex}（入口と要点 2 枚）と \code{sNN-wrong.tex}（不正解の解説 2 枚）。体裁は \code{tourslides.sty}（MSIP Quest の体裁をもとに）。\code{makeLabTourSlides} が台本 \code{labtour-ja.md} の \code{@quiz} からクイズのページを足して 56 ページの PDF に。読み方は \code{labtour_dict.csv}。先生に確かめてほしいことは \code{labtour-notes.md}。
+  \item \textbf{生成の地図で}: \code{makeLabTour(MapSource="generated", Seed=1)} で、架空のキャンパス（\ref{sec:map-source} 節、400×240 ブロック）の上に同じツアーを作ります（\code{labtour_generated_out}。Mapping Toolbox もインターネットも要りません）。台本の本物の名前は、生成の地図の場所に割り当てます（\ui{地図に無い名前を割り当てる}、\ref{sec:map-source} 節。アプリで台本 \code{labtour-ja.md} と PDF を選び、地図の作り方を「生成」にしても同じものができます）。看板・ヒントは本物の名前のままです。9 つの建物は地図の真ん中のまわりを正門から一回りする順、ゴール（MSIP Lab の前）は中央広場です。
 \end{itemize}
 
 \subsection{プレビューでの確かめ}
@@ -840,6 +856,8 @@ MSIP Quest の \code{makeMsipQuest} と地図の見本の \code{makeMapDemo} は
   \code{title} & \code{""} & ワールドの名前（空なら台本のファイル名） \\
   \code{outDir} & \code{""} & 書き出す先（\code{crs.make}・アプリ。空なら台本の隣の \code{<台本の名前>_out}） \\
   \code{html} & \code{true} & 書き出すとき（\code{crs.make}・アプリ）、ブラウザ版（\code{.html}、\ref{sec:html} 章）も書く \\
+  \code{ollamaUrl} & \code{"http://localhost:11434"} & ヘルプ（\ref{sec:help} 節）で使う PC の中の LLM（Ollama）の URL \\
+  \code{localOnly} & \code{false} & ヘルプで PC の外の AI（ChatGPT・Claude・Gemini）に送らない \\
   \code{slideCols} & 8 & スライドの横のブロックの数（縦はページの縦横比から） \\
   \code{tilePixels} & 128 & ブロック 1 つの絵の画素 \\
   \code{pages} & \code{[]} & 使う PDF のページ（空なら全部）。台本のスライド $k$ は \code{pages(k)} ページ。同じページを何度使ってもよい \\
@@ -856,6 +874,7 @@ MSIP Quest の \code{makeMsipQuest} と地図の見本の \code{makeMapDemo} は
   \code{mapSource} & \code{"geo"} & 地図の作り方: \code{"geo"}（地理データ）・\code{"generated"}（生成）・\code{"file"}（手で決める）（\ref{sec:map-source} 節） \\
   \code{mapFile} & \code{""} & 手で決める地図の絵（PNG）。隣に同じ名前の表（CSV）があれば名前と階の数も \\
   \code{mapSeed} & 1 & 生成の地図の種 \\
+  \code{mapRemap} & \code{true} & 台本の \code{@at place=} のうち地図に無い名前を、地図の場所に割り当てる（オフなら地図に無い名前はエラー） \\
   \code{mapCenter} & 五十嵐キャンパス & 地理データの地図の真ん中の緯度・経度 \code{[lat lon]} \\
   \code{mapSize} & 200 & 地図の大きさ（ブロック）。数 1 つなら正方形、\code{[東西 南北]} で長方形（手で決める地図は絵の大きさ） \\
   \code{mapScale} & 2 & 1 ブロックの m（高さも同じ割合） \\
@@ -926,7 +945,8 @@ MSIP Quest の \code{makeMsipQuest} と地図の見本の \code{makeMapDemo} は
   \code{mapInnerRooms} & 建物の続き（隣の部屋は同じ高さで東へ並び入口でつながる、同じ部屋の板は横に並ぶ、柵・入口・ヒントの場面が無い、建物の中は歩いて移り、外へ出て歩く）・解説はガイドで問題はミッピー・選択肢ごとの行き先（その場で正解を出さない）・飾りの絵（板の上・南の壁、9×4 ブロック）・英語のボタンとヒント・\code{cfg.pages} \\
   \code{mapThemeTrophyQr} & 部屋の雰囲気（\code{@theme}。無い建物は石、知らない名前は注意）・金の博士の帽子（\code{@trophy}。板の上に浮かぶ、胴にロゴ 5×3、板と間違えない）・QR コード（\code{@qr}。壁に 4×4・白黒・帽子の地点はボタンだけ・ボタンは統合版でチャットに url）・長い選択肢の注意 \\
   \code{mapBeamPlateCorrect} & 行き先の光の柱（床の下のビーコン、答えると光り、着くと消える）・場所の名前の板（入口の門の上・外の板の上、青の地）・入口の人の正解の知らせ（\code{@correct}）・入口の外へ出るとき行き先を向く \\
-  \code{mapSources} & 地図の作り方: 生成の地図（同じ種なら同じ、ネットなし）で書き出せてプレビューが通ること、\code{@at x= z=}、書き出した絵と表を手で決める地図として読み直すと同じ地面・建物・名前・高さになること、生成の地図で \code{lat=} はエラー \\
+  \code{mapSources} & 地図の作り方: 生成の地図（同じ種なら同じ、ネットなし）で書き出せてプレビューが通ること、\code{@at x= z=}、書き出した絵と表を手で決める地図として読み直すと同じ地面・建物・名前・高さになること、生成の地図で \code{lat=} はエラー、地図に無い名前の割り当て（門・広場・建物、看板は元の名前、オフならエラー） \\
+  \code{helpAssist} & ヘルプの文 \code{resources/help-ja.md} がマニュアルから作り直したものと同じこと、節に分かれ、質問（「生成の地図」など）に近い節が見つかること、AI に送る中身（DryRun）が質問とマニュアルの節だけであること、\code{localOnly} で PC の外の AI に送らないこと \\
   \code{mapWorldBlocked} & 行き先を建物で囲むと、プレビューが「歩いて行けません」のエラーにすること \\
   \code{mapWorldOnServer} & 地図のワールドを公式サーバーで開き、関数が全部読み込まれ、地形・板・NPC・入口の NPC・建物の中の部屋・柵ができ、柵が開くこと \\
   \bottomrule

@@ -568,6 +568,40 @@ classdef tCrs < matlab.unittest.TestCase
             writelines(["# slide 1", "x", "@at lat=37.86 lon=138.94"], md, Encoding="UTF-8");
             c3 = cfg; c3.pages = 1;
             tc.verifyError(@() crs.exportWorld(c3, fullfile(tc.Dir, "ll_out")), "crs:map", "生成の地図で lat・lon");
+            % 地図に無い名前の割り当て (cfg.mapRemap): 最初は門、最後は広場、建物の入口は建物、看板は元の名前
+            writelines(["# slide 1", "a", "@at place=""新大中門"" name=""正門""", "", "# slide 2", "b", "@at place=""理学部棟"" room=""L""", "", ...
+                "# slide 3", "c", "@at place=""勝利の像""", "", "# slide 4", "d", "@at place=""工学部　A棟"" name=""ゴール"""], md, Encoding="UTF-8");
+            c4 = cfg; c4.pages = 1:4;
+            [~, i4] = crs.exportWorld(c4, fullfile(tc.Dir, "remap_out"));
+            tc.verifyEqual(sum(contains(i4.msgs, "地図に無いので")), 4, "4 つの名前を割り当てたお知らせ");
+            tc.verifyTrue(any(contains(i4.msgs, "「新大中門」は地図に無いので「正門」")) && any(contains(i4.msgs, "「工学部　A棟」は地図に無いので「中央広場」")));
+            tc.verifyEqual(i4.map.nodes(2).name, "理学部棟", "名前 (name=) が無ければ元の名前が看板に");
+            tc.verifyEqual(i4.map.nodes(4).name, "ゴール");
+            tc.verifyTrue(~isempty(i4.map.nodes(2).door), "建物の入口は建物に割り当てる");
+            c4.mapRemap = false;
+            tc.verifyError(@() crs.exportWorld(c4, fullfile(tc.Dir, "noremap_out")), "crs:map", "割り当てを切ると、地図に無い名前はエラー");
+        end
+
+        function helpAssist(tc)
+            % ヘルプ (［？ 聞く］): resources/help-ja.md はマニュアルから作り直したものと同じ (マニュアルを直したら tools/makeHelpText)。
+            % 節に分かれ、質問に近い節が見つかる。AI に送るのは質問とマニュアルの節だけ。localOnly で外に送らない
+            f = fullfile(crs.root(), "resources", "help-ja.md");
+            a = readlines(f, Encoding="UTF-8"); a = a(1:find(a ~= "", 1, "last"));
+            b = crs.helpText(); b = b(1:find(b ~= "", 1, "last"));
+            tc.verifyEqual(a, b, "help-ja.md が古い (tools/makeHelpText で作り直す)");
+            S = slc.helpIndex(f);
+            tc.verifyGreaterThan(numel(S), 25);
+            tc.verifyFalse(any(contains([S.text], ["\code", "\ui{", "\begin", "\ref"])), "LaTeX の命令が残らない");
+            hit = slc.helpSearch("生成の地図を使うには？", S, 3);
+            tc.verifyTrue(contains(S(hit(1)).title, "地図の作り方を選ぶ"));
+            hit = slc.helpSearch("ミッピーの姿を変えたい", S, 3);
+            tc.verifyTrue(any(contains(string({S(hit).title}), "ミッピー")));
+            req = slc.helpAsk("生成の地図を使うには？", S(hit(1)), "anthropic", DryRun=true, App="CraftedSlide");
+            tc.verifyTrue(contains(req.system, "CraftedSlide") && contains(req.user, "<question>"));
+            tc.verifyError(@() slc.helpAsk("q", S(1), "openai", LocalOnly=true), "slc:localOnly");
+            app = CraftedSlideApp(struct(localOnly=true, ollamaUrl="http://localhost:11500")); app.Remember = false;
+            c = app.getConfig(); delete(app.Fig);
+            tc.verifyTrue(c.localOnly); tc.verifyEqual(c.ollamaUrl, "http://localhost:11500", "AI の設定も画面に");
         end
 
         function mapWorldBlocked(tc)

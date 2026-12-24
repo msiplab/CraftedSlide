@@ -12,6 +12,12 @@ function [cfg, mcworld, info] = makeLabTour(opts)
 %   答えごとに行き先が違い、正解は次の建物 (入口の人が「正解です！」)、不正解は外の広場で解説を聞いて戻る。
 %   内容は研究室のホームページ (https://www.eng.niigata-u.ac.jp/~msiplab/、2026-12-23 に読んだもの) から。
 %   スライドは makeLabTourSlides (stops/sNN.tex)、台本は labtour-ja.md、読み方は labtour_dict.csv。
+%
+%   [cfg, mcworld, info] = makeLabTour(MapSource="generated", Seed=1)   % 生成の地図 (架空のキャンパス) で
+%   生成の地図には五十嵐キャンパスの名前が無いので、台本の @at place= は地図の場所に割り当てる
+%   (cfg.mapRemap、crs.geo.remapPlaces。アプリでも同じ)。地点の名前 (name=) はそのまま (看板とヒントは本物の名前)。
+%   9 つの建物は地図の真ん中のまわりを正門から一回りする順、ゴール (MSIP Lab の前) は中央広場、
+%   不正解の行き先は直前の建物の近くの残りの建物。出力は labtour_generated_out。
 
 arguments
     opts.Dir (1, 1) string = ""
@@ -19,6 +25,9 @@ arguments
     opts.Cache (1, 1) string = ""
     opts.MapData = []
     opts.Html (1, 1) logical = true
+    opts.MapSource (1, 1) string {mustBeMember(opts.MapSource, ["geo", "generated"])} = "geo"
+    opts.Seed (1, 1) double = 1                 % 生成の地図の種
+    opts.MapSize (1, 2) double = [400 240]      % 生成の地図の大きさ
 end
 here = string(fileparts(mfilename("fullpath")));
 d = opts.Dir; if strlength(d) == 0, d = here; end
@@ -34,6 +43,12 @@ cfg.pdfFile = pdf;
 cfg.layout = "map";
 cfg.mapCenter = [37.8673 138.9424]; cfg.mapSize = [480 160];
 if strlength(opts.Cache) > 0, cfg.mapCache = opts.Cache; end
+out = fullfile(d, "labtour_out");
+if opts.MapSource == "generated"
+    cfg.mapSource = "generated"; cfg.mapSeed = opts.Seed; cfg.mapSize = opts.MapSize;
+    cfg.title = "MSIP Lab ツアー (生成の地図)";
+    out = fullfile(d, "labtour_generated_out");
+end
 cfg.speech = opts.Speech;
 if cfg.speech
     try
@@ -46,7 +61,7 @@ if cfg.speech
         cfg.speech = false;
     end
 end
-[mcworld, info] = crs.exportWorld(cfg, fullfile(d, "labtour_out"), MapData=opts.MapData);
+[mcworld, info] = crs.exportWorld(cfg, out, MapData=opts.MapData);
 for m = info.msgs', fprintf("  注意: %s\n", m); end
 fprintf("ワールド: %s (%d 地点)\n", mcworld, info.n);
 if opts.Html
@@ -54,3 +69,4 @@ if opts.Html
     fprintf("ブラウザ版: %s\n", html);
 end
 end
+

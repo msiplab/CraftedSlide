@@ -43,6 +43,8 @@ tests/MockGame         … テスト用のゲームの役 (tcpclient の WebSock
 +crs/+geo/loadMap       … 地図の作り方 cfg.mapSource で分ける入口: "geo" → makeMap、"generated" → genMap (cfg.mapSeed)、"file" → readMap (cfg.mapFile)。どれも同じ形の M (proj は geo だけ。ほかは空なので @at lat/lon はエラー、@at x= z= はどれでも)
 +crs/+geo/genMap        … 架空のキャンパス (碁盤の目の道・区画に建物 1〜2・池・中央広場・正門・図書館・N号館、ゆるい丘)。ツールボックスもネットも要らない
 +crs/+geo/readMap       … 手で塗った PNG (1 画素 = 1 ブロック、色は mapPalette の 6 色の近いもの、建物はつながった所ごと) + 同名 CSV (name,x,z,kind,floors)。地面は平ら
++crs/+geo/remapPlaces   … 台本の @at place= のうち地図に無い名前を割り当てる (cfg.mapRemap、exportWorld が buildMap の前に呼ぶ): 最初 → 門、最後 → 広場、room= → 建物 (真ん中のまわりを門の側から一回り)、ほか → 直前の建物の近く。name= が無ければ元の名前を付ける。お知らせは info.msgs
++crs/helpText          … マニュアル (tex) → ヘルプ用の Markdown。tools/makeHelpText で resources/help-ja.md に書く (マニュアルを直したら回す。テスト helpAssist が古いと落ちる)。アプリの［？ 聞く］= slc.helpWindow (Ollama・ChatGPT・Claude・Gemini・検索だけ)。設定 localOnly・ollamaUrl は［AI (ヘルプ)］のタブ
 +crs/+geo/writeMapImage … M を PNG + CSV に書く (readMap の下書き。アプリの［地図を絵に書き出す…］)
 +crs/+geo/buildMap      … 地図の上に地点 (広場・板・NPC・柵) を置き、地形の fill を作る (ticking area はチャンクにそろえた z の帯)
 +crs/+geo/cacheDir      … 地図のデータの置き場所 (Windows は %LOCALAPPDATA%\craftedslide\geo、他は ~/.cache/craftedslide/geo)
@@ -53,7 +55,7 @@ samples/atip03/        … 第 3 回の試作。2026-12-23 先生の決定で不
 samples/atipquiz … 第 3 回のクイズ集。先生の決定 (2026-12-23) で git の管理から外した (手元のフォルダは .gitignore)。MSIP Quest のクイズは MSIP Quest のスライドにある
 samples/msipquest/makeMsipQuest … 特別な教材「MSIP Quest」: 画像処理特論の第 1〜13 回を 1 つの地図に (日本語、93 地点)。正門 → 13 の建物 (入口「この建物で学ぶこと」・要点 3 枚・クイズ 1 問・不正解の解説 2 枚、@theme) → 工学部 A棟の前の金の博士の帽子 (@trophy)。スライドは作り直し (lectures/lNN.tex・lNN-wrong.tex、questslides.sty、基調は緑 008855・図はロゴの三色、MATLAB 依存なし、図は TikZ)。makeMsipQuestSlides → 93 ページの PDF (ページ = スライドの番号。PDF も git)、makeMsipQuestScript → lectures/lNN-script.md から台本 msipquest-ja.md にセリフ・@quiz・@branch・@correct。先生の確認用は lectures/lNN-notes.md。msipquest_dict.csv (値 → あたい)
 samples/msipquest/guide … MSIP Quest の受講案内のパンフレット (msipquest-pamphlet-ja.tex、A4 両面。latexmk で組む。PDF は Drive で配り git に置かない)。図は makeQuestFigures (答えと答えごとの行き先は書かない)
-samples/labtour/makeLabTour … 研究室紹介「MSIP Lab ツアー」(研究室を選ぶ学部生向け。ホームページの内容から。9 つの建物 + ゴール、56 枚)。スライドは stops/sNN.tex と makeLabTourSlides (tourslides.sty)、台本 labtour-ja.md は手で直す (MSIP Quest のような差し込みの道具は無い)、確かめてほしいことは labtour-notes.md
+samples/labtour/makeLabTour … 研究室紹介「MSIP Lab ツアー」(研究室を選ぶ学部生向け。ホームページの内容から。9 つの建物 + ゴール、56 枚)。スライドは stops/sNN.tex と makeLabTourSlides (tourslides.sty)、台本 labtour-ja.md は手で直す (MSIP Quest のような差し込みの道具は無い)、確かめてほしいことは labtour-notes.md。MapSource="generated" で生成の地図に (本物の名前は cfg.mapRemap = crs.geo.remapPlaces で地図の場所に割り当てる、看板は元の名前)
 tests/tCrs.m            … 12 件 (台本と行き先・level.dat・書き出したファイル・サーバーで開いて確かめる・プレビュー・プレビューが分かった間違いを見つける・地図・地図で行けない所・地図をサーバーで・連携の握手・連携をゲームの役と・建物の続きの部屋と英語)
 ```
 

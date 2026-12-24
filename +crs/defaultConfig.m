@@ -25,6 +25,8 @@ cfg.mapSize     = 200;            % 地図の大きさ (ブロック)。数 1 �
 cfg.mapScale    = 2;              % 1 ブロックの m
 cfg.mapCache    = crs.geo.cacheDir();   % 地図のデータを取っておく所 (地理データのとき)
 cfg.mapSeed     = 1;              % 生成の地図の種 (同じなら同じ地図)
+cfg.mapRemap    = true;           % 台本の @at place= のうち地図に無い名前を、地図の場所 (門・広場・建物) に割り当てる (crs.geo.remapPlaces)。切ると地図に無い名前はエラー
 cfg.mapFile     = "";             % 手で決める地図の絵 (PNG。1 画素 = 1 ブロック、色は crs.geo.mapPalette)。隣に同じ名前の .csv (name,x,z,kind,floors) があれば読む
+cfg.ollamaUrl   = "http://localhost:11434";   % ヘルプ (［？ 聞く］) で使う PC の中の LLM (Ollama) の URL
 cfg.html        = true;           % 書き出すとき (crs.make・アプリ)、ブラウザ版 (.html、crs.exportHtml) も書く
 end

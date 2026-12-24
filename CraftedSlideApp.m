@@ -57,6 +57,7 @@ classdef CraftedSlideApp < handle
             "mapSource",   "map",    "地図の作り方",              "drop",  {["地理データ (OpenStreetMap・国土地理院)", "生成 (架空のキャンパス)", "手で決める (塗った絵)"], ["geo", "generated", "file"]},  "地理データは Mapping Toolbox とインターネットが要る。生成と手で決めるは要らない"
             "mapFile",     "map",    "地図の絵 (PNG)",            "file",  {"*.png", "地図の絵 (*.png)"},  "手で決めるとき。1 画素 = 1 ブロック、色で地面の種類。隣に同じ名前の .csv (name,x,z,kind,floors) があれば名前と階の数"
             "mapSeed",     "map",    "生成の種",                  "int",   {[0 999999]},  "生成のとき。同じ種なら同じ地図、変えると別の地図"
+            "mapRemap",    "map",    "地図に無い名前を割り当てる", "check", {},  "台本の @at place= の名前が地図に無いとき、門・広場・建物に割り当てる (生成・手で決める地図で、本物の名前の台本を使える)。看板には元の名前が出る"
             "mapCenter",   "map",    "地図の真ん中 (緯度・経度)", "pair",  {"緯度", "経度"},  "地理データのとき。既定は新潟大学 五十嵐キャンパス"
             "mapSize",     "map",    "地図の大きさ (東西・南北)", "pair",  {"東西", "南北"},  "ブロックの数 (地理データと生成のとき。手で決めるときは絵の大きさ)"
             "mapScale",    "map",    "1 ブロックの長さ (m)",      "num",   {[0.25 20]},  "2 なら 480 ブロックで 960 m"
@@ -70,9 +71,11 @@ classdef CraftedSlideApp < handle
             "ffmpeg",      "voice",  "ffmpeg",                    "text",  {},  "声を .ogg にする。PATH にあれば ffmpeg のまま"
             "converter",   "voice",  "PDF を画像にする方法",      "drop",  {["Poppler (pdftoppm)", "Adobe Photoshop (Windows)"], ["pdftoppm", "photoshop"]},  "Photoshop で変換できないときは、自動で pdftoppm を使う"
             "pdftoppm",    "voice",  "pdftoppm",                  "text",  {},  "Poppler のとき。PATH にあれば pdftoppm のまま"
+            "localOnly",   "ai",     "PC の外に送らない",          "check", {},  "オンなら、ヘルプ (［？ 聞く］) で PC の外の AI (ChatGPT・Claude・Gemini) を選べない (PC の中の Ollama と検索だけ)"
+            "ollamaUrl",   "ai",     "Ollama の URL",              "text",  {},  "PC の中の LLM (Ollama) の場所。既定は http://localhost:11434"
             "theme",       "screen", "画面の明るさ",              "drop",  {["OS・MATLAB に合わせる", "ライト", "ダーク"], ["auto", "light", "dark"]},  "AnimatedSlide と同じ配色"
             }
-        Tabs = ["out", "world", "map", "voice", "screen"; "書き出し", "ワールド", "地図", "声とツール", "画面"]
+        Tabs = ["out", "world", "map", "voice", "ai", "screen"; "書き出し", "ワールド", "地図", "声とツール", "AI (ヘルプ)", "画面"]
     end
 
     methods
@@ -217,13 +220,14 @@ classdef CraftedSlideApp < handle
             g = uigridlayout(app.Fig, [4 1], RowHeight={"fit", 46, "1x", 174}, Padding=[12 10 12 10], RowSpacing=8, Visible="off");
             % --- 上の帯 (AnimatedSlide と同じ並び) ---
             hd = uigridlayout(g, [2 1], RowHeight={30, 58}, Padding=0, RowSpacing=8);
-            top = uigridlayout(hd, [1 8], ColumnWidth={30, "fit", "1x", "fit", "fit", "fit", "fit", "fit"}, Padding=0, ColumnSpacing=8);
+            top = uigridlayout(hd, [1 9], ColumnWidth={30, "fit", "1x", "fit", "fit", "fit", "fit", "fit", "fit"}, Padding=0, ColumnSpacing=8);
             uiimage(top, ImageSource=CraftedSlideApp.logoFile(), ScaleMethod="fit", Tooltip=tr("MSIP Lab (新潟大学)"), Tag="logo");
             uilabel(top, Text="CraftedSlide", FontSize=18, FontWeight="bold", Tag="primary");
             uilabel(top, Text=crs.version() + tr("  ・  スライドとクイズで進む Minecraft のワールドを作ります"), Tag="muted", FontSize=11);
             app.LangDrop = uidropdown(top, Items=["🌐 日本語", "🌐 English"], ItemsData=["ja", "en"], Value=slc.uiLang(), ...
                 Tooltip=tr("画面の言語 (選んだら［↻ 開き直す］)"), ValueChangedFcn=@(~, e) app.onUiLang(e.Value));
             uibutton(top, Text=tr("↻ 開き直す"), Tooltip=tr("選んだ言語でアプリを開き直します (設定はそのまま)"), ButtonPushedFcn=@(~, ~) app.restartApp());
+            uibutton(top, Text=tr("？ 聞く"), Tooltip=tr("使い方を質問する (マニュアルをもとに AI が答える。AI を使わない検索だけもできる)"), ButtonPushedFcn=@(~, ~) app.onAskHelp());
             uibutton(top, Text=tr("プロジェクトを開く…"), ButtonPushedFcn=@(~, ~) app.openProject());
             uibutton(top, Text=tr("プロジェクトを保存"), ButtonPushedFcn=@(~, ~) app.saveProject());
             uibutton(top, Text=tr("終了"), ButtonPushedFcn=@(~, ~) app.onClose(), Tooltip=tr("CraftedSlide を閉じます (設定は次に開いたときに使います)"));
@@ -300,11 +304,21 @@ classdef CraftedSlideApp < handle
                     hp.Layout.Row = numel(rows) + 1; hp.Layout.Column = [2 3];
                     note = uilabel(gg, WordWrap="on", Tag="muted", FontSize=11, VerticalAlignment="top", Text=crs.tr("地図のデータ: © OpenStreetMap contributors (ODbL)・国土地理院の標高タイル。配るときは出典を示してください (ワールドの中にも出ます)。"));
                     note.Layout.Row = numel(rows) + 2; note.Layout.Column = [1 3];
+                elseif app.Tabs(1, t) == "ai"
+                    v = uilabel(gg, WordWrap="on", Tag="muted", FontSize=11, VerticalAlignment="top", Text=crs.tr("AI は使い方の質問に答えるときだけ使います (無くてもアプリは全部動きます)。送るのは質問とマニュアルの節だけで、スライド・台本・ファイルは送りません。答える AI・モデル・API キーは［？ 聞く］の窓で選びます。"));
+                    v.Layout.Row = numel(rows) + 1; v.Layout.Column = [1 3];
                 elseif app.Tabs(1, t) == "screen"
                     v = uilabel(gg, Tag="muted", FontSize=11, VerticalAlignment="top", Text="CraftedSlide " + crs.version() + " / SlideCore " + slc.version());
                     v.Layout.Row = numel(rows) + 1; v.Layout.Column = [1 3];
                 end
             end
+        end
+
+        function onAskHelp(app)
+            % ヘルプ・アシスト (SlideCore の slc.helpWindow。resources/help-ja.md = マニュアルから作った文をもとに答える)
+            f = fullfile(crs.root(), "resources", "help-ja.md");
+            if ~isfile(f), app.log(crs.tr("ヘルプの文が見つかりません: ") + f); return; end
+            slc.helpWindow(f, App="CraftedSlide", Cfg=app.getConfig(), Lang=slc.uiLang());
         end
 
         function onExportMapImage(app)

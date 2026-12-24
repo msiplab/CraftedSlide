@@ -18,9 +18,9 @@ PDF のスライドと台本から、**Minecraft Education** のワールドを�
 - 日本語と英語: ボタン・ヒントの言葉を `cfg.language`（`"ja"`/`"en"`）で。`cfg.pages` で PDF のページを選ぶ・使い直す
 - 第 3 回の試作 `samples/atip03` とクイズ集 `samples/atipquiz` は 2026-12-23 に管理から外した（MSIP Quest にまとめた）
 - 特別な教材「MSIP Quest」: `addpath samples/msipquest; makeMsipQuest`。画像処理特論の第 1〜13 回を 1 つのワールドに（13 の建物をめぐり、回ごとに部屋の雰囲気が変わる。スライドは CraftedSlide 用に整理して作り直した 93 枚。行き先に光の柱と名前の板、正解は入口の人が知らせる。ゴールは MSIP Lab のロゴの入った金の博士の帽子。受講案内のパンフレットは `samples/msipquest/guide`）
-- 研究室紹介「MSIP Lab ツアー」: `addpath samples/labtour; makeLabTour`。研究室を選ぶ学部生に、ホームページの内容から研究室を紹介する（9 つの建物で研究の柱・研究室の方針・ソフトウェアと教材、ゴールは工学部 A棟）
+- 研究室紹介「MSIP Lab ツアー」: `addpath samples/labtour; makeLabTour`。研究室を選ぶ学部生に、ホームページの内容から研究室を紹介する（9 つの建物で研究の柱・研究室の方針・ソフトウェアと教材、ゴールは工学部 A棟）。`makeLabTour(MapSource="generated")` で生成の地図（架空のキャンパス）の上にも作れる（台本の本物の名前は地図の場所に自動で割り当てる。アプリでも同じ）
 - MATLAB との連携（試作）: ゲームの `/connect` で MATLAB (`crs.Link`、MATLAB だけで書いた WebSocket のサーバー) とつなぎ、チャットの命令で MATLAB が画像を処理して壁にブロックで描く（`crs.linkDemo`）。ワールドは MATLAB 無しでも遊べる（簡易版）。統合版 1.26.71 でつながった（Minecraft の設定「暗号化された WebSocket を必須にする」をオフ、Windows はループバックの許可、MATLAB は Instrument Control Toolbox が要る）。Education は未確認
-- アプリ: 窓の `CraftedSlideApp` で、PDF と台本を選んで書き出す（設定はすべてタブに。前の設定を覚える・`project.json` に保存）。MATLAB Compiler で単独アプリにもできる（`tools/buildApp`）
+- アプリ: 窓の `CraftedSlideApp` で、PDF と台本を選んで書き出す（設定はすべてタブに。前の設定を覚える・`project.json` に保存）。MATLAB Compiler で単独アプリにもできる（`tools/buildApp`）。［？ 聞く］でマニュアルをもとに使い方の質問に答える（PC の中の Ollama・ChatGPT・Claude・Gemini、または検索だけ。AI は無くても全部動く）
 - ブラウザ版: 同じワールドを、Minecraft なしでブラウザで遊べる 1 つの HTML に（`crs.exportHtml`。3D の中を歩き、人と話し、クイズに答えて進む。外のファイルを使わないので、そのまま配れる）
 - プレビュー: 書き出したワールドを MATLAB の中で動かし、部屋の景色・会話の画面・ボタンの行き先・統合版で分かった間違い（「?」になるブロックなど）を、Minecraft を開かずに確かめる（`crs.preview`、中を歩ける窓も）
 
@@ -31,7 +31,7 @@ crsSetup
 CraftedSlideApp                    % 窓: PDF と台本を選んで［▶ ワールドを書き出す］→ .mcworld とブラウザ版の .html
 ```
 
-設定はすべて窓のタブ（作る・ワールド・地図・声とツール）にあります。MATLAB を持たない人には、MATLAB Compiler で単独アプリとインストーラーを作れます（`addpath tools; buildApp`。Windows 版は Windows で）。
+設定はすべて窓のタブ（書き出し・ワールド・地図・声とツール・AI (ヘルプ)・画面）にあります。MATLAB を持たない人には、MATLAB Compiler で単独アプリとインストーラーを作れます（`addpath tools; buildApp`。Windows 版は Windows で）。
 
 ## 使い方（MATLAB）
 
