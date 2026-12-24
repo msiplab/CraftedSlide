@@ -25,7 +25,6 @@ CraftedSlide は、AnimatedSlide と VoicedSlide が無くても動きます。
 |---|---|
 | ユーザーマニュアル | [docs/manual/craftedslide-manual.tex](docs/manual/craftedslide-manual.tex)（LaTeX。`latexmk craftedslide-manual.tex` で PDF に） |
 | アプリの中のヘルプ | ［？ 聞く］。マニュアルから作った [resources/help-ja.md](resources/help-ja.md) をもとに答える |
-| 開発の決まり | [CLAUDE.md](CLAUDE.md) |
 
 ## 入れ方
 
