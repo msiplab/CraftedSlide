@@ -430,7 +430,7 @@ classdef tCrs < matlab.unittest.TestCase
             makeMapDemo(Dir=tc.Dir, Speech=false, MapData=synthMap(false));      % 5 ページの PDF を作るため
             md = fullfile(tc.Dir, "quest.md"); url = "https://www.eng.niigata-u.ac.jp/~msiplab/";
             writelines(["# slide 1", "ようこそ。", "@at place=""新大中門"" name=""正門""", "", ...
-                "# slide 2", "図書館。", "@at place=""中央図書館"" name=""図書館"" room=""広間""", "@theme ocean", ...
+                "# slide 2", "図書館の技術。決まる。", "@at place=""中央図書館"" name=""図書館"" room=""広間""", "@theme ocean", ...
                 "@quiz id=q1 q=""どれ？"" choices=""カーネルとの局所的な内積|いいえ"" answer=1", "", ...
                 "# slide 3", "研究室。", "@at place=""工学部　A棟"" name=""A棟"" room=""Lab""", "@trophy", "@qr msiplab url=""" + url + """", "", ...
                 "# slide 4", "金の帽子。", "@at place=""教育学部棟"" name=""ゴール""", "@trophy", "@qr msiplab url=""" + url + """ label=""ホームページ"""], ...
@@ -441,6 +441,11 @@ classdef tCrs < matlab.unittest.TestCase
             [mcworld, info] = crs.exportWorld(cfg, fullfile(tc.Dir, "quest_out"), MapData=synthMap(false));
             tc.verifyTrue(any(contains(info.msgs, "選択肢「カーネルとの局所的な内積」が長く")), "長い選択肢に注意 (全角 8 文字まで)");
             tc.verifyFalse(any(contains(info.msgs, "「いいえ」")));
+            fm = info.msgs(contains(info.msgs, "重なって"));       % 統合版の文字で重なる字 (crs.fontCheck)
+            tc.verifyEqual(numel(fm), 1, "「術」のあるスライドだけに注意"); tc.verifyTrue(startsWith(fm, "スライド 2: 「術」"));
+            [f, m] = crs.fontCheck(["条件と業務", "衛星を渡す娘"]);
+            tc.verifyEqual(f, ["件", "衛", "務", "渡", "娘"]); tc.verifyTrue(contains(m, "「娘」は空白"));
+            tc.verifyEmpty(crs.fontCheck("決まる・定まる・技法"), "日本語の「決」は当てはまらない");
             G = info.map;
             tc.verifyTrue(any(contains(G.plaza, "prismarine hollow")) && any(endsWith(G.plaza, "dark_prismarine")), "建物の部屋の壁・床が @theme ocean");
             tc.verifyTrue(any(endsWith(G.plaza, "stone_bricks hollow")), "@theme の無い建物は既定の石");

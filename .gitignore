@@ -4,6 +4,8 @@ samples/demo/demo.md
 samples/demo/demo_out/
 samples/mapdemo/mapdemo.pdf
 samples/mapdemo/mapdemo.md
+samples/fonttest/fonttest.pdf
+samples/fonttest/fonttest.md
 *_out/
 *.mcworld
 *.asv

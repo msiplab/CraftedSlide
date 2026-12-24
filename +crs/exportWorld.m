@@ -55,6 +55,10 @@ end
 [S, T] = crs.readScript(cfg.scriptFile, n, work);
 R = crs.routes(T, n);
 for k = 1:n, msgs = [msgs; R(k).msgs(:)]; end %#ok<AGROW>
+for k = 1:n                                             % 統合版の文字で重なる字 (術・件・衛・務・渡 など): セリフと指示の文を調べる
+    [~, fm_] = crs.fontCheck(scriptStrings(S, T, k));
+    if strlength(fm_) > 0, msgs(end+1) = sprintf("スライド %d: %s", k, fm_); end %#ok<AGROW>
+end
 
 % --- 部屋の位置 (地図のワールドは地点の位置) ---
 layout = string(getf(cfg, "layout", "rooms"));
@@ -773,4 +777,13 @@ h = max(1, round(px / 16));
 for y = [1, round(px / 2) + 1], img(y:min(px, y + h - 1), :, :) = 0.36; end
 img(1:round(px / 2), 1:h, :) = 0.36; img(round(px / 2) + 1:end, round(px / 2) + (1:h), :) = 0.36;
 img = im2uint8(img);
+end
+
+function s = scriptStrings(S, T, k)
+% スライド k のセリフと、指示 (@quiz・@hint・@at など) に書いた文
+rows = T(T.slide == k, :); s = string(S.text(k));
+for i = 1:height(rows)
+    a = rows.args{i}; s = [s; string(rows.pos{i}(:))]; %#ok<AGROW>
+    if isstruct(a), v = struct2cell(a); v = v(cellfun(@(x) ischar(x) || isstring(x), v)); s = [s; string(v(:))]; end %#ok<AGROW>
+end
 end
