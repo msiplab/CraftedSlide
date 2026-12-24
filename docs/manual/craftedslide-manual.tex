@@ -634,11 +634,11 @@ crs.geo.writeMapImage(M, "campus.png");    % 絵と表に書き出す
 \begin{itemize}
   \item \textbf{道順}: 正門（MSIP Quest の表紙）から東西に歩き、13 の建物（中央図書館・農学部棟・生協・教育学部棟・理学部棟・産学連携共同研究棟・総合研究棟（生命・環境系）・災害・復興科学研究所・第 1 体育館・第 2・第 3 体育館・自然科学研究棟・総合研究棟（情報理工系）・悠久会館）を 1 回ずつ回り、最後は工学部 A棟 MSIPLab の前。
   \item \textbf{1 回分（7 枚）}: 建物の入口の板に「この建物で学ぶこと」、解説の広間に要点 3 枚、クイズの部屋に 1 問、不正解の行き先 2 つに「その答えがなぜ違うか」のスライド。正解の行き先は次の建物で、\textbf{入口の人}が「正解です！…」と知らせます（\code{@correct}）。不正解の行き先（答えごとに 1 つ、計 26）では解説を聞き、もとの建物のクイズの部屋へ戻ります。
-  \item \textbf{スライドは作り直したもの}: 講義のハンドアウトのページを切り出さず、CraftedSlide 用に整理しました。1 枚に 1 つの考え、字は大きく、式は大事なものだけ、図はすべて TikZ・pgfplots で描き直し、基調は緑（008855）、図と強調は MSIP Lab のロゴの三色（青 2E75B6・緑 548235・橙 C55A11）。MATLAB に依存した内容（関数・型・コード）は省きました。クイズで問うことは、必ず広間の要点のどれかに出ています。言い換えた所・省いた所は回ごとの覚え書き（\code{lectures/lNN-notes.md}）にあります。
+  \item \textbf{スライドは作り直したもの}: 講義のハンドアウトのページを切り出さず、CraftedSlide 用に整理しました。1 枚に 1 つの考え、字は大きく、式は大事なものだけ、図はすべて TikZ・pgfplots で描き直し、基調は緑（008855）、図と強調は MSIP Lab のロゴの三色（青 2E75B6・緑 548235・橙 C55A11）。MATLAB に依存した内容（関数・型・コード）は省きました。クイズで問うことは、必ず広間の要点のどれかに出ています。
   \item \textbf{建物ごとの雰囲気}: \code{@theme} で回ごとに部屋の壁・床・明かりを変えます（第 1 回の図書館は本棚、第 7 回は海の神殿、第 13 回は果ての城など）。
   \item \textbf{行き先の案内}: 答えると、行き先の広場に\textbf{光の柱}（ビーコン）が立ち、着いて人に話しかけると消えます。建物の中から入口の外へ出るときは、行き先の方を向きます。どの広場にも\textbf{場所の名前の板}（外の地点は板の上、建物の入口は門の上）。
   \item \textbf{エンディング}: 第 13 回に正解すると、MSIPLab の前の広場で、MSIP Lab のロゴの入った\textbf{金の博士の帽子}（\code{@trophy}）が板の上に浮かんで待っています。最後のスライド（クリアの画面）に研究室のホームページの QR コード、会話に［研究室のホームページへ］のボタン（\code{@qr}）。
-  \item \textbf{作り}: 回ごとに \code{lectures/lNN.tex}（入口と要点 3 枚）・\code{lNN-wrong.tex}（不正解の解説 2 枚）・\code{lNN-script.md}（セリフ・クイズ・正解の知らせ）・\code{lNN-notes.md}。体裁は \code{questslides.sty}。\code{makeMsipQuestSlides} が 93 ページの PDF に（lualatex。ページの番号 = スライドの番号）、\code{makeMsipQuestScript} が台本 \code{msipquest-ja.md} にセリフ・\code{@quiz}・\code{@branch}・\code{@correct} を差し込みます（場所の行はそのまま）。読み方は \code{msipquest_dict.csv}（「値」は「あたい」、絶対値・中央値などの熟語は「ち」）。
+  \item \textbf{作り}: 回ごとに \code{lectures/lNN.tex}（入口と要点 3 枚）・\code{lNN-wrong.tex}（不正解の解説 2 枚）・\code{lNN-script.md}（セリフ・クイズ・正解の知らせ）。体裁は \code{questslides.sty}。\code{makeMsipQuestSlides} が 93 ページの PDF に（lualatex。ページの番号 = スライドの番号）、\code{makeMsipQuestScript} が台本 \code{msipquest-ja.md} にセリフ・\code{@quiz}・\code{@branch}・\code{@correct} を差し込みます（場所の行はそのまま）。読み方は \code{msipquest_dict.csv}（「値」は「あたい」、絶対値・中央値などの熟語は「ち」）。
   \item 選択肢は全角 8 文字までにしてあります（統合版のボタンの幅）。
   \item \textbf{受講案内のパンフレット}（A4 両面 2 ページ）: \code{samples/msipquest/guide/msipquest-pamphlet-ja.tex}（\code{latexmk msipquest-pamphlet-ja.tex}。体裁はこのマニュアルの \code{craftedslidemanual.sty}）。表は題と 13 の建物と回の題、裏は遊び方（開く・話しかける・光の柱へ歩く・答える）・入口と広間とクイズの部屋の絵・道順の地図・ゴール・研究室の QR コード。答えと答えごとの行き先は書きません。図は \code{makeQuestFigures}（声なしのワールドを作ってプレビューで描く。入口の光の柱は絵の上に描き足したイメージ。下のゴールの図も作り直す）。PDF は git に置かず、MATLAB Drive で配ります。
 \end{itemize}
@@ -667,7 +667,7 @@ crs.geo.writeMapImage(M, "campus.png");    % 絵と表に書き出す
   \item \textbf{9 つの建物}: どんな研究室？（中央図書館）・研究室で育てる力（農学部棟）・信号変換（理学部棟）・伝統工芸（産学連携共同研究棟）・生命科学（総合研究棟（生命・環境系））・防災技術（災害・復興科学研究所）・運転支援（自然科学研究棟）・高速判別（総合研究棟（情報理工系））・ソフトウェアと教材（悠久会館）。
   \item \textbf{1 か所（6 枚）}: 入口に「ここの見どころ」とホームページのアイキャッチの絵、解説の広間に要点 2 枚、クイズの部屋に軽い 1 問、不正解の行き先 2 つに解説。正解は次の建物の入口の人が知らせます（MSIP Quest と同じ仕組み）。
   \item \textbf{余白の点検}: \code{makeLabTourSlides}・\code{makeMsipQuestSlides} は、作った PDF を \code{crs.checkMargins} で調べ、字や図が左右の余白（ページの幅の 5\%）に入ったページを注意として出します。表紙・入口・下の帯のように端まで塗った作りは見つけません。
-  \item \textbf{作り}: 建物ごとに \code{stops/sNN.tex}（入口と要点 2 枚）と \code{sNN-wrong.tex}（不正解の解説 2 枚）。体裁は \code{tourslides.sty}（MSIP Quest の体裁をもとに）。\code{makeLabTourSlides} が台本 \code{labtour-ja.md} の \code{@quiz} からクイズのページを足して 56 ページの PDF に。読み方は \code{labtour_dict.csv}。先生に確かめてほしいことは \code{labtour-notes.md}。
+  \item \textbf{作り}: 建物ごとに \code{stops/sNN.tex}（入口と要点 2 枚）と \code{sNN-wrong.tex}（不正解の解説 2 枚）。体裁は \code{tourslides.sty}（MSIP Quest の体裁をもとに）。\code{makeLabTourSlides} が台本 \code{labtour-ja.md} の \code{@quiz} からクイズのページを足して 56 ページの PDF に。読み方は \code{labtour_dict.csv}。
   \item \textbf{生成の地図で}: \code{makeLabTour(MapSource="generated", Seed=1)} で、架空のキャンパス（\ref{sec:map-source} 節、400×240 ブロック）の上に同じツアーを作ります（\code{labtour_generated_out}。Mapping Toolbox もインターネットも要りません）。台本の本物の名前は、生成の地図の場所に割り当てます（\ui{地図に無い名前を割り当てる}、\ref{sec:map-source} 節。アプリで台本 \code{labtour-ja.md} と PDF を選び、地図の作り方を「生成」にしても同じものができます）。看板・ヒントは本物の名前のままです。9 つの建物は地図の真ん中のまわりを正門から一回りする順、ゴール（MSIP Lab の前）は中央広場です。
 \end{itemize}
 
