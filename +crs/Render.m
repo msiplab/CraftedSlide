@@ -36,6 +36,7 @@ classdef Render
             i0 = max(box(1:3) - O + 1, 1); i1 = min(box(4:6) - O + 1, sz);
             inBox = false(sz); inBox(i0(1):i1(1), i0(2):i1(2), i0(3):i1(3)) = true;
             tex = cell(1, numel(W.Palette));
+            bk = cell(1, numel(W.Palette)); fr = zeros(1, numel(W.Palette));   % 表の面だけに絵のあるブロックの、ほかの面の絵と表の面
             n = 0;
             hold(ax, "on");
             for d = 1:6
@@ -58,8 +59,12 @@ classdef Render
                     img = zeros(ts, ts * size(cells, 1), 3, "uint8");
                     for c = 1:size(cells, 1)
                         b = G(cells(c, 1) - O(1) + 1, cells(c, 2) - O(2) + 1, cells(c, 3) - O(3) + 1);
-                        if isempty(tex{b}), tex{b} = W.texture(W.Palette(b), ts); end
-                        img(:, (c - 1) * ts + (1:ts), :) = tex{b};
+                        if isempty(tex{b}), tex{b} = W.texture(W.Palette(b), ts); [fr(b), bk{b}] = W.faceInfo(W.Palette(b), ts); end
+                        if fr(b) ~= 0 && fr(b) ~= d             % 絵が表の面だけのブロック (絵・QR・帽子のロゴ): ほかの面は裏の絵
+                            img(:, (c - 1) * ts + (1:ts), :) = bk{b};
+                        else
+                            img(:, (c - 1) * ts + (1:ts), :) = tex{b};
+                        end
                     end
                     img = uint8(double(img) * crs.Render.Shade(d));
                     c0 = cells(1, :) + 0.5 + 0.5 * D; c1 = cells(end, :) + 0.5 + 0.5 * D;

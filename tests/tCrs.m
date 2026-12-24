@@ -467,6 +467,8 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyEqual(nnz(contains(build, "crs:t4_")), 15, "帽子の胴の南の面にロゴ (5×3)");
             tc.verifyEqual(nnz(contains(build, "crs:q3_")), 16, "研究室の壁に QR コード (4×4)");
             tc.verifyEqual(nnz(contains(build, "crs:t3_")), 15, "部屋の帽子の胴の南の面にもロゴ (5×3)");
+            bj = fileread(fullfile(info.worldDir, "behavior_packs", "crs_bp", "blocks", "t3_2_1.json"));
+            tc.verifyTrue(contains(bj, """south""") && contains(bj, "crs_gold") && contains(bj, "crs_t3_2_1"), "ロゴは南の面だけ、ほかの面は金の無地 (横の面にロゴの切れ端を出さない)");
             tc.verifyEqual(nnz(contains(build, "crs:q4_")), 0, "帽子の地点は QR コードを貼らない (ボタンだけ)");
             q = imread(fullfile(info.worldDir, "resource_packs", "crs_rp", "textures", "blocks", "crs_q3_1_1.png"));
             tc.verifyEqual(q(1, 1, :), uint8(cat(3, 255, 255, 255)), "QR コードの左上は白いふち (1 ビットの絵も白黒のまま)");

@@ -224,13 +224,16 @@ for k = 1:n
     f = t.logo; if strlength(f) == 0, f = fullfile(crs.root(), "resources", "logomsiplab.png"); end
     if ~isfile(f), error("crs:trophy", "スライド %d: 帽子のロゴの絵がありません: %s", k, f); end
     img = trophyImage(f, t.w * px, t.h * px);
+    if ~isfield(tex, "crs_gold")                        % ロゴの面のほか (横・上下・裏) は金の無地 (全部の面にロゴを貼ると、胴の角で横の面にロゴの切れ端が見えた)
+        imwrite(repmat(reshape(uint8([245 205 55]), 1, 1, 3), px, px), fullfile(rp, "textures", "blocks", "crs_gold.png"));
+        tex.crs_gold = struct(textures="textures/blocks/crs_gold");
+    end
     for r = 1:t.h
         for c = 1:t.w
             bid = sprintf("t%d_%d_%d", k, r, c); tn = "crs_" + bid;
             imwrite(img((r - 1) * px + (1:px), (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
             tex.(tn) = struct(textures="textures/blocks/" + tn);
-            comp = struct(mc_geom="minecraft:geometry.full_block", ...
-                mc_material=struct(x_=struct(texture=tn, render_method="opaque")), mc_light=15, mc_destruct=false);
+            comp = tileComp(tn, faceOf(t.right), "crs_gold");
             writeJson(fullfile(bp, "blocks", bid + ".json"), struct(format_version="1.21.40", mc_block=struct( ...
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
             names_(end+1) = sprintf("tile.crs:%s.name=MSIP Lab", bid); %#ok<AGROW>
@@ -756,10 +759,11 @@ for i = 1:size(keys, 1), t = replace(t, keys(i, 1), keys(i, 2)); end
 fid = fopen(file, "w", "n", "UTF-8"); fprintf(fid, "%s", t); fclose(fid);
 end
 
-function comp = tileComp(tn, front)
-% 絵のブロックの部品: 形は箱、絵は front の面 ("south" など) だけ、ほかの面 ("*") は crs_back
+function comp = tileComp(tn, front, back)
+% 絵のブロックの部品: 形は箱、絵は front の面 ("south" など) だけ、ほかの面 ("*") は back (既定は crs_back)
+if nargin < 3, back = "crs_back"; end
 comp = struct(mc_geom="minecraft:geometry.full_block", ...
-    mc_material=struct("x_", struct(texture="crs_back", render_method="opaque"), front, struct(texture=tn, render_method="opaque")), ...
+    mc_material=struct("x_", struct(texture=back, render_method="opaque"), front, struct(texture=tn, render_method="opaque")), ...
     mc_light=15, mc_destruct=false);
 end
 
