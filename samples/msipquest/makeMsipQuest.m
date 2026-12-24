@@ -1,5 +1,5 @@
 function [cfg, mcworld, info] = makeMsipQuest(opts)
-% MAKEMSIPQUEST  特別な教材「MSIP Quest」: 画像処理特論の第 1〜13 回を 1 つのワールドにまとめる (日本語版・英語版)
+% MAKEMSIPQUEST  「MSIP Quest」: 画像処理の 13 回分を 1 つのワールドにまとめる (日本語版・英語版)。研究室のメンバーへのプレゼント (授業の教材ではない)
 %
 %   [cfg, mcworld, info] = makeMsipQuest                 % samples/msipquest/msipquest_out/MSIP Quest.mcworld (と .html)
 %   makeMsipQuest(Language="en")                        % 英語版 msipquest_en_out/MSIP Quest (English).mcworld (と .html)
@@ -10,7 +10,7 @@ function [cfg, mcworld, info] = makeMsipQuest(opts)
 %   道順 (五十嵐キャンパス、東西 480 × 南北 160 ブロック。東から西へ):
 %     正門 (MSIP Quest の表紙) → 第 1〜13 回の建物 (中央図書館・農学部棟・生協・教育学部棟・理学部棟・産学連携共同研究棟・
 %     総合研究棟 (生命・環境系)・災害研・第 1 体育館・第 2・第 3 体育館・自然科学研究棟・総合研究棟 (情報理工系)・悠久会館)
-%     → 工学部 A棟 MSIPLab の前 (エンディング: MSIP Lab のロゴの入った金の博士の帽子 @trophy)
+%     → 工学部 A棟のゴールの部屋 (エンディング: MSIP Lab のロゴの入った金の博士の帽子 @trophy。部屋に入るまで見えない)
 %   建物ごとに: 入口 (「この建物で学ぶこと」)、解説の広間 (要点 3 枚)、クイズの部屋 (1 問)。答えごとに行き先が違い、正解は次の
 %   建物 (入口の人が「正解です！」)、不正解は外の地点 (答えごとに 1 つ。その答えがなぜ違うかのスライド) で解説を聞いて、もとの
 %   建物のクイズの部屋へ戻る。建物ごとに部屋の雰囲気 (@theme) を変える。行き先には光の柱、名前の板。

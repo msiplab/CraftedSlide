@@ -1,5 +1,5 @@
 # slide 1
-Welcome to MSIP Quest. I'm Mippy. This is an adventure to learn the 13 lectures of Advanced Topics in Image Processing while visiting 13 buildings on the Ikarashi campus. In each building, walk along the slides in the exhibit hall, then answer the quiz in the quiz room at the back. Your answer decides where you go next, and you find out there whether you were right. Answer all 13 quizzes correctly, and a golden doctoral cap awaits you in front of MSIPLab in Engineering Building A. First, head west to the Central Library.
+Welcome to MSIP Quest. I'm Mippy. This is an adventure to learn image processing in 13 lectures while visiting 13 buildings on the Ikarashi campus. In each building, walk along the slides in the exhibit hall, then answer the quiz in the quiz room at the back. Your answer decides where you go next, and you find out there whether you were right. Answer all 13 quizzes correctly, and a reward awaits you in Engineering Building A. First, head west to the Central Library.
 @at place="新大中門" name="Main Gate"
 @art home
 
@@ -497,8 +497,8 @@ Not quite. Soft thresholding is the operation used to find the coefficients in I
 @goto slide:90
 
 # slide 93
-Correct! k-SVD alternates the sparse approximation step and the dictionary update step. You have now visited all 13 buildings. Congratulations! Welcome to the goal of MSIP Quest. Look up. It is a golden doctoral cap with the MSIP Lab logo, a reward for you, who learned all 13 lectures of image processing. This is in front of MSIPLab, Engineering Building A. You can visit our lab's website from the QR code on the slide. This is the end of MSIP Quest. Well done!
-@at place="工学部　A棟" name="In front of MSIPLab"
-@hint "The square in front of Engineering Building A. Look for the golden doctoral cap."
+Correct! k-SVD alternates the sparse approximation step and the dictionary update step. You have now visited all 13 buildings. Congratulations! Welcome to the goal of MSIP Quest. Look to your right. It is a golden doctoral cap with the MSIP Lab logo, a reward for you, who learned all 13 lectures of image processing. This is Engineering Building A, the home of MSIP Lab. You can visit our lab's website from the QR code on the slide. This is the end of MSIP Quest. Well done!
+@at place="工学部　A棟" name="Engineering Building A" room="Goal Room"
+@hint "The entrance of the goal, Engineering Building A. Look for the beam of light."
 @trophy
 @qr msiplab url="https://www.eng.niigata-u.ac.jp/~msiplab/" label="Visit the lab website"

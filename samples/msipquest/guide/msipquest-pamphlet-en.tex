@@ -2,13 +2,13 @@
 %% MSIP Quest pamphlet, English version (A4, 2 pages, LuaLaTeX)
 %%
 %% Build    latexmk msipquest-pamphlet-en.tex   (latexmkrc selects LuaLaTeX and docs/manual/craftedslidemanual.sty)
-%% Same layout and figures as msipquest-pamphlet-ja.tex (the screenshots show the Japanese world).
-%% Building names and lecture titles follow ../msipquest-en.md. No answers are given (handed to students).
+%% Same layout and figures as msipquest-pamphlet-ja.tex (the screenshots are taken in the English world: makeQuestFigures(Language="en")).
+%% Building names and lecture titles follow ../msipquest-en.md. No answers are given (handed to players).
 %%
 \documentclass[a4paper,11pt]{ltjsarticle}
 \usepackage{craftedslidemanual}
 \geometry{margin=13mm}
-\graphicspath{{figures/}{../../../resources/qr/}}
+\graphicspath{{figures-en/}{figures/}{../../../resources/qr/}}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \definecolor{msipblue}{HTML}{2E75B6}
@@ -40,10 +40,10 @@
   \fill[msiporange] ([yshift=-53mm]current page.north west) rectangle ([yshift=-54.5mm]current page.north east);
   \node[anchor=north west, text=white, align=left, font=\sffamily]
     at ([xshift=13mm, yshift=-9mm]current page.north west)
-    {{\large Advanced Topics in Image Processing \,/\, Student Guide}\\[3mm]
+    {{\large MSIP Lab, Niigata University \,/\, A present for lab members}\\[3mm]
      {\fontsize{34}{40}\selectfont\bfseries MSIP Quest}\\[3mm]
-     {\fontsize{17}{22}\selectfont\bfseries An adventure through all 13 lectures}\\[3mm]
-     {\normalsize Visit 13 buildings on the Ikarashi campus and review every lecture with slides and quizzes}};
+     {\fontsize{17}{22}\selectfont\bfseries An adventure through 13 lectures of image processing}\\[3mm]
+     {\normalsize Visit 13 buildings on the Ikarashi campus and learn image processing with slides and quizzes}};
   \node[anchor=north east, draw=white, line width=1.5pt, inner sep=0pt] at ([xshift=-13mm, yshift=-8mm]current page.north east)
     {\includegraphics[width=33mm]{mippy-front.png}};
 \end{tikzpicture}
@@ -89,17 +89,17 @@
 \qstop{11}{Natural Science Bldg.}{Image Denoising}
 \qstop{12}{Research Bldg. (Info. Sci. \& Eng.)}{Image Restoration}
 \qstop{13}{Yukyu Kaikan}{Dictionary Learning}
-\qmark{questgold}{G}\hspace{1.2mm}{\footnotesize{\sffamily\bfseries In front of MSIPLab, Eng. Bldg. A}\hspace{1mm}{\color{black!70}Goal}}\par
+\qmark{questgold}{G}\hspace{1.2mm}{\footnotesize{\sffamily\bfseries Engineering Building A}\hspace{1mm}{\color{black!70}Goal}}\par
 \end{minipage}\par\smallskip
 {\small The numbers are the lecture numbers. In every building, you hear what the building teaches at the entrance, see three key slides in the exhibit hall, and answer one question in the quiz room (13 questions in all).}
 
 \vfill
 \begin{tcolorbox}[colback=white, colframe=msiporange, boxrule=0.8pt, arc=3pt, left=3mm, right=3mm]
 \begin{tabularx}{\linewidth}{@{}>{\sffamily\bfseries}p{0.17\linewidth}>{\raggedright\arraybackslash}X@{}}
-  For & Students of Advanced Topics in Image Processing (to review all 13 lectures) \\
+  For & Members of MSIP Lab (a present from the lab, not course material) \\
   Time & Roughly 5--10 minutes per lecture (estimate). Play at your own pace, as often as you like \\
   You need & Minecraft Education or Minecraft Bedrock Edition (PC or tablet). Without Minecraft, use the browser version \\
-  Get it & The world file (\code{MSIPQuest-en.mcworld}) and the browser version (\code{MSIPQuest-en.html}) are shared in the class Teams \\
+  Get it & The world file (\code{MSIPQuest-en.mcworld}) and the browser version (\code{MSIPQuest-en.html}) are shared in the lab Slack \\
 \end{tabularx}
 \end{tcolorbox}
 
@@ -148,11 +148,11 @@
 \end{minipage}\hfill
 \begin{minipage}[c]{0.5\linewidth}
   {\sffamily\bfseries\color{questgold!80!black} What awaits at the goal?}\par\smallskip
-  {\small Solve all 13 questions and reach MSIPLab in Engineering Building A. A reward for clearing the quest awaits you there. Find out what it is when you arrive.}
+  {\small Solve all 13 questions and reach Engineering Building A. A reward for clearing the quest awaits you there. Find out what it is when you arrive.}
 
   \medskip
   {\sffamily\bfseries\color{aslgreen} Safe to play}\par\smallskip
-  {\small You cannot break or place blocks. There are no monsters, you never get hungry, and falling does not hurt. It is always a sunny day. Questions? Ask in the class Teams.}
+  {\small You cannot break or place blocks. There are no monsters, you never get hungry, and falling does not hurt. It is always a sunny day. Questions? Ask in the lab Slack.}
 \end{minipage}\hfill
 \begin{minipage}[c]{0.24\linewidth}
   \centering

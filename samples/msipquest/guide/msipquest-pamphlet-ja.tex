@@ -1,9 +1,9 @@
 %%
-%% MSIP Quest 受講案内のパンフレット (A4 両面 2 ページ, LuaLaTeX)
+%% MSIP Quest の案内のパンフレット (A4 両面 2 ページ, LuaLaTeX)
 %%
 %% ビルド   latexmk msipquest-pamphlet-ja.tex   (latexmkrc で LuaLaTeX と docs/manual/craftedslidemanual.sty を使う)
 %% 図は figures/ (makeQuestFigures で作る)。mippy-front.png は Windows の統合版で撮ったブロックのミッピー。
-%% QR は resources/qr/msiplab.png。答え・答えごとの行き先は書かない (受講者に配るため)。
+%% QR は resources/qr/msiplab.png。答え・答えごとの行き先は書かない (遊ぶ人に配るため)。
 %% 回と建物は台本 (../msipquest-ja.md) に合わせる。
 %%
 \documentclass[a4paper,11pt]{ltjsarticle}
@@ -38,10 +38,10 @@
   \fill[msiporange] ([yshift=-53mm]current page.north west) rectangle ([yshift=-54.5mm]current page.north east);
   \node[anchor=north west, text=white, align=left, font=\gtfamily\sffamily]
     at ([xshift=13mm, yshift=-9mm]current page.north west)
-    {{\large 画像処理特論 ／ 受講案内}\\[3mm]
+    {{\large 新潟大学 MSIP Lab ／ 研究室のメンバーへのプレゼント}\\[3mm]
      {\fontsize{34}{40}\selectfont\bfseries MSIP Quest}\\[3mm]
-     {\fontsize{17}{22}\selectfont\bfseries 画像処理特論 13 回をめぐる冒険}\\[3mm]
-     {\normalsize 五十嵐キャンパスの 13 の建物を回り、スライドとクイズで全 13 回をふり返る}};
+     {\fontsize{17}{22}\selectfont\bfseries 画像処理 13 回をめぐる冒険}\\[3mm]
+     {\normalsize 五十嵐キャンパスの 13 の建物を回り、スライドとクイズで画像処理を学ぶ}};
   \node[anchor=north east, draw=white, line width=1.5pt, inner sep=0pt] at ([xshift=-13mm, yshift=-8mm]current page.north east)
     {\includegraphics[width=33mm]{mippy-front.png}};
 \end{tikzpicture}
@@ -87,17 +87,17 @@
 \qstop{11}{自然科学研究棟}{画像の雑音除去}
 \qstop{12}{総合研究棟（情報理工系）}{画像復元}
 \qstop{13}{悠久会館}{辞書学習}
-\qmark{questgold}{G}\hspace{1.5mm}{\small{\gtfamily\sffamily\bfseries 工学部 A棟 MSIPLab の前}\hspace{1mm}{\color{black!70}ゴール}}\par
+\qmark{questgold}{G}\hspace{1.5mm}{\small{\gtfamily\sffamily\bfseries 工学部 A棟}\hspace{1mm}{\color{black!70}ゴール}}\par
 \end{minipage}\par\smallskip
-{\small 番号は講義の回です。どの建物でも、入口で「この建物で学ぶこと」を聞き、「解説の広間」で要点のスライド 3 枚を見て、「クイズの部屋」で 1 問に答えます（全 13 問）。}
+{\small 番号は回の番号です。どの建物でも、入口で「この建物で学ぶこと」を聞き、「解説の広間」で要点のスライド 3 枚を見て、「クイズの部屋」で 1 問に答えます（全 13 問）。}
 
 \vfill
 \begin{tcolorbox}[colback=white, colframe=msiporange, boxrule=0.8pt, arc=3pt, left=3mm, right=3mm]
 \begin{tabularx}{\linewidth}{@{}>{\gtfamily\sffamily\bfseries}p{0.17\linewidth}X@{}}
-  対象 & 画像処理特論の受講者（全 13 回のふり返りに） \\
+  対象 & MSIP Lab のメンバー（研究室からのプレゼントです。授業の教材ではありません） \\
   所要時間 & 目安は 1 回あたり 5〜10 分。好きなだけ、自分のペースで、何度でも \\
   要るもの & Minecraft Education か Minecraft 統合版（パソコン・タブレット）。無いときはブラウザ版 \\
-  配布 & 授業の Teams で、ワールドのファイル（\code{MSIPQuest-ja.mcworld}）とブラウザ版（\code{MSIPQuest-ja.html}）を配ります \\
+  配布 & 研究室の Slack で、ワールドのファイル（\code{MSIPQuest-ja.mcworld}）とブラウザ版（\code{MSIPQuest-ja.html}）を配ります \\
 \end{tabularx}
 \end{tcolorbox}
 
@@ -137,7 +137,7 @@
 
 \begin{center}
   \includegraphics[width=0.84\linewidth]{map.png}\\[0.5mm]
-  {\small 回る順番（上が北）。\qmark{aslgreen}{S} が正門、数字が講義の回、\qmark{questgold}{G} がゴールです。クイズの答えによっては、途中でほかの広場にも寄ります。}
+  {\small 回る順番（上が北）。\qmark{aslgreen}{S} が正門、数字が回の番号、\qmark{questgold}{G} がゴールです。クイズの答えによっては、途中でほかの広場にも寄ります。}
 \end{center}
 
 \smallskip
@@ -146,11 +146,11 @@
 \end{minipage}\hfill
 \begin{minipage}[c]{0.5\linewidth}
   {\gtfamily\sffamily\bfseries\color{questgold!80!black} ゴールで待っているものは？}\par\smallskip
-  {\small 13 問を解いて工学部 A棟の MSIPLab に着くと、クリアのしるしが待っています。何があるかは、着いてのお楽しみ。}
+  {\small 13 問を解いて工学部 A棟に着くと、クリアのしるしが待っています。何があるかは、着いてのお楽しみ。}
 
   \medskip
   {\gtfamily\sffamily\bfseries\color{aslgreen} 安心して遊べます}\par\smallskip
-  {\small ブロックを壊したり置いたりはできません。敵は出ず、お腹も減らず、落ちてもけがをしません。ずっと昼で晴れています。質問は授業の Teams へ。}
+  {\small ブロックを壊したり置いたりはできません。敵は出ず、お腹も減らず、落ちてもけがをしません。ずっと昼で晴れています。質問は研究室の Slack へ。}
 \end{minipage}\hfill
 \begin{minipage}[c]{0.24\linewidth}
   \centering
@@ -163,6 +163,6 @@
 \medskip
 {\scriptsize\linespread{1}\selectfont 新潟大学 工学部 MSIP Lab（多次元信号・画像処理研究室）　2026 年 12 月（試作版）\\
 地図データ © OpenStreetMap contributors（ODbL）、標高: 国土地理院 標高タイル。案内役のミッピーと壁の絵は MSIP Lab のものです。
-この教材は CraftedSlide で作りました。Minecraft は Mojang Studios / Microsoft の商標です。}
+このワールドは CraftedSlide で作りました。Minecraft は Mojang Studios / Microsoft の商標です。}
 
 \end{document}

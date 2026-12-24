@@ -432,7 +432,7 @@ classdef tCrs < matlab.unittest.TestCase
             writelines(["# slide 1", "ようこそ。", "@at place=""新大中門"" name=""正門""", "", ...
                 "# slide 2", "図書館。", "@at place=""中央図書館"" name=""図書館"" room=""広間""", "@theme ocean", ...
                 "@quiz id=q1 q=""どれ？"" choices=""カーネルとの局所的な内積|いいえ"" answer=1", "", ...
-                "# slide 3", "研究室。", "@at place=""工学部　A棟"" name=""A棟"" room=""Lab""", "@qr msiplab url=""" + url + """", "", ...
+                "# slide 3", "研究室。", "@at place=""工学部　A棟"" name=""A棟"" room=""Lab""", "@trophy", "@qr msiplab url=""" + url + """", "", ...
                 "# slide 4", "金の帽子。", "@at place=""教育学部棟"" name=""ゴール""", "@trophy", "@qr msiplab url=""" + url + """ label=""ホームページ"""], ...
                 md, Encoding="UTF-8");
             cfg = crs.defaultConfig();
@@ -447,9 +447,21 @@ classdef tCrs < matlab.unittest.TestCase
             t = G.nodes(4).trophy; b4 = G.nodes(4).board;
             tc.verifyEqual(t.topLeft(2) - 2, b4(5) + 3, "帽子は板の上に浮かぶ (板の上に 1 段あける)");
             tc.verifyTrue(any(contains(G.plaza, "gold_block")) && any(contains(G.plaza, "yellow_wool")), "金の帽子と房");
+            % 建物の部屋の帽子 (スライド 3): 地面の下の部屋の中 (入るまで見えない)。部屋は東へ 12 広く、板・ミッピーに重ならない
+            t3 = G.nodes(3).trophy; b3_ = G.nodes(3).board;
+            tc.verifyNotEmpty(t3, "部屋 (room=) のスライドにも帽子を置ける");
+            tc.verifyLessThan(t3.topLeft(2) + 2, min(G.ground(:)), "部屋の帽子は地面の下 (外から見えない)");
+            hollow = G.plaza(contains(G.plaza, "hollow")); bx = zeros(0, 6);
+            for h = hollow', bx(end+1, :) = sscanf(h, "fill %d %d %d %d %d %d")'; end %#ok<AGROW>
+            in = bx(:, 1) < t3.topLeft(1) - 3 & bx(:, 4) > t3.topLeft(1) + 7 & bx(:, 3) < t3.topLeft(3) - 6 & bx(:, 6) > t3.topLeft(3) & bx(:, 2) < t3.topLeft(2) - 2 & bx(:, 5) > t3.topLeft(2) + 2;
+            tc.verifyEqual(nnz(in), 1, "帽子 (房まで) は 1 つの部屋の壁の内側");
+            tc.verifyEqual(bx(in, 4) - bx(in, 1) - 1, info.cols + 4 + 2 + 12, "帽子の部屋の内側の幅は 12 広い");
+            tc.verifyGreaterThan(t3.topLeft(1) - 3, b3_(4) + 1, "帽子は板の東 (板に重ならない)");
+            tc.verifyFalse(any(contains(info.msgs, "@trophy")), "部屋の帽子に注意は出ない");
             build = readlines(fullfile(info.worldDir, "behavior_packs", "crs_bp", "functions", "crs", "build.mcfunction"));
             tc.verifyEqual(nnz(contains(build, "crs:t4_")), 15, "帽子の胴の南の面にロゴ (5×3)");
             tc.verifyEqual(nnz(contains(build, "crs:q3_")), 16, "研究室の壁に QR コード (4×4)");
+            tc.verifyEqual(nnz(contains(build, "crs:t3_")), 15, "部屋の帽子の胴の南の面にもロゴ (5×3)");
             tc.verifyEqual(nnz(contains(build, "crs:q4_")), 0, "帽子の地点は QR コードを貼らない (ボタンだけ)");
             q = imread(fullfile(info.worldDir, "resource_packs", "crs_rp", "textures", "blocks", "crs_q3_1_1.png"));
             tc.verifyEqual(q(1, 1, :), uint8(cat(3, 255, 255, 255)), "QR コードの左上は白いふち (1 ビットの絵も白黒のまま)");

@@ -14,7 +14,7 @@ function R = routes(T, n)
 %   R(k).art     : 飾りの絵の名前 (@art home など。"" = 無し)。外の地点は板の上、建物の入口は門の上、建物の中・部屋は南の壁
 %   R(k).correctText : 正解の知らせ (@correct "正解です！…")。地図のワールドでは建物の入口の人が言う (声も)。部屋のワールドではセリフの前に付ける
 %   R(k).theme   : 部屋の雰囲気 (@theme ocean など。crs.themes の名前。"" = 既定の石)。地図のワールドでは建物ごと (どのスライドに書いてもよい)
-%   R(k).trophy  : 金の博士の帽子 (@trophy。エンディング): struct (logo = 絵のファイル。"" = MSIP Lab のロゴ) か []。外の地点の板の上に浮かぶ
+%   R(k).trophy  : 金の博士の帽子 (@trophy。エンディング): struct (logo = 絵のファイル。"" = MSIP Lab のロゴ) か []。外の地点は板の上に、建物の部屋 (room=) は部屋の東の端に浮かぶ (部屋なら入るまで見えない)
 %   R(k).qr      : QR コード (@qr msiplab url="https://…" label="…"): struct (name・url・label) か []。絵 (resources/qr/<name>.png。
 %                  tools/makeQr で作る) を飾りの絵の場所に 4×4 ブロックで貼り、会話に url を開くボタン (統合版はチャットに url、ブラウザ版は新しいタブ)
 %   行き先の書き方: next (次) / slide:N / end (終わり) / stay (この部屋に留まる)。

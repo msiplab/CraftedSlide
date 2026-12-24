@@ -213,7 +213,7 @@ end
 for k = 1:n
     if isempty(R(k).trophy), continue; end
     if layout ~= "map" || isempty(G.nodes(k).trophy)
-        msgs(end+1) = sprintf("スライド %d: @trophy (金の博士の帽子) は地図のワールドの外の地点だけです", k); %#ok<AGROW>
+        msgs(end+1) = sprintf("スライド %d: @trophy (金の博士の帽子) は地図のワールドだけです", k); %#ok<AGROW>
         continue
     end
     t = G.nodes(k).trophy;

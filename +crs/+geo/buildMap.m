@@ -165,6 +165,8 @@ for b = find([nodes.base] == 1:n & strlength([nodes.room]) > 0)
     names = unique([nodes(ks).room], "stable");
     m = arrayfun(@(r) nnz([nodes(ks).room] == r), names);
     Ws = m * (cols + 4) + 2;                            % 部屋ごとの内側の幅 (西の壁とミッピーの間に 1 ブロック)
+    tro = arrayfun(@(nm) any(arrayfun(@(q) ~isempty(R(q).trophy), ks([nodes(ks).room] == nm))), names);
+    Ws = Ws + 12 * tro;                                 % 金の博士の帽子 (@trophy) を置く部屋は、東へ 12 広げる (帽子は部屋に入るまで見えない)
     Wt = sum(Ws + 1) + 1;                               % 並び全体の外側の幅 (壁は隣と共有)
     x = nodes(b).c(1) - 1; z = nodes(b).c(2) - 1;
     x0 = min(max(x - floor(Wt / 2), 1), nx - 2 - Wt); z0 = min(max(z - floor((Dr + 2) / 2), 1), nz - 3 - Dr);
@@ -195,6 +197,10 @@ for b = find([nodes.base] == 1:n & strlength([nodes.room]) > 0)
                 nodes(k).art = artAt(R(k).art, [bx1 + floor(cols / 2) + 4, y0 + 6, z0 + Dr + 1], [-1 0]);
             end
             nodes(k).slot = struct(topLeft=[bx1 + floor(cols / 2) + 4, y0 + 6, z0 + Dr + 1], right=[-1 0]);   % QR コードは建物の最初のスライドも部屋の南の壁
+            if ~isempty(R(k).trophy)                    % 金の博士の帽子: 部屋の東の端に浮かべる (ロゴは南の面。板の前に立つ人の右)
+                [cmds, nodes(k).trophy] = trophyAt(R(k).trophy, xa + W - 5, y0 + max(1, min(3, Hr - 5)), z0 + 5);
+                plaza = [plaza; cmds]; %#ok<AGROW>
+            end
         end
         if r < numel(names)                             % 次の部屋への入口 (東の壁の南寄り、幅 2・高さ 3)
             doors(end+1, 1) = sprintf("fill %d %d %d %d %d %d air", xa + W + 1, y0 + 1, z0 + Dr - 2, xa + W + 1, y0 + 3, z0 + Dr - 1); %#ok<AGROW>
@@ -224,7 +230,7 @@ for b = 1:numel(M.bTop)
     top = max(top, h);
 end
 top = max([top, [nodes.g] + rows + 4]);
-for k = find(~arrayfun(@(nd) isempty(nd.trophy), nodes)), top = max(top, nodes(k).g + rows + 10); end   % 金の帽子の上まで
+for k = find(~arrayfun(@(nd) isempty(nd.trophy), nodes) & strlength([nodes.room]) == 0), top = max(top, nodes(k).g + rows + 10); end   % 外の金の帽子の上まで
 % 地図の端: 見えない壁 (barrier)
 T = [T; boxes(-1, lo, -1, -1, top + 4, nz, "barrier"); boxes(nx, lo, -1, nx, top + 4, nz, "barrier"); ...
     boxes(0, lo, -1, nx - 1, top + 4, -1, "barrier"); boxes(0, lo, nz, nx - 1, top + 4, nz, "barrier")];
