@@ -117,8 +117,12 @@ for k = 1:n
         plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", bx1 - 1, g + 1, bz, bx2 + 1, g + rows + 2, bz); %#ok<AGROW>
         nodes(k).board = [bx1, g + 2, bz, bx2, g + rows + 1, bz];
         nodes(k).npc = [x - 5, g + 1, z - 2];                      % 板の左前 (人の正面を塞がない。広場の柵は ±6)
-        nodes(k).art = artAt(R(k).art, [x - 4, g + rows + 6, bz], [1 0]);   % 飾りの絵: 板の上 (南を向く)
-        nodes(k).slot = struct(topLeft=[x - 4, g + rows + 6, bz], right=[1 0]);   % 飾りの絵の場所 (QR コードもここ)
+        % 飾りの絵・QR コード: 板の上。横はスライドの板と同じ (左右の真ん中をそろえる)。壁を上へのばして枠にする (先生の頼み 2026-12-24)
+        nodes(k).art = artAt(R(k).art, [bx1, g + rows + 6, bz], [1 0], cols);
+        nodes(k).slot = struct(topLeft=[bx1, g + rows + 6, bz], right=[1 0], width=cols);
+        if isempty(R(k).trophy) && (strlength(R(k).art) > 0 || ~isempty(R(k).qr))
+            plaza(end+1, 1) = sprintf("fill %d %d %d %d %d %d stone_bricks", bx1 - 1, g + rows + 3, bz, bx2 + 1, g + rows + 7, bz); %#ok<AGROW>
+        end
         nodes(k).plate = struct(topLeft=[bx1 - 1, g + rows + 2, bz], right=[1 0], width=cols + 2);   % 名前の板: 板の枠の上の段 (先生の頼み 2026-12-22)
         if ~isempty(R(k).trophy)                                     % エンディングの金の博士の帽子: 板の上に浮かべる
             [cmds, nodes(k).trophy] = trophyAt(R(k).trophy, x, g + rows + 4, bz + 2);
@@ -247,10 +251,11 @@ c = [sprintf("fill %d %d %d %d %d %d air", x - 5, yb, zc - 4, x + 5, yb + 5, zc 
 t = struct(logo=tr.logo, topLeft=[x - 2, yb + 2, zc + 2], right=[1 0], w=5, h=3);
 end
 
-function a = artAt(name, topLeft, right)
-% 飾りの絵 (横 9・縦 4 ブロック) の置き場所: 左上のブロック [x y z] と、見る人の右の向き [dx dz]
+function a = artAt(name, topLeft, right, width)
+% 飾りの絵 (横 width (既定 9)・縦 4 ブロック) の置き場所: 左上のブロック [x y z] と、見る人の右の向き [dx dz]
+if nargin < 4, width = 9; end
 a = [];
-if strlength(name) > 0, a = struct(name=name, topLeft=topLeft, right=right); end
+if strlength(name) > 0, a = struct(name=name, topLeft=topLeft, right=right, width=width); end
 end
 
 function tf = isInner(a)

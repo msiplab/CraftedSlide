@@ -65,7 +65,7 @@ classdef tCrs < matlab.unittest.TestCase
             m = jsondecode(fileread(fullfile(bp, "manifest.json")));
             tc.verifyEqual(m.header.min_engine_version', [1 26 30]);
             tc.verifyEqual(numel(dir(fullfile(bp, "blocks", "*.json"))), info.n * info.rows * info.cols);
-            tc.verifyEqual(numel(dir(fullfile(rp, "textures", "blocks", "*.png"))), info.n * info.rows * info.cols);
+            tc.verifyEqual(numel(dir(fullfile(rp, "textures", "blocks", "*.png"))), info.n * info.rows * info.cols + 1, "スライドの絵と、絵のブロックの裏の絵 (crs_back)");
             b = jsondecode(fileread(fullfile(bp, "blocks", "s1_1_1.json")));
             tc.verifyTrue(isfield(b, "minecraft_block"), "jsondecode は minecraft:block を minecraft_block にする");
             tc.verifyEqual(string(b.minecraft_block.description.identifier), "crs:s1_1_1");
@@ -393,8 +393,13 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyTrue(contains(R.Action(R.Room == 3 & R.Button == "4"), "You chose: 4") && ~any(contains(R.Action, "Correct!")), ...
                 "答えたその場で正解・不正解を出さない (行き先で分かる)");
             build = readlines(fullfile(info.worldDir, "behavior_packs", "crs_bp", "functions", "crs", "build.mcfunction"));
-            a = G.nodes(1).art; b1 = G.nodes(1).board; tc.verifyEqual(a.topLeft, [b1(1) + floor(info.cols / 2) - 4, b1(5) + 5, b1(3)], "外の地点の絵は板の上");
-            tc.verifyEqual(nnz(startsWith(build, "setblock") & contains(build, "crs:a1_")), 36, "飾りの絵は 9×4 ブロック");
+            a = G.nodes(1).art; b1 = G.nodes(1).board; tc.verifyEqual(a.topLeft, [b1(1), b1(5) + 5, b1(3)], "外の地点の絵は板の上 (板と左右をそろえる)");
+            tc.verifyEqual(nnz(startsWith(build, "setblock") & contains(build, "crs:a1_")), 4 * info.cols, "外の地点の飾りの絵は、横がスライドの板と同じ・縦 4 ブロック");
+            tc.verifyTrue(any(build == sprintf("fill %d %d %d %d %d %d stone_bricks", b1(1) - 1, b1(5) + 2, b1(3), b1(4) + 1, b1(5) + 6, b1(3))), "絵の後ろと枠は壁 (壁を上へのばす)");
+            bj = jsondecode(fileread(fullfile(info.worldDir, "behavior_packs", "crs_bp", "blocks", "a1_1_1.json")));
+            mi = bj.minecraft_block.components.minecraft_material_instances;
+            tc.verifyEqual(string(mi.south.texture), "crs_a1_1_1", "絵は表 (南) の面だけ");
+            tc.verifyEqual(string(mi.x_.texture), "crs_back", "ほかの面は裏の絵 (裏から見て並びが逆に見えない)");
             tc.verifyTrue(any(build == sprintf("setblock %d %d %d crs:a1_1_1", a.topLeft)));
             a6 = G.nodes(6).art; tc.verifyEqual(a6.right, [-1 0], "部屋の絵は南の壁 (北を向いて読める)");
             tc.verifyTrue(isfile(fullfile(info.worldDir, "resource_packs", "crs_rp", "textures", "blocks", "crs_a6_4_9.png")));
@@ -580,6 +585,22 @@ classdef tCrs < matlab.unittest.TestCase
             tc.verifyTrue(~isempty(i4.map.nodes(2).door), "建物の入口は建物に割り当てる");
             c4.mapRemap = false;
             tc.verifyError(@() crs.exportWorld(c4, fullfile(tc.Dir, "noremap_out")), "crs:map", "割り当てを切ると、地図に無い名前はエラー");
+        end
+
+        function slideMargins(tc)
+            % スライドの余白の点検 (crs.checkMargins): MSIP Quest・MSIP Lab ツアーのスライドは、字や図が左右の余白 (5%) に入らない。
+            % 端まで塗った帯 (表紙・入口・下の帯) は見つけない。余白に入った図は見つける (先生の指摘 2026-12-24 の 4 ページ)
+            tc.assumeTrue(hasTool("pdftoppm"), "pdftoppm がありません");
+            for f = ["samples/msipquest/msipquest-slides-ja.pdf", "samples/labtour/labtour-slides-ja.pdf"]
+                T = crs.checkMargins(fullfile(crs.root(), f));
+                tc.verifyEmpty(T, f + ": " + strjoin(string(T.page) + T.side, "・"));
+            end
+            tex = fullfile(tc.Dir, "wide.tex");
+            writelines(["\documentclass{beamer}\usepackage{tikz}\begin{document}", "\begin{frame}{x}\begin{tikzpicture}\fill[blue] (0,0) rectangle (13,1);\end{tikzpicture}\end{frame}", "\end{document}"], tex);
+            old = cd(tc.Dir); c = onCleanup(@() cd(old));
+            [st, ~] = system("lualatex -interaction=nonstopmode wide.tex"); tc.assumeEqual(st, 0, "lualatex がありません");
+            T = crs.checkMargins(fullfile(tc.Dir, "wide.pdf"));
+            tc.verifyTrue(any(T.side == "右"), "右の余白に入った図を見つける");
         end
 
         function helpAssist(tc)

@@ -22,7 +22,7 @@ classdef World < handle
         Name string = ""                % ワールドの名前 (level.dat)
         GameType double = NaN
         Spawn double = [0 0 0]          % level.dat の出現地点 (setworldspawn で変わる)
-        Defs struct = struct("id", {}, "file", {}, "tex", {}, "texFile", {}, "img", {}, "hasGeom", {}, "format", {}, "serverOk", {})
+        Defs struct = struct("id", {}, "file", {}, "tex", {}, "texFile", {}, "img", {}, "hasGeom", {}, "format", {}, "serverOk", {}, "front", {}, "backImg", {})
         Palette string = "air"          % Grid の番号 → ブロックの名前 (1 = air)
         Grid uint16 = uint16([])        % (x, y, z) のブロック (Palette の番号)
         Origin double = [0 0 0]         % Grid(1,1,1) の座標
@@ -244,6 +244,15 @@ classdef World < handle
             obj.TexCache{key} = img;
         end
 
+        function [f, back] = faceInfo(obj, name, T)
+            % 絵が表の面だけのブロック: f = 表の面 (crs.Render.Dirs の行、0 = 全部の面が同じ)、back = ほかの面の絵 (T×T×3)
+            f = 0; back = [];
+            i = find(string({obj.Defs.id}) == name, 1);
+            if isempty(i) || obj.Defs(i).front == 0, return; end
+            f = obj.Defs(i).front;
+            if ~isempty(obj.Defs(i).backImg), back = crs.World.resizeTo(obj.Defs(i).backImg, T); else, back = crs.World.vanillaTexture("stone_bricks", T); end
+        end
+
         function tf = visible(obj, name)
             tf = ~ismember(name, ["air", "barrier", "light_block", "structure_void"]);
         end
@@ -348,7 +357,7 @@ classdef World < handle
                 if ~isfield(j, "minecraft_block"), continue; end
                 b = j.minecraft_block;
                 d = struct(id=string(b.description.identifier), file=file, tex="", texFile="", img=[], hasGeom=false, ...
-                    format=string(j.format_version), serverOk=true);
+                    format=string(j.format_version), serverOk=true, front=0, backImg=[]);
                 c = struct(); if isfield(b, "components"), c = b.components; end
                 d.hasGeom = isfield(c, "minecraft_geometry");
                 where = "ブロック " + d.id;
@@ -364,35 +373,46 @@ classdef World < handle
                 if isfield(c, "minecraft_material_instances")
                     mi = c.minecraft_material_instances; fn = fieldnames(mi);
                     if ~isempty(fn) && isfield(mi.(fn{1}), "texture"), d.tex = string(mi.(fn{1}).texture); end
-                end
-                if strlength(d.tex) > 0
-                    key = matlab.lang.makeValidName(d.tex);
-                    if isfield(tt, key)
-                        p = tt.(key).textures; if iscell(p), p = p{1}; end
-                        if isstruct(p), p = p(1).path; end
-                        p = string(p);
-                        for ext = [".png", ".tga", ".jpg"]
-                            cand = fullfile(obj.Rp, p + ext);
-                            if isfile(cand), d.texFile = cand; break; end
+                    % 絵が 1 つの面だけ (表) で、ほかの面 ("*") は別の絵: 表の面の番号 (crs.Render.Dirs の行) と裏の絵
+                    faces = ["east", "west", "up", "down", "south", "north"];
+                    hit = find(ismember(faces, string(fn)), 1);
+                    if ~isempty(hit) && isfield(mi.(faces(hit)), "texture")
+                        d.tex = string(mi.(faces(hit)).texture); d.front = hit;
+                        star = setdiff(string(fn), faces);
+                        if ~isempty(star) && isfield(mi.(star(1)), "texture")
+                            [d.backImg, ~] = obj.readTex(tt, string(mi.(star(1)).texture), where);
                         end
-                        if strlength(d.texFile) == 0
-                            obj.issue("エラー", where, "絵のファイルがありません: " + p + ".png");
-                        elseif endsWith(d.texFile, ".tga")
-                            obj.issue("情報", where, "絵が .tga なので、プレビューでは描けません");
-                        else
-                            [im, map] = imread(d.texFile);
-                            if ~isempty(map), im = ind2rgb(im, map); end
-                            if isfloat(im), im = uint8(im * 255); end
-                            if size(im, 3) == 1, im = repmat(im, 1, 1, 3); end
-                            d.img = im(:, :, 1:3);
-                        end
-                    else
-                        obj.issue("エラー", where, "terrain_texture.json に絵 " + d.tex + " がありません");
                     end
                 end
+                if strlength(d.tex) > 0, [d.img, d.texFile] = obj.readTex(tt, d.tex, where); end
                 defs(end+1) = d; %#ok<AGROW>
             end
             obj.Defs = defs;
+        end
+
+        function [img, texFile] = readTex(obj, tt, tex, where)
+            % terrain_texture.json の名前 tex の絵を読む (無ければ注意を出して空)
+            img = []; texFile = "";
+            key = matlab.lang.makeValidName(tex);
+            if ~isfield(tt, key), obj.issue("エラー", where, "terrain_texture.json に絵 " + tex + " がありません"); return; end
+            p = tt.(key).textures; if iscell(p), p = p{1}; end
+            if isstruct(p), p = p(1).path; end
+            p = string(p);
+            for ext = [".png", ".tga", ".jpg"]
+                cand = fullfile(obj.Rp, p + ext);
+                if isfile(cand), texFile = cand; break; end
+            end
+            if strlength(texFile) == 0
+                obj.issue("エラー", where, "絵のファイルがありません: " + p + ".png");
+            elseif endsWith(texFile, ".tga")
+                obj.issue("情報", where, "絵が .tga なので、プレビューでは描けません");
+            else
+                [im, map] = imread(texFile);
+                if ~isempty(map), im = ind2rgb(im, map); end
+                if isfloat(im), im = uint8(im * 255); end
+                if size(im, 3) == 1, im = repmat(im, 1, 1, 3); end
+                img = im(:, :, 1:3);
+            end
         end
 
         function loadDialogue(obj)

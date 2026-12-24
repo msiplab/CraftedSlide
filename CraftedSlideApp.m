@@ -31,6 +31,7 @@ classdef CraftedSlideApp < handle
         Btn struct = struct()
         Rows struct = struct("no", {}, "place", {}, "text", {}, "dest", {}, "lines", {})   % スライドの一覧
         Remember logical = true       % 最後に使った設定を残す (テストは false)
+        MapNote                       % 地図の出典の文 (地理データのときだけ出す)
     end
 
     properties (Constant)
@@ -144,6 +145,7 @@ classdef CraftedSlideApp < handle
                         h(1).Value = v(1); h(2).Value = v(2);
                 end
             end
+            if ~isempty(app.MapNote) && isvalid(app.MapNote), app.MapNote.Visible = cfg.mapSource == "geo"; end
             app.setTheme(cfg.theme);
             app.refreshCards(); app.loadSlides(); app.refreshSteps();
         end
@@ -304,6 +306,8 @@ classdef CraftedSlideApp < handle
                     hp.Layout.Row = numel(rows) + 1; hp.Layout.Column = [2 3];
                     note = uilabel(gg, WordWrap="on", Tag="muted", FontSize=11, VerticalAlignment="top", Text=crs.tr("地図のデータ: © OpenStreetMap contributors (ODbL)・国土地理院の標高タイル。配るときは出典を示してください (ワールドの中にも出ます)。"));
                     note.Layout.Row = numel(rows) + 2; note.Layout.Column = [1 3];
+                    app.MapNote = note;                       % 生成・手で決める地図は地理データを使わないので出さない (Windows の気づき 2026-12-24)
+                    app.Fields.mapSource.ValueChangedFcn = @(src, ~) set(app.MapNote, Visible=src.Value == "geo");
                 elseif app.Tabs(1, t) == "ai"
                     v = uilabel(gg, WordWrap="on", Tag="muted", FontSize=11, VerticalAlignment="top", Text=crs.tr("AI は使い方の質問に答えるときだけ使います (無くてもアプリは全部動きます)。送るのは質問とマニュアルの節だけで、スライド・台本・ファイルは送りません。答える AI・モデル・API キーは［？ 聞く］の窓で選びます。"));
                     v.Layout.Row = numel(rows) + 1; v.Layout.Column = [1 3];

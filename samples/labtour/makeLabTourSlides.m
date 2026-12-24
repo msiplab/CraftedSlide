@@ -87,6 +87,8 @@ for e = [".aux", ".log", ".nav", ".out", ".snm", ".toc"]
     f = fullfile(here, "labtour-slides-" + opts.Language + e); if isfile(f), delete(f); end
 end
 fprintf("MSIP Lab ツアーのスライド: %s (%d ページ)\n", pdf, 6 * numel(Q) + 2);
+T = crs.checkMargins(pdf);                              % 字や図が左右の余白に入ったページ (先生の指摘 2026-12-24)
+for i = 1:height(T), warning("labtour:margin", "%d ページの%sの余白に字や図が入っています", T.page(i), T.side(i)); end
 end
 
 function s = esc(s)

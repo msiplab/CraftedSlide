@@ -41,19 +41,30 @@ used = unique(W.Grid(:))';
 T = opts.Tile; B = 4; C = T + 2 * B; per = 28;
 tiles = find(kind > 0 & ismember(1:nP, used));
 tileOf = -ones(1, nP);
+front = -ones(1, nP); backOf = -ones(1, nP);             % 絵が表の面だけのブロック: 表の面 (dirs の 0 起点の番号) と、ほかの面の枠
 pages = {};
 slot = 1;                                                % 枠 0 は白 (NPC の箱の色)
+backs = {}; backSlot = [];
 for b = tiles
-    pg = floor(slot / per^2) + 1;
-    if numel(pages) < pg, pages{pg} = zeros(per * C, per * C, 3, "uint8"); end
-    im = W.texture(pal(b), T);
-    if size(im, 3) == 1, im = repmat(im, 1, 1, 3); end
-    im = padarray(im, [B B], "replicate");
-    s = mod(slot, per^2); r = floor(s / per); q = mod(s, per);
-    pages{pg}(r * C + (1:C), q * C + (1:C), :) = im;
-    tileOf(b) = slot; slot = slot + 1;
+    tileOf(b) = putTile(W.texture(pal(b), T));
+    [f, bk] = W.faceInfo(pal(b), T);
+    if f > 0
+        j = find(cellfun(@(x) isequal(x, bk), backs), 1);
+        if isempty(j), backs{end+1} = bk; backSlot(end+1) = putTile(bk); j = numel(backs); end %#ok<AGROW>
+        front(b) = f - 1; backOf(b) = backSlot(j);
+    end
 end
 pages{1}(1:C, 1:C, :) = 255;
+
+    function sl = putTile(im)
+        pg_ = floor(slot / per^2) + 1;
+        if numel(pages) < pg_, pages{pg_} = zeros(per * C, per * C, 3, "uint8"); end
+        if size(im, 3) == 1, im = repmat(im, 1, 1, 3); end
+        im = padarray(im, [B B], "replicate");
+        s_ = mod(slot, per^2); r_ = floor(s_ / per); q_ = mod(s_, per);   % (入れ子の関数なので、親と名前が重ならないように)
+        pages{pg_}(r_ * C + (1:C), q_ * C + (1:C), :) = im;
+        sl = slot; slot = slot + 1;
+    end
 pageData = cell(1, numel(pages));
 for i = 1:numel(pages)
     f = fullfile(tmp, sprintf("p%d.jpg", i));
@@ -99,7 +110,7 @@ for ty = keys(W.NpcSkins)'
     skins.(matlab.lang.makeValidName(ty)) = struct(type=ty, src="data:image/png;base64," + b64(f), quads={num2cell(q)});
 end
 look = W.Player.look; if any(isnan(look)), look = W.Player.pos + [0 1.62 -1]; end
-D = struct(title=W.Name, lang=opts.Lang, origin=W.Origin, size=size(W.Grid, 1:3), kind=kind, tile=tileOf, names={cellstr(pal)}, ...
+D = struct(title=W.Name, lang=opts.Lang, origin=W.Origin, size=size(W.Grid, 1:3), kind=kind, tile=tileOf, front=front, back=backOf, names={cellstr(pal)}, ...
     atlas=struct(cell=C, border=B, per=per, size=per * C, pages={pageData}), ...
     grid="data:application/gzip;base64," + b64(gz), ...
     player=struct(pos=W.Player.pos, look=look), npcs=npcs, scenes=scenes, functions=fns, sounds=sounds, skins=skins, ...

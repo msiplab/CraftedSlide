@@ -126,7 +126,7 @@ const pageOf = slot => Math.floor(slot / PER2);
 // ---------------------------------------------------------------- 面を作る (16×16 の区画ごと)
 const CH = 16, NCX = Math.ceil(SX / CH), NCZ = Math.ceil(SZ / CH);
 const chunks = [];                    // {cx, cz, dirty, parts: [{page, alpha, vao, n}]}
-const DIRS = D.dirs, RIGHT = D.right, UPV = D.up, SHADE = D.shade;
+const DIRS = D.dirs, RIGHT = D.right, UPV = D.up, SHADE = D.shade, FRONT = D.front ?? [], BACK = D.back ?? [];
 function opaqueAt(x, y, z) { const b = block(x, y, z); return b > 0 && k1(b) === 1; }
 function pushQuad(arr, c, R, Uu, w, h, uv, col) {
   // c: 面の中心、R・Uu: 右・上 (単位)、w・h: 幅・高さ。絵の上が Uu
@@ -169,12 +169,14 @@ function buildChunk(ch) {
           }
           continue;
         }
+        const fr = FRONT[b] ?? -1;      // 絵が表の面だけのブロック (スライド・名前の板など): ほかの面は裏の絵
         for (let d = 0; d < 6; d++) {
           const N = DIRS[d], nb = block(x + N[0], y + N[1], z + N[2]);
           if (nb && (k1(nb) === 1 || (k === 2 && nb === b))) continue;
           const s = SHADE[d];
           const top = (k === 2 && d === 2 && !nb) ? -0.1 : 0;    // 水の上の面は少し下げる
-          pushQuad(arr, [x + .5 + N[0] * .5, y + .5 + N[1] * .5 + top, z + .5 + N[2] * .5], RIGHT[d], UPV[d], 1, 1, uv, [s, s, s]);
+          const back = fr >= 0 && d !== fr, bs = back ? BACK[b] : slot;
+          pushQuad(back ? get(pageOf(bs), 0) : arr, [x + .5 + N[0] * .5, y + .5 + N[1] * .5 + top, z + .5 + N[2] * .5], RIGHT[d], UPV[d], 1, 1, back ? uvRect(bs) : uv, [s, s, s]);
         }
       }
   for (const p of ch.parts) { gl.deleteVertexArray(p.vao); gl.deleteBuffer(p.vb); gl.deleteBuffer(p.ib); }
@@ -223,7 +225,7 @@ function drawNpcs(mvp) {
   const t = performance.now() / 1000;
   for (const [n, sk] of bills) {
     const p = n.pos, dx = me.pos[0] - p[0], dz = me.pos[2] - p[2], th = Math.atan2(dx, dz), c = Math.cos(th), s = Math.sin(th);
-    const bob = Math.abs(Math.sin(t * 120 * Math.PI / 180)) * 0.4 / 16;
+    const bob = (0.5 - 0.5 * Math.cos(t * Math.PI)) * 0.4 / 16;   // ゆっくり滑らかに弾む (2 秒で 1 回。折り返しで向きが急に変わらない)
     const a = { v: [], i: [] };
     for (const q of sk.quads) {
       const P = [0, 1, 2, 3].map(k => { const x = q.p[3 * k], y = q.p[3 * k + 1], z = q.p[3 * k + 2];
@@ -369,6 +371,10 @@ function run(cmd, depth = 0) {
   }
 }
 function setBlocks(a, b, name, mode) {
+  if (a.every((c, i) => c === b[i])) {             // 光の柱: ビーコンの上の床を色ガラスにすると光り、ほかに戻すと消える (統合版と同じ)
+    const key = a.join(","), below = block(a[0], a[1] - 1, a[2]);
+    if (/stained_glass/.test(name) && below && /beacon/.test(D.names[below] ?? "")) beams.set(key, glassColor(name)); else beams.delete(key);
+  }
   let v = name === "air" ? 0 : paletteOf(name);
   if (v < 0) return;
   const lo = a.map((c, i) => Math.min(c, b[i])), hi = a.map((c, i) => Math.max(c, b[i]));
@@ -381,6 +387,29 @@ function setBlocks(a, b, name, mode) {
     else G[idx(x, y, z)] = v;
     markDirty(x, z);
   }
+}
+
+// ---------------------------------------------------------------- 光の柱
+const beams = new Map();                  // "x,y,z" (色ガラスの床) → 色
+function glassColor(name) {
+  const C = { light_blue: [.45, .75, 1], blue: [.3, .4, 1], cyan: [.3, .85, .9], lime: [.55, 1, .3], green: [.35, .7, .3], yellow: [1, .95, .35],
+    orange: [1, .65, .25], red: [1, .35, .3], magenta: [.95, .45, .95], pink: [1, .65, .8], purple: [.65, .4, .95], white: [1, 1, 1] };
+  const m = /^(?:minecraft:)?([a-z_]+?)_stained_glass/.exec(name); return C[m ? m[1] : "white"] ?? [1, 1, 1];
+}
+function drawBeams() {
+  if (!beams.size) return;
+  const a = { v: [], i: [] }, white = uvRect(0);
+  for (const [key, col] of beams) {
+    const [x, y, z] = key.split(",").map(Number);
+    if (Math.hypot(x + .5 - me.pos[0], z + .5 - me.pos[2]) > FAR) continue;
+    for (const [w, al] of [[.35, 1], [.6, .5]]) pushBox(a, [x + .5 - w / 2, y + 1, z + .5 - w / 2], [x + .5 + w / 2, y + 120, z + .5 + w / 2], white, col.map(c => c * al + (1 - al) * .9));
+  }
+  if (!a.i.length) return;
+  const g = upload({ ...a, page: 0, alpha: 1 });
+  gl.enable(gl.BLEND); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.uniform1f(U.uAlpha, 0.28);
+  gl.bindTexture(gl.TEXTURE_2D, pages[0]); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.uniform1f(U.uAlpha, 1);
+  gl.deleteVertexArray(g.vao); gl.deleteBuffer(g.vb); gl.deleteBuffer(g.ib);
 }
 
 // ---------------------------------------------------------------- 会話
@@ -490,7 +519,8 @@ function frame(now) {
     drawNpcs(mvp);
     gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1f(U.uAlpha, 0.65); gl.disable(gl.CULL_FACE);
     for (const ch of near) for (const p of ch.parts) if (p.alpha) { gl.bindTexture(gl.TEXTURE_2D, pages[p.page]); gl.bindVertexArray(p.vao); gl.drawElements(gl.TRIANGLES, p.n, gl.UNSIGNED_INT, 0); }
-    gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.uniform1f(U.uAlpha, 1); gl.bindVertexArray(null);
+    gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.uniform1f(U.uAlpha, 1);
+    drawBeams(); gl.bindVertexArray(null);
     // 名前・位置・話せる人
     for (const n of npcs) {
       const d = Math.hypot(n.pos[0] - me.pos[0], n.pos[1] - me.pos[1], n.pos[2] - me.pos[2]);
@@ -573,7 +603,8 @@ async function load() {
   G = new Uint16Array(buf);
   pages = [];
   for (const src of [].concat(D.atlas.pages)) pages.push(makeTexture(await loadImage(src), true));
-  for (const s of Object.values(D.skins)) skins[s.type] = { tex: makeTexture(await loadImage(s.src), false, true), quads: [].concat(s.quads) };
+  // ミッピーの絵: 縮めたときはミップマップ (細い指・杖の画素がちらつかない)、近いときは点をぼかさない
+  for (const s of Object.values(D.skins)) skins[s.type] = { tex: makeTexture(await loadImage(s.src), true, true), quads: [].concat(s.quads) };
   for (let cz = 0; cz < NCZ; cz++) for (let cx = 0; cx < NCX; cx++) chunks.push({ cx, cz, dirty: true, parts: [] });
 }
 (async function main() {

@@ -24,14 +24,14 @@
 %-------------------------------------------------------------
 \begin{frame}{研究室が作ってきた変換}
   \begin{center}
-  \begin{tikzpicture}[st/.style={draw, very thick, rounded corners=3pt, text width=31mm, align=center, minimum height=22mm, font=\large}]
+  \begin{tikzpicture}[st/.style={draw, very thick, rounded corners=3pt, text width=28mm, align=center, minimum height=22mm, font=\large}]
     \node[st, draw=msipblue, fill=msipblue!10] (a) at (0,0) {\textbf{NSLOT}\\非分離\\重複直交変換};
-    \node[st, draw=msipgreen, fill=msipgreen!10] (b) at (4,0) {\textbf{NSOLT}\\冗長度を\\\key{任意の有理数}に};
-    \node[st, draw=msiporange, fill=msiporange!10] (c) at (8,0) {\textbf{LSUN}\\自己教師あり\\学習ができる};
+    \node[st, draw=msipgreen, fill=msipgreen!10] (b) at (3.7,0) {\textbf{NSOLT}\\冗長度を\\\key{任意の有理数}に};
+    \node[st, draw=msiporange, fill=msiporange!10] (c) at (7.4,0) {\textbf{LSUN}\\自己教師あり\\学習ができる};
     \draw[-{Stealth}, very thick] (a) -- (b); \draw[-{Stealth}, very thick] (b) -- (c);
   \end{tikzpicture}
   \end{center}
   \vspace{2mm}
-  {\large NSOLT: 非分離冗長重複変換\qquad LSUN: 局所構造化ユニタリネットワーク}
+  {\large NSOLT: 非分離冗長重複変換\par LSUN: 局所構造化ユニタリネットワーク\par}
   \takeaway{どれも、任意の次元の信号（テンソル）を扱える}
 \end{frame}

@@ -115,6 +115,8 @@ nameArg = " " + jsonencode(string(cfg.npcName));          % summon の名札 (�
 
 % --- タイル: 独自のブロックと絵 ---
 tex = struct();
+imwrite(backTexture(px), fullfile(rp, "textures", "blocks", "crs_back.png"));   % 絵のブロックの裏・横・上下の面
+tex.crs_back = struct(textures="textures/blocks/crs_back");
 names_ = strings(0, 1);                                  % 言葉のファイル (.lang) の行
 for k = 1:n
     img = imread(imgs(k));
@@ -125,8 +127,7 @@ for k = 1:n
             tex.(tn) = struct(textures="textures/blocks/" + tn);
             % 形 (geometry) は必須: 無いと統合版 (1.26.71 相当) は format の版にかかわらずブロックを捨て「?」にする
             % (2026-12-21 先生の確かめ。公式サーバー 1.26.30.5 は format 1.26.30 のときだけエラーにする)
-            comp = struct(mc_geom="minecraft:geometry.full_block", ...
-                mc_material=struct(x_=struct(texture=tn, render_method="opaque")), mc_light=15, mc_destruct=false);
+            comp = tileComp(tn, "south");   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう、先生の指摘 2026-12-24)
             blk = struct(format_version="1.21.40", mc_block=struct( ...
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp));
             writeJson(fullfile(bp, "blocks", bid + ".json"), blk);
@@ -149,20 +150,24 @@ for k = 1:n
         r = rooms(k); a = struct(name=R(k).art, topLeft=[r.x0 + 1 + floor(W / 2) + 4, r.y0 + 6, r.z0 + D + 1], right=[-1 0]);
     end
     if isempty(a), continue; end
+    aw = getf(a, "width", 9);                           % 横のブロックの数 (外の地点はスライドの板と同じ)
     f = fullfile(artDir, a.name + ".png"); if ~isfile(f), f = fullfile(artDir, a.name + "_featured.png"); end
     if ~isfile(f), error("crs:art", "スライド %d: 飾りの絵「%s」が %s にありません", k, a.name, artDir); end
     [img, map, al] = imread(f);
     if ~isempty(map), img = ind2rgb(img, map); end
     img = im2double(img); if size(img, 3) == 1, img = repmat(img, 1, 1, 3); end
     if ~isempty(al), al = im2double(al); img = img .* al + (1 - al); end   % 透明な所は白に
-    img = im2uint8(imresize(img, [ah * px, aw * px]));
+    sc = min(ah * px / size(img, 1), aw * px / size(img, 2));   % 縦横比のまま入れ、余りは白
+    img = imresize(img, max(1, round(sc * [size(img, 1), size(img, 2)])));
+    pad = ones(ah * px, aw * px, 3); o = floor(([ah aw] * px - [size(img, 1) size(img, 2)]) / 2);
+    pad(o(1) + (1:size(img, 1)), o(2) + (1:size(img, 2)), :) = min(max(img, 0), 1);
+    img = im2uint8(pad);
     for r = 1:ah
         for c = 1:aw
             bid = sprintf("a%d_%d_%d", k, r, c); tn = "crs_" + bid;
             imwrite(img((r - 1) * px + (1:px), (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
             tex.(tn) = struct(textures="textures/blocks/" + tn);
-            comp = struct(mc_geom="minecraft:geometry.full_block", ...
-                mc_material=struct(x_=struct(texture=tn, render_method="opaque")), mc_light=15, mc_destruct=false);
+            comp = tileComp(tn, faceOf(a.right));   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう、先生の指摘 2026-12-24)
             writeJson(fullfile(bp, "blocks", bid + ".json"), struct(format_version="1.21.40", mc_block=struct( ...
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
             names_(end+1) = sprintf("tile.crs:%s.name=%s", bid, a.name); %#ok<AGROW>
@@ -187,14 +192,13 @@ for k = 1:n
     img = im2uint8(img);                                % qrencode の絵は 1 ビット (logical で読まれる)
     if size(img, 3) == 1, img = repmat(img, 1, 1, 3); end
     img = imresize(img, [qn * px, qn * px], "nearest");
-    tl = sl.topLeft + [sl.right(1), 0, sl.right(2)] * 2.5;   % 横 9 の場所の真ん中に横 4
+    tl = sl.topLeft + [sl.right(1), 0, sl.right(2)] * (getf(sl, "width", 9) - qn) / 2;   % 飾りの絵の場所の真ん中に横 4
     for r = 1:qn
         for c = 1:qn
             bid = sprintf("q%d_%d_%d", k, r, c); tn = "crs_" + bid;
             imwrite(img((r - 1) * px + (1:px), (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
             tex.(tn) = struct(textures="textures/blocks/" + tn);
-            comp = struct(mc_geom="minecraft:geometry.full_block", ...
-                mc_material=struct(x_=struct(texture=tn, render_method="opaque")), mc_light=15, mc_destruct=false);
+            comp = tileComp(tn, faceOf(sl.right));   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう、先生の指摘 2026-12-24)
             writeJson(fullfile(bp, "blocks", bid + ".json"), struct(format_version="1.21.40", mc_block=struct( ...
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
             names_(end+1) = sprintf("tile.crs:%s.name=QR", bid); %#ok<AGROW>
@@ -239,8 +243,7 @@ if layout == "map"
             bid = sprintf("n%d_%d", k, c); tn = "crs_" + bid;
             imwrite(img(:, (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
             tex.(tn) = struct(textures="textures/blocks/" + tn);
-            comp = struct(mc_geom="minecraft:geometry.full_block", ...
-                mc_material=struct(x_=struct(texture=tn, render_method="opaque")), mc_light=15, mc_destruct=false);
+            comp = tileComp(tn, faceOf(pl.right));   % 絵は表の面だけ (裏・横・上下は石の壁。裏から見て並びが逆に見えないよう、先生の指摘 2026-12-24)
             writeJson(fullfile(bp, "blocks", bid + ".json"), struct(format_version="1.21.40", mc_block=struct( ...
                 description=struct(identifier="crs:" + bid, menu_category=struct(category="none")), components=comp)));
             names_(end+1) = sprintf("tile.crs:%s.name=%s", bid, G.nodes(k).name); %#ok<AGROW>
@@ -737,4 +740,27 @@ keys = ["""mc_block""", """minecraft:block"""; """mc_geom""", """minecraft:geome
 if nargin >= 3 && ~isempty(extra), keys = [keys; reshape(extra, [], 2)]; end
 for i = 1:size(keys, 1), t = replace(t, keys(i, 1), keys(i, 2)); end
 fid = fopen(file, "w", "n", "UTF-8"); fprintf(fid, "%s", t); fclose(fid);
+end
+
+function comp = tileComp(tn, front)
+% 絵のブロックの部品: 形は箱、絵は front の面 ("south" など) だけ、ほかの面 ("*") は crs_back
+comp = struct(mc_geom="minecraft:geometry.full_block", ...
+    mc_material=struct("x_", struct(texture="crs_back", render_method="opaque"), front, struct(texture=tn, render_method="opaque")), ...
+    mc_light=15, mc_destruct=false);
+end
+
+function f = faceOf(right)
+% 見る人の右の向き [dx dz] → 絵の面 (見る人の側): 右が東なら南の面
+fr = [-right(2), right(1)];
+if isequal(fr, [0 1]), f = "south"; elseif isequal(fr, [0 -1]), f = "north"; elseif isequal(fr, [1 0]), f = "east"; else, f = "west"; end
+end
+
+function img = backTexture(px)
+% 絵のブロックの裏の面: 石のレンガに似た灰色 (目地の線)
+v = 0.50 + 0.04 * sin((1:px)' * 0.9) * cos((1:px) * 1.3);
+img = repmat(v, 1, 1, 3);
+h = max(1, round(px / 16));
+for y = [1, round(px / 2) + 1], img(y:min(px, y + h - 1), :, :) = 0.36; end
+img(1:round(px / 2), 1:h, :) = 0.36; img(round(px / 2) + 1:end, round(px / 2) + (1:h), :) = 0.36;
+img = im2uint8(img);
 end
