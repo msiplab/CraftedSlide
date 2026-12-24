@@ -235,10 +235,11 @@ for k = 1:n
 end
 % --- 名前の板 (地図のワールド): 外の地点は板の枠の上、建物の入口は門の上に、場所の名前 (先生の頼み 2026-12-22) ---
 if layout == "map"
+    nf = [];   % 名前の板の絵を描く窓は 1 つを使い回す (1 枚ごとに開くと遅かった)
     for k = 1:n
         pl = G.nodes(k).plate;
         if isempty(pl) || G.nodes(k).base ~= k, continue; end
-        img = nameImage(G.nodes(k).name, pl.width, px);
+        [img, nf] = nameImage(G.nodes(k).name, pl.width, px, nf);
         for c = 1:pl.width
             bid = sprintf("n%d_%d", k, c); tn = "crs_" + bid;
             imwrite(img(:, (c - 1) * px + (1:px), :), fullfile(rp, "textures", "blocks", tn + ".png"));
@@ -251,6 +252,7 @@ if layout == "map"
             artCmds(end+1) = sprintf("setblock %d %d %d crs:%s", q, bid); %#ok<AGROW>
         end
     end
+    if ~isempty(nf) && isgraphics(nf), close(nf); end
 end
 writeJson(fullfile(rp, "textures", "terrain_texture.json"), struct(resource_pack_name="crs", texture_name="atlas.terrain", ...
     padding=8, num_mip_levels=4, texture_data=tex));
@@ -604,13 +606,17 @@ if ent == "npc", c = sprintf("summon npc %d %d %d", p); return; end
 c = sprintf("summon %s %d %d %d 0 0 minecraft:entity_spawned", ent, p) + nameArg;
 end
 
-function img = nameImage(name, w, px)
+function [img, f] = nameImage(name, w, px, f)
 % 名前の板の絵 (縦 1 ブロック × 横 w ブロック): MSIP Lab の青の地に白い太字。長い名前は縮める
-f = figure(Visible="off", Units="pixels", Position=[0 0 w * 160 160], Color=[0.18 0.46 0.71]);
-cl = onCleanup(@() close(f));
-ax = axes(f, Units="normalized", Position=[0 0 1 1], Visible="off", XLim=[0 1], YLim=[0 1]);
-t = text(ax, 0.5, 0.5, name, Color="w", FontWeight="bold", HorizontalAlignment="center", VerticalAlignment="middle", ...
-    FontName=crs.Render.Font, FontUnits="pixels", FontSize=96);
+% f: 前に使った窓 (無ければ作る。閉じるのは呼んだ側)
+if nargin < 4 || isempty(f) || ~isgraphics(f)
+    f = figure(Visible="off", Units="pixels", Position=[0 0 w * 160 160], Color=[0.18 0.46 0.71]);
+    ax = axes(f, Units="normalized", Position=[0 0 1 1], Visible="off", XLim=[0 1], YLim=[0 1]);
+    text(ax, 0.5, 0.5, "", Color="w", FontWeight="bold", HorizontalAlignment="center", VerticalAlignment="middle", ...
+        FontName=crs.Render.Font, FontUnits="pixels", FontSize=96);
+end
+f.Position = [0 0 w * 160 160];
+t = findobj(f, "Type", "text"); t.String = name; t.FontSize = 96;
 e = t.Extent; if e(3) > 0.92, t.FontSize = floor(96 * 0.92 / e(3)); end
 img = print(f, "-RGBImage", "-r0");
 img = imresize(img, [px, w * px]);

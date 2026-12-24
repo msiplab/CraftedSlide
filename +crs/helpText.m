@@ -5,7 +5,7 @@ function md = helpText(texFile)
 %   md = crs.helpText("craftedslide-manual.tex")          % string の列 (1 行ずつ)
 %
 %   \section → ##、\subsection → ###、\paragraph → 太字。\code・\ui・\textbf などは中身だけ (\ui は［］で囲む)。
-%   \ref は節の見出しに。表は「 | 」で区切った行、Verbatim は ``` の中、絵 (includegraphics・tikzpicture) は抜く。
+%   \ref は節の見出しに。表は「 | 」で区切った行 (見出しの行の下に |---|)、Verbatim は ``` の中、絵 (includegraphics・tikzpicture) は抜く。
 %   できた文は resources/help-ja.md (tools/makeHelpText で書く。単独アプリにも入る)。
 
 arguments
@@ -58,6 +58,10 @@ for i = 1:numel(L)
     s = clean(s, lab);
     if isRow, s = "| " + strjoin(strtrim(split(s, " & ")), " | ") + " |"; end
     md(end+1) = strtrim(s); %#ok<AGROW>
+    % 見出しの行 (次が \midrule) の下に区切りの行。これで見出しの行だと分かる (検索だけのヘルプで各行に見出しを付ける)
+    if isRow && i < numel(L) && contains(L(i + 1), "\midrule")
+        md(end+1) = "|" + join(repmat("---", 1, numel(split(s, " | "))), "|") + "|"; %#ok<AGROW>
+    end
 end
 % 空行を 1 つに
 keep = true(size(md));

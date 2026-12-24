@@ -221,7 +221,7 @@ MATLAB Compiler で、MATLAB なしで動くアプリとインストーラーを
 
 \begin{itemize}
   \item \textbf{答える AI}: PC の中（Ollama。既定）・ChatGPT（OpenAI）・Claude（Anthropic）・Gemini（Google）・検索だけ（AI を使わない）から選びます。モデルは空なら既定です。
-  \item \textbf{送るもの}: 質問とマニュアルの節だけです。スライド・台本・ファイル・アプリの状態は送りません。PC の外の AI に送るときは、毎回、送る中身を見せて確かめます。API キーは窓の \ui{キーを登録…} で MATLAB の保管庫に入れます（設定のファイルには書きません）。
+  \item \textbf{送るもの}: 質問とマニュアルの節だけです。スライド・台本・ファイル・アプリの状態は送りません。PC の外の AI に送るときは、毎回、送る中身を見せて確かめます。API キーは窓の \ui{キーを登録…} で MATLAB の保管庫に入れます（設定のファイルには書きません。環境変数 \code{OPENAI\_API\_KEY} / \code{ANTHROPIC\_API\_KEY} / \code{GEMINI\_API\_KEY} でも使えます）。単独アプリでは保管庫が使えないので、ボタンは \ui{キーの入れ方…} になり、環境変数での入れ方（Windows では \code{setx} で入れてアプリを起動し直す）を出します。「検索だけ」では、表を見出しを付けた 1 行ずつに直して出します。
   \item \textbf{設定}（\ui{設定} → \ui{AI (ヘルプ)}）: \ui{PC の外に送らない}（\code{cfg.localOnly}。オンなら Ollama と検索だけ）と \ui{Ollama の URL}（\code{cfg.ollamaUrl}）。
   \item AI はヘルプのときだけ使います。ワールドの書き出しなど、ほかの機能は AI が無くても全部動きます。
   \item ヘルプが読むのは、このマニュアルから作った文 \code{resources/help-ja.md} です（単独アプリにも入ります）。マニュアルを直したら \code{tools/makeHelpText} で作り直します（テストが、作り直した文と同じかを確かめます）。

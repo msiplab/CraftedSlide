@@ -61,6 +61,7 @@ classdef World < handle
         Depth double = 0
         Warned string = strings(0, 1)
         TexCache = dictionary(string.empty, {})
+        DefIdx = dictionary(string.empty, double.empty)   % ブロックの id → Defs の番号 (毎回 Defs を頭から探すと、56 地点の地図で数分かかった)
     end
 
     properties (Constant)
@@ -229,7 +230,7 @@ classdef World < handle
             % ブロックの面の絵 (T×T×3 の uint8)。独自のブロックは絵のファイル、標準のブロックは色と模様
             key = name + "@" + T;
             if isKey(obj.TexCache, key), img = obj.TexCache{key}; return; end
-            i = find(string({obj.Defs.id}) == name, 1);
+            i = obj.defIndex(name);
             if ~isempty(i)
                 d = obj.Defs(i);
                 if ~d.hasGeom, img = crs.World.questionTexture(T);
@@ -247,7 +248,7 @@ classdef World < handle
         function [f, back] = faceInfo(obj, name, T)
             % 絵が表の面だけのブロック: f = 表の面 (crs.Render.Dirs の行、0 = 全部の面が同じ)、back = ほかの面の絵 (T×T×3)
             f = 0; back = [];
-            i = find(string({obj.Defs.id}) == name, 1);
+            i = obj.defIndex(name);
             if isempty(i) || obj.Defs(i).front == 0, return; end
             f = obj.Defs(i).front;
             if ~isempty(obj.Defs(i).backImg), back = crs.World.resizeTo(obj.Defs(i).backImg, T); else, back = crs.World.vanillaTexture("stone_bricks", T); end
@@ -388,6 +389,7 @@ classdef World < handle
                 defs(end+1) = d; %#ok<AGROW>
             end
             obj.Defs = defs;
+            if ~isempty(defs), ids = string({defs.id}); [~, first] = unique(ids, "first"); obj.DefIdx = dictionary(ids(first), first(:)'); end
         end
 
         function [img, texFile] = readTex(obj, tt, tex, where)
@@ -522,6 +524,12 @@ classdef World < handle
             end
         end
 
+        function i = defIndex(obj, name)
+            % ブロックの id の Defs の番号 (無ければ [])
+            i = [];
+            if isConfigured(obj.DefIdx) && isKey(obj.DefIdx, string(name)), i = obj.DefIdx(string(name)); end
+        end
+
         function why = checkBlock(obj, b)
             why = "";
             b = regexprep(b, "\[.*$", "");
@@ -531,7 +539,7 @@ classdef World < handle
                 obj.issueOnce("注意", "ブロック " + v, "公式サーバーで確かめていないブロックです (統合版に無いと、その関数がまるごと動きません)");
             end
             if contains(b, ":") && ~startsWith(b, "minecraft:")
-                i = find(string({obj.Defs.id}) == b, 1);
+                i = obj.defIndex(b);
                 if isempty(i), why = "知らないブロック " + b;
                 elseif ~obj.Defs(i).serverOk, why = "サーバーが捨てたブロック " + b + " (geometry が無い)";
                 end
@@ -1043,11 +1051,12 @@ classdef World < handle
             gi = floor(goal) - obj.Origin + 1;
             dist = zeros(sz, "int32"); dist(:) = -1;
             q = zeros(nnz(St) + 1, 1); head = 1; tail = 1;
-            q(1) = sub2ind(sz, i0(1), i0(2), i0(3)); dist(q(1)) = 0;
+            s1 = sz(1); s12 = sz(1) * sz(2);                    % 番号の計算はその場で (sub2ind・ind2sub を 1 歩ごとに呼ぶと遅かった)
+            q(1) = i0(1) + (i0(2) - 1) * s1 + (i0(3) - 1) * s12; dist(q(1)) = 0;
             D = [1 0; -1 0; 0 1; 0 -1];
             while head <= tail
                 cur = q(head); head = head + 1;
-                [x, y, z] = ind2sub(sz, cur);
+                r = cur - 1; z = floor(r / s12) + 1; r = r - (z - 1) * s12; y = floor(r / s1) + 1; x = r - (y - 1) * s1 + 1;
                 if abs(x - gi(1)) <= 2 && abs(z - gi(3)) <= 2 && abs(y - gi(2)) <= 1
                     ok = true; len = double(dist(cur)); return
                 end
@@ -1058,9 +1067,9 @@ classdef World < handle
                     if ~S(a, y, c) && y < sz(2) && ~S(a, y + 1, c)
                         yy = y;
                         while yy > 1 && ~St(a, yy, c) && ~S(a, yy - 1, c), yy = yy - 1; end
-                        if St(a, yy, c), t = sub2ind(sz, a, yy, c); end
+                        if St(a, yy, c), t = a + (yy - 1) * s1 + (c - 1) * s12; end
                     elseif y + 2 <= sz(2) && St(a, y + 1, c) && ~S(x, y + 2, z)
-                        t = sub2ind(sz, a, y + 1, c);
+                        t = a + y * s1 + (c - 1) * s12;
                     end
                     if t > 0 && dist(t) < 0
                         dist(t) = dist(cur) + 1; tail = tail + 1; q(tail) = t;
