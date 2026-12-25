@@ -33,16 +33,17 @@
   \begin{tikzpicture}[x=6mm, y=6mm]
     \draw[thick, black!50] (-0.5,0) -- (3.5,0);
     \draw[thick, black!50] (0.5,0) -- (0.5,-0.15) node[below, font=\normalsize, black] {0};
-    \draw[line width=2pt, msipblue] (0.5,0) -- (0.5,2); \fill[msipblue] (0.5,2) circle (0.16);
+    \draw[line width=2pt, msipblue] (0.5,0) -- (0.5,2); \fill[msipblue] (0.5,2) circle (0.16); \node[font=\large, right] at (0.65,2) {1};
     \node[font=\large, below] at (1.5,-0.7) {unit impulse $\delta$};
     \node[draw=msipblue, line width=1.6pt, minimum width=12mm, minimum height=10mm, font=\Large\bfseries] (t) at (6.5,1) {T};
     \draw[-{Stealth[length=3mm]}, very thick] (3.7,1) -- (t);
     \draw[-{Stealth[length=3mm]}, very thick] (t) -- (9.3,1);
     \begin{scope}[xshift=60mm]
-      \draw[thick, black!50] (-0.5,0) -- (4.5,0);
-      \foreach \k/\v in {0/0.8,1/2,2/1.5,3/0.7} {\draw[line width=2pt, msipgreen] (\k+0.5,0) -- (\k+0.5,\v); \fill[msipgreen] (\k+0.5,\v) circle (0.16);}
+      \draw[thick, black!50] (-0.5,0) -- (3.5,0);
+      % 例と同じ h = 1/3, 1/3, 1/3 (インパルスの高さ 2 目盛りが 1 なので、1/3 は 2/3 目盛り)
+      \foreach \k in {0,1,2} {\draw[line width=2pt, msipgreen] (\k+0.5,0) -- (\k+0.5,0.667); \fill[msipgreen] (\k+0.5,0.667) circle (0.16); \node[font=\large, above] at (\k+0.5,0.75) {$\frac{1}{3}$};}
       \draw[thick, black!50] (0.5,0) -- (0.5,-0.15) node[below, font=\normalsize, black] {0};
-      \node[font=\large, below] at (2,-0.7) {impulse response $h$};
+      \node[font=\large, below] at (1.5,-0.7) {impulse response $h$};
     \end{scope}
   \end{tikzpicture}
   \end{center}

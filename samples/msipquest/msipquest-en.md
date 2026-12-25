@@ -167,7 +167,7 @@ A signal can be split into a superposition of sinusoids. Adding a slow wave and 
 @at room="Exhibit hall"
 
 # slide 32
-The Fourier transform of the impulse response is called the frequency response. Convolution in space becomes, in the frequency domain, the product of the frequency response and the input spectrum. In other words, a filter boosts or attenuates each frequency. In the figure, the higher the frequency, the more it is attenuated.
+The Fourier transform of the impulse response is called the frequency response. Convolution in the spatiotemporal domain becomes, in the frequency domain, the product of the frequency response and the input spectrum. In other words, a filter boosts or attenuates each frequency. In the figure, the higher the frequency, the more it is attenuated.
 @at room="Exhibit hall"
 
 # slide 33
@@ -175,9 +175,9 @@ Waves in images have not only a frequency but also a direction. A wave oscillate
 @at room="Exhibit hall"
 
 # slide 34
-Welcome to the quiz room. Here is a quiz: what does convolution in space become in the frequency domain? Each answer gives you a hint to a different place. Go there to find out whether you were right.
+Welcome to the quiz room. Here is a quiz: what does convolution in the spatiotemporal domain become in the frequency domain? Each answer gives you a hint to a different place. Go there to find out whether you were right.
 @at room="Quiz room"
-@quiz id=q5 q="What does convolution in space become in the frequency domain?" choices="Sum of spectra|Product of spectra|Shuffled frequencies" answer=2
+@quiz id=q5 q="What does convolution in the spatiotemporal domain become in the frequency domain?" choices="Sum of spectra|Product of spectra|Shuffled frequencies" answer=2
 @branch on=q5 c1=slide:35 c2=slide:37 c3=slide:36
 
 # slide 35
@@ -198,7 +198,7 @@ Welcome to the building of lecture 6, Sampling. A camera turns the continuous in
 @hint "Lecture 6, Sampling: the entrance of the Industry Collaboration Bldg."
 @theme copper
 @art ct
-@correct "Correct! Convolution in space becomes, in the frequency domain, the product of the frequency response and the input spectrum."
+@correct "Correct! Convolution in the spatiotemporal domain becomes, in the frequency domain, the product of the frequency response and the input spectrum."
 
 # slide 38
 Sampling at a fixed interval makes the spectrum a periodic repetition of the same shape. The period of the repetition is 2 pi divided by the sampling interval. If the sampling interval is small, the copies are far apart. If the sampling interval is too large, the copies overlap. This is called aliasing.
@@ -269,7 +269,7 @@ Not quite. The filter before downsampling passes only low frequencies; it blurs.
 @goto slide:48
 
 # slide 51
-Welcome to the building of lecture 8, Discrete Cosine Transforms. Image transforms are important tools for compression, restoration and recognition. In this building, you learn that a transform reduces the correlation of neighboring pixels, that an image can be written as a sum of basis images, and that block DCT coefficients gather at the top left. Walk to the right to see the slides in order.
+Welcome to the building of lecture 8, Discrete Cosine Transforms. Image transforms are important tools for compression, restoration and recognition. In this building, you learn that a transform decorrelates neighboring pixels, that an image can be written as a sum of basis images, and that block DCT coefficients gather at the top left. Walk to the right to see the slides in order.
 @at place="災害・復興化学研究所" name="Disaster Research Institute" room="Exhibit hall"
 @hint "Lecture 8, Discrete Cosine Transforms: the entrance of the Disaster Research Institute."
 @theme deepslate
@@ -277,7 +277,7 @@ Welcome to the building of lecture 8, Discrete Cosine Transforms. Image transfor
 @correct "Correct! The filter before downsampling suppresses aliasing."
 
 # slide 52
-Neighboring pixels take similar values. If you plot pairs of pixels as points, the points line up along the diagonal. In natural images, the correlation coefficient of neighboring pixels is about 0.95. Multiplying by the matrix H2 rotates the axes by 45 degrees; the points then line up along the horizontal axis, and the correlation becomes almost 0. When a transform reduces correlation, the variance gathers in a few coefficients.
+Neighboring pixels take similar values. If you plot pairs of pixels as points, the points line up along the diagonal. In natural images, the correlation coefficient of neighboring pixels is about 0.95. After multiplying by the matrix H2, the points line up along the horizontal axis, and the correlation becomes almost 0. This is called decorrelation. Multiplying by H2 rotates the axes by 45 degrees and also includes a reflection of one axis. With decorrelation, the variance gathers in a few coefficients.
 @at room="Exhibit hall"
 
 # slide 53
@@ -319,11 +319,11 @@ An analysis filter bank splits the input into an average and a difference, and d
 @at room="Exhibit hall"
 
 # slide 60
-Strong compression with the block DCT causes two kinds of artifacts. Discontinuities at the block borders are blocking artifacts. Ripples around edges are mosquito noise. The cause is discarding or quantizing coefficients.
+Strong compression with the block DCT causes two kinds of artifacts. Discontinuities at the block borders are blocking artifacts. Ripples around edges are mosquito noise. The cause is masking or requantization of the transform coefficients. Masking keeps only some of the coefficients. Requantization represents the coefficients with fewer levels.
 @at room="Exhibit hall"
 
 # slide 61
-In the two-dimensional DWT, the low-frequency LL band is split into four again and again. Because it looks from coarse to fine, it is called multiresolution analysis. In the three-level example in the figure, the 32×32 LL3 alone holds 95.9 percent of the energy. The DWT is used in JPEG 2000. Go through the door on the right to the quiz room.
+In the two-dimensional DWT, the low-frequency LL band is split into four again and again. This framework, which gives a hierarchical representation by splitting a signal into approximation and detail components, is called multiresolution analysis. In the three-level example in the figure, the 32×32 LL3 alone holds 95.9 percent of the energy. The DWT is used in JPEG 2000. Go through the door on the right to the quiz room.
 @at room="Exhibit hall"
 
 # slide 62
@@ -467,7 +467,7 @@ Welcome to the building of lecture 13, Dictionary Learning. So far, we fixed a d
 @correct "Correct! The measurement matrix of super-resolution represents blur and downsampling."
 
 # slide 87
-The KLT, that is, principal component analysis, is the optimal orthogonal dictionary for the data. It is found by the eigendecomposition of the covariance matrix of the data, arranging the eigenvectors in decreasing order of eigenvalue. As in the figure, the direction in which the data spread most becomes the first basis vector. A few basis vectors can approximate the data.
+The KLT, that is, principal component analysis, is the optimal orthogonal dictionary for the data. The data are centered first, by subtracting the mean. The KLT is then found by the eigendecomposition of the covariance matrix of the data, arranging the eigenvectors in decreasing order of eigenvalue. As in the figure, the direction in which the data spread most becomes the first basis vector. A few basis vectors can approximate the data.
 @at room="Exhibit hall"
 
 # slide 88

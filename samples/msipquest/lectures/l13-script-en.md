@@ -2,7 +2,7 @@
 Welcome to the building of lecture 13, Dictionary Learning. So far, we fixed a dictionary first and then found the coefficients. In this last lecture, we learn the dictionary itself, together with the coefficients, from example images. In this building, you learn the KLT, k-SVD, and convolutional dictionaries. Walk to the right to see the slides in order.
 
 ## k1
-The KLT, that is, principal component analysis, is the optimal orthogonal dictionary for the data. It is found by the eigendecomposition of the covariance matrix of the data, arranging the eigenvectors in decreasing order of eigenvalue. As in the figure, the direction in which the data spread most becomes the first basis vector. A few basis vectors can approximate the data.
+The KLT, that is, principal component analysis, is the optimal orthogonal dictionary for the data. The data are centered first, by subtracting the mean. The KLT is then found by the eigendecomposition of the covariance matrix of the data, arranging the eigenvectors in decreasing order of eigenvalue. As in the figure, the direction in which the data spread most becomes the first basis vector. A few basis vectors can approximate the data.
 
 ## k2
 k-SVD learns the dictionary and the coefficients together, with at most K nonzero coefficients. It alternates two steps: the sparse approximation step, which fixes the dictionary and finds the coefficients, and the dictionary update step, which fixes the atoms one by one with the SVD.

@@ -67,7 +67,7 @@
       {\large エッジのまわりがざわつく}
     \end{column}
   \end{columns}
-  \takeaway{原因は、係数を\key{捨てる・量子化する}こと}
+  \takeaway{原因は、変換係数の\key{マスク処理}や\key{再量子化}}
 \end{frame}
 
 %-------------------------------------------------------------
@@ -93,7 +93,7 @@
       \begin{itemize}
         \setlength\itemsep{3mm}
         \item 低域 \key{LL} を、また 4 つに分ける（ここでは 3 段）
-        \item 粗い所から細かい所へ: \key{多重解像度解析}
+        \item 近似成分と詳細成分に分けながら\key{階層的}に表す: \key{多重解像度解析}
         \item JPEG 2000 で使う
       \end{itemize}
     \end{column}

@@ -16,7 +16,8 @@
           \fill[black!55] ({0.8*\t-0.6*\r},{0.6*\t+0.8*\r}) circle (2.6pt);
         \draw[->, line width=2.4pt, msiporange] (0,0) -- (1.92,1.44) node[above, font=\large\bfseries] {$\mathbf{u}_0$};
         \draw[->, line width=2.4pt, msipblue] (0,0) -- (-0.54,0.72) node[left, font=\large\bfseries] {$\mathbf{u}_1$};
-      \end{tikzpicture}
+      \end{tikzpicture}\par
+      {\normalsize 備考: 平均を引いて\key{中心化}}
     \end{column}
     \begin{column}{0.54\textwidth}
       \large
@@ -44,6 +45,7 @@
   \end{tikzpicture}
   \end{center}
   \keyeq{\min_{\boldsymbol{\Phi},\,\mathbf{y}}\ \|\mathbf{x}-\boldsymbol{\Phi}\mathbf{y}\|_2^2 \quad \text{ただし}\ \|\mathbf{y}\|_0\le K}
+  {\normalsize 備考: 中心化は必須ではないが、ここでは前提とする}
   \takeaway{0 でない係数を \key{K 個以下}にして、辞書と係数を一緒に学習する}
 \end{frame}
 

@@ -5,10 +5,10 @@ Welcome to the building of lecture 9, Discrete Wavelet Transforms. A filter bank
 An analysis filter bank splits the input into an average and a difference, and downsamples each by 2. The average is a coarse approximation, and the difference is the fine detail. For example, for the pair 3 and 1, the average is 2 and half the difference is 1. In the synthesis filter bank, 2 plus 1 gives 3 and 2 minus 1 gives 1, so the original values come back exactly, with a delay of two samples. This is called perfect reconstruction.
 
 ## k2
-Strong compression with the block DCT causes two kinds of artifacts. Discontinuities at the block borders are blocking artifacts. Ripples around edges are mosquito noise. The cause is discarding or quantizing coefficients.
+Strong compression with the block DCT causes two kinds of artifacts. Discontinuities at the block borders are blocking artifacts. Ripples around edges are mosquito noise. The cause is masking or requantization of the transform coefficients. Masking keeps only some of the coefficients. Requantization represents the coefficients with fewer levels.
 
 ## k3
-In the two-dimensional DWT, the low-frequency LL band is split into four again and again. Because it looks from coarse to fine, it is called multiresolution analysis. In the three-level example in the figure, the 32×32 LL3 alone holds 95.9 percent of the energy. The DWT is used in JPEG 2000. Go through the door on the right to the quiz room.
+In the two-dimensional DWT, the low-frequency LL band is split into four again and again. This framework, which gives a hierarchical representation by splitting a signal into approximation and detail components, is called multiresolution analysis. In the three-level example in the figure, the 32×32 LL3 alone holds 95.9 percent of the energy. The DWT is used in JPEG 2000. Go through the door on the right to the quiz room.
 
 ## quiz
 Welcome to the quiz room. Here is a quiz: when an image is strongly compressed with the block DCT, what artifact appears at the block borders? Each answer gives you a hint to a different place. Go there to find out whether you were right.

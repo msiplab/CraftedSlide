@@ -1,12 +1,12 @@
 %% 第 8 回「離散コサイン変換」 入口 1 枚 + 要点 3 枚 (makeMsipQuestSlides が \input する)
 %% 元: AtipSlides atip2027-08.tex (Discrete Cosine Transforms)
 \questentrance{8}{離散コサイン変換}{Discrete Cosine Transforms}{災害・復興科学研究所}
-  {変換で、となりの画素の\key{相関}を減らす}
+  {変換で、となりの画素を\key{無相関化}する}
   {画像は\key{基底画像}の重ね合わせ}
   {ブロック DCT の係数は\key{左上}に集まる}
 
 %-------------------------------------------------------------
-\begin{frame}{変換で相関を減らす}
+\begin{frame}{変換による無相関化}
   \begin{center}
   \begin{tikzpicture}[x=19.5mm, y=19.5mm, >={Stealth[length=3mm]}]
     % 変換の前: となりの画素の組 (x0, x1) は対角線に沿って並ぶ
@@ -20,8 +20,8 @@
       }
       \node[font=\large\bfseries, msipblue] at (0.6,-0.42) {変換の前　相関 0.95};
     \end{scope}
-    \draw[->, line width=2.5pt, msiporange] (1.45,0.55) -- (2.15,0.55) node[midway, above=2pt, font=\large\bfseries] {$\mathbf{H}_2$};
-    % 変換の後: 軸を 45 度回すと、横の軸に沿って並ぶ
+    \draw[->, line width=2.5pt, msiporange] (1.45,0.55) -- (2.15,0.55) node[midway, above=2pt, font=\large\bfseries] {$\mathbf{H}_2$} node[midway, below=3pt, font=\normalsize, black!85] {$\det = -1$};
+    % 変換の後: 横の軸に沿って並ぶ。H_2 は det = -1 なので、45 度の回転に折り返し (鏡映) が加わる (y_1 の符号が回転だけのときと逆)
     \begin{scope}[xshift=46mm, yshift=10mm]
       \draw[->, very thick] (-0.1,0) -- (1.75,0) node[below, font=\large] {$y_0$};
       \draw[->, very thick] (0,-0.5) -- (0,0.55) node[left, font=\large] {$y_1$};
@@ -36,7 +36,7 @@
   \end{center}
   \vspace{-1mm}
   \keyeq{\mathbf{y} = \mathbf{H}_2\,\mathbf{x}, \qquad \mathbf{H}_2 = \tfrac{1}{\sqrt{2}}\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix}}
-  \takeaway{となりの画素は似た値。軸を 45 度回すと\key{相関}がほぼ 0 に}
+  \takeaway{軸の 45 度の回転と\key{折り返し}で、\key{相関}がほぼ 0 に}
 \end{frame}
 
 %-------------------------------------------------------------

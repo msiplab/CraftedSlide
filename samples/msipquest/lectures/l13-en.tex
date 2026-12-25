@@ -15,7 +15,8 @@
           \fill[black!55] ({0.8*\t-0.6*\r},{0.6*\t+0.8*\r}) circle (2.6pt);
         \draw[->, line width=2.4pt, msiporange] (0,0) -- (1.92,1.44) node[above, font=\large\bfseries] {$\mathbf{u}_0$};
         \draw[->, line width=2.4pt, msipblue] (0,0) -- (-0.54,0.72) node[left, font=\large\bfseries] {$\mathbf{u}_1$};
-      \end{tikzpicture}
+      \end{tikzpicture}\par
+      {\normalsize Note: \key{center} the data first}
     \end{column}
     \begin{column}{0.54\textwidth}
       \large
@@ -43,6 +44,7 @@
   \end{tikzpicture}
   \end{center}
   \keyeq{\min_{\boldsymbol{\Phi},\,\mathbf{y}}\ \|\mathbf{x}-\boldsymbol{\Phi}\mathbf{y}\|_2^2 \quad \text{s.t.}\ \|\mathbf{y}\|_0\le K}
+  {\normalsize Note: centering is not required, but is assumed here}
   \takeaway{At most \key{K nonzero} coefficients; learn the dictionary and coefficients together}
 \end{frame}
 

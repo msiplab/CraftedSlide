@@ -1,11 +1,11 @@
 %% Lecture 8 "Discrete Cosine Transforms": entrance + 3 key slides (English edition of l08.tex)
 \questentrance{8}{Discrete Cosine Transforms}{離散コサイン変換}{Disaster Research Institute}
-  {A transform reduces the \key{correlation} of neighbors}
+  {A transform \key{decorrelates} neighboring pixels}
   {An image is a sum of \key{basis images}}
   {Block DCT coefficients gather at the \key{top left}}
 
 %-------------------------------------------------------------
-\begin{frame}{A transform reduces correlation}
+\begin{frame}{Decorrelation by a transform}
   \begin{center}
   \begin{tikzpicture}[x=19.5mm, y=19.5mm, >={Stealth[length=3mm]}]
     \begin{scope}
@@ -18,7 +18,7 @@
       }
       \node[font=\large\bfseries, msipblue] at (0.6,-0.42) {before: correlation 0.95};
     \end{scope}
-    \draw[->, line width=2.5pt, msiporange] (1.45,0.55) -- (2.15,0.55) node[midway, above=2pt, font=\large\bfseries] {$\mathbf{H}_2$};
+    \draw[->, line width=2.5pt, msiporange] (1.45,0.55) -- (2.15,0.55) node[midway, above=2pt, font=\large\bfseries] {$\mathbf{H}_2$} node[midway, below=3pt, font=\normalsize, black!85] {$\det = -1$};
     \begin{scope}[xshift=46mm, yshift=10mm]
       \draw[->, very thick] (-0.1,0) -- (1.75,0) node[below, font=\large] {$y_0$};
       \draw[->, very thick] (0,-0.5) -- (0,0.55) node[left, font=\large] {$y_1$};
@@ -33,7 +33,7 @@
   \end{center}
   \vspace{-1mm}
   \keyeq{\mathbf{y} = \mathbf{H}_2\,\mathbf{x}, \qquad \mathbf{H}_2 = \tfrac{1}{\sqrt{2}}\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix}}
-  \takeaway{Rotating the axes by 45°: \key{correlation} $\approx 0$}
+  \takeaway{45° rotation plus a \key{reflection}: \key{correlation} $\approx 0$}
 \end{frame}
 
 %-------------------------------------------------------------
