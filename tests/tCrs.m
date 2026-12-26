@@ -444,7 +444,8 @@ classdef tCrs < matlab.unittest.TestCase
             fm = info.msgs(contains(info.msgs, "重なって"));       % 統合版の文字で重なる字 (crs.fontCheck)
             tc.verifyEqual(numel(fm), 1, "「術」のあるスライドだけに注意"); tc.verifyTrue(startsWith(fm, "スライド 2: 「術」"));
             [f, m] = crs.fontCheck(["条件と業務", "衛星を渡す娘"]);
-            tc.verifyEqual(f, ["件", "衛", "務", "渡", "娘"]); tc.verifyTrue(contains(m, "「娘」は空白"));
+            tc.verifyEqual(f, ["件", "衛", "務", "渡"], "「娘」は会話の画面で正しく出たので含めない"); tc.verifyTrue(contains(m, "重なって表示されます"));
+            [f, m] = crs.fontCheck("决まる"); tc.verifyEqual(f, "决"); tc.verifyTrue(contains(m, "おそれ"), "確かめていない字は「おそれ」");
             tc.verifyEmpty(crs.fontCheck("決まる・定まる・技法"), "日本語の「決」は当てはまらない");
             G = info.map;
             tc.verifyTrue(any(contains(G.plaza, "prismarine hollow")) && any(endsWith(G.plaza, "dark_prismarine")), "建物の部屋の壁・床が @theme ocean");
